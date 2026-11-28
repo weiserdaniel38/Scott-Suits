@@ -3820,6 +3820,18 @@ html[data-brand="sw"] .designer.stage-on .wiz-seg.current{color:#15110E;}
 html .designer.stage-on .designer-grid .options h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}
 .designer.stage-on .designer-grid .options h3 .wiz-answer{flex:0 1 auto;min-width:0;font-size:12px;letter-spacing:0.03em;text-transform:none;font-weight:400;color:var(--brass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .designer.stage-on .designer-head{display:none;}
+/* FULL PREVIEW SWITCH (Daniel 2026-11-28): a small switch above the
+   question. Off = the questions with their option grid and the small picture
+   card; on = the Stage. */
+.preview-switch{display:flex;justify-content:flex-end;align-items:center;padding:2px 0 6px;}
+.preview-switch[hidden]{display:none;}
+.preview-switch-btn{display:inline-flex;align-items:center;gap:9px;padding:5px 6px 5px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(var(--surface-rgb),0.35);color:var(--ivory-dim);font-family:inherit;font-size:10px;line-height:1;letter-spacing:1.4px;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.preview-switch-knob{position:relative;display:block;width:28px;height:16px;border-radius:999px;background:rgba(var(--ivory-rgb),0.22);transition:background .2s ease;}
+.preview-switch-knob::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.25);transition:transform .2s ease;}
+.preview-switch.on .preview-switch-btn{color:var(--brass);border-color:var(--brass);}
+.preview-switch.on .preview-switch-knob{background:var(--brass);}
+.preview-switch.on .preview-switch-knob::after{transform:translateX(12px);}
+.preview-switch-btn:focus-visible{outline:2px solid var(--brass);outline-offset:2px;}
 @media (max-width:899px){
   .designer.stage-on .suit-stage{position:-webkit-sticky;position:sticky;top:var(--stage-top,96px);z-index:30;background:var(--ink);padding:8px 0 4px;-webkit-transform:translateZ(0);transform:translateZ(0);}
   /* As big as the screen allows while the question, one row of choices
