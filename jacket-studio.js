@@ -3131,6 +3131,42 @@
     peekPic.classList.remove("loading");
   }
 
+  // ---- Full preview switch (Daniel 2026-11-28: "have the option of full
+  // preview to be able to be switched, the standard should be not full
+  // preview") ------------------------------------------------------------
+  // Off (the standard): the questions with their option grid and the small
+  // picture card beside them, as before the Stage. On: the Stage, the big
+  // live picture on every step. The switch sits above the question and the
+  // choice is kept on this device.
+  const FULL_KEY = "ss-full-preview";
+  let fullPreview = false;
+  try { fullPreview = localStorage.getItem(FULL_KEY) === "1"; } catch (e) { /* default */ }
+  const fullSwitch = document.createElement("div");
+  fullSwitch.className = "preview-switch";
+  fullSwitch.innerHTML = '<button type="button" class="preview-switch-btn" role="switch" aria-checked="false">' +
+    '<span class="preview-switch-label">Full preview</span><span class="preview-switch-knob" aria-hidden="true"></span></button>';
+  const fullBtn = fullSwitch.querySelector("button");
+  function syncFullSwitch() {
+    fullBtn.setAttribute("aria-checked", fullPreview ? "true" : "false");
+    fullSwitch.classList.toggle("on", fullPreview);
+  }
+  syncFullSwitch();
+  fullBtn.onclick = () => {
+    fullPreview = !fullPreview;
+    try { localStorage.setItem(FULL_KEY, fullPreview ? "1" : "0"); } catch (e) { /* fine */ }
+    syncFullSwitch();
+    place();
+    if (context) { draw(); positionPeek(); }
+  };
+  // Puts the switch at the top of the step being shown (or takes it away).
+  function placeSwitch(sec) {
+    if (sec) {
+      const grid = sec.querySelector(".designer-grid");
+      if (grid && fullSwitch.parentNode !== grid) grid.insertBefore(fullSwitch, grid.firstChild);
+      fullSwitch.hidden = sec.classList.contains("stage-off");
+    } else if (fullSwitch.parentNode) fullSwitch.parentNode.removeChild(fullSwitch);
+  }
+
   // ---- The Stage (2026-11-23, Daniel picked "A · The Stage") --------------
   // On every step except Fabric the suit picture is the page: big and live,
   // above the question on a phone and beside it on a computer, with the
@@ -3207,7 +3243,7 @@
     if (stageSec && stageSec !== sec && stageSec.classList.contains("stage-on")) stageSec.classList.remove("stage-on");
     if (sec) {
       const grid = sec.querySelector(".designer-grid");
-      if (grid && stage.parentNode !== grid) grid.insertBefore(stage, grid.firstChild);
+      if (grid && stage.parentNode !== grid) grid.insertBefore(stage, fullSwitch.parentNode === grid ? fullSwitch.nextSibling : grid.firstChild);
       if (!sec.classList.contains("stage-on")) sec.classList.add("stage-on");
     } else if (stage.parentNode) {
       stage.parentNode.removeChild(stage);
@@ -3317,12 +3353,12 @@
     // observer below, which calls place() again.)
     if (jacketSec && jacketSec.classList.contains("studio-on")) jacketSec.classList.remove("studio-on");
     const sec = onPantsPage ? pantsSec : onVestPage ? vestSec : onJacketPage ? jacketSec : null;
-    const stageOn = !!(sec && !sec.classList.contains("stage-off"));
+    placeSwitch(sec);
+    // The Stage only with "Full preview" on (and never on the Fabric step).
+    // Otherwise the small picture card beside the questions, as before.
+    const stageOn = !!(fullPreview && sec && !sec.classList.contains("stage-off"));
     setStage(stageOn ? sec : null);
-    // The small card is gone (Daniel 2026-11-23: "No more preview when
-    // selecting a fabric"): the Fabric step shows no picture, every other
-    // step has the stage.
-    peek.hidden = true;
+    peek.hidden = !next || stageOn;
     if (next === context) { positionPeek(); syncStageView(); return; }
     closePanel();
     if (!next) closeBig();
