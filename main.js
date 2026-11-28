@@ -2467,7 +2467,8 @@ async function loadOrderHistory() {
         .order("created_at", { ascending: false });
     // Try with the finished-suit-image columns first; if the migration that
     // adds them hasn't been run yet, quietly fall back to the original columns.
-    let { data, error } = await runQuery("order_id, suit_number, created_at, suit_type, item_price_usd, status, image_url, shipping_status, tracking_carrier, tracking_number, payment_status, alteration_protection_usd, measure_type, fulfillment");
+    let { data, error } = await runQuery("order_id, suit_number, created_at, suit_type, item_price_usd, status, image_url, shipping_status, tracking_carrier, tracking_number, payment_status, alteration_protection_usd, measure_type, fulfillment, shipping_updated_at, factory_sent_at, factory_delivery_date");
+    if (error) ({ data, error } = await runQuery("order_id, suit_number, created_at, suit_type, item_price_usd, status, image_url, shipping_status, tracking_carrier, tracking_number, payment_status, alteration_protection_usd, measure_type, fulfillment"));
     if (error) ({ data, error } = await runQuery("order_id, suit_number, created_at, suit_type, item_price_usd, status, image_url, shipping_status, tracking_carrier, tracking_number, payment_status, alteration_protection_usd, measure_type"));
     if (error) ({ data, error } = await runQuery("order_id, suit_number, created_at, suit_type, item_price_usd, status, image_url, shipping_status, tracking_carrier, tracking_number, payment_status, alteration_protection_usd"));
     if (error) ({ data, error } = await runQuery("order_id, suit_number, created_at, suit_type, item_price_usd, status, image_url, shipping_status, tracking_carrier, tracking_number, payment_status"));
@@ -2500,6 +2501,9 @@ async function loadOrderHistory() {
       // Reorder is only offered on orders that were actually paid for.
       if (row.payment_status === "paid") byOrder[key].paid = true;
       if (row.image_url) byOrder[key].images.push(row.image_url);
+      // Every suit's factory finish date, for the delivery estimate.
+      if (row.factory_delivery_date) (byOrder[key].ship.factory_dates = byOrder[key].ship.factory_dates || []).push(row.factory_delivery_date);
+      if (row.factory_sent_at && !byOrder[key].ship.factory_sent_at) byOrder[key].ship.factory_sent_at = row.factory_sent_at;
       // Ordered before measuring: still waiting on the measurements.
       if (row.measure_type === MEASUREMENTS_PENDING && row.order_id) byOrder[key].toMeasure.push({ n: Number(row.suit_number) || 1, type: row.suit_type });
     });
@@ -2855,6 +2859,60 @@ function shippingLabel(status) {
   return hit ? hit[1] : "";
 }
 
+// ============================================================
+// Estimated delivery (Daniel, 2026-11-27: "add new update to be estimated
+// delivery time"). A date range worked out from where the order is now:
+//   still at the factory: the factory's finish date (or 14 days after it
+//     went to the factory), then 5-8 days to reach us, then 3-6 days to the
+//     customer (1-3 days to be ready for pickup);
+//   on its way from the factory: 4 days after it left, then 2-5 days on;
+//   final inspection with us: 2-5 days from today;
+//   shipped to you: 2-5 days after it shipped.
+// Never earlier than today, never a Sunday. None once it's out for delivery, delivered, or
+// (pickup) at the shop. Days are New York calendar days. The same rules
+// are in supabase/functions/send-shipping-update (deliveryEstimate); keep
+// the two in step.
+// ============================================================
+const ETA_TZ = "America/New_York";
+function etaDayNumber(d) {
+  // Whole days since 1970 for a New York date ("YYYY-MM-DD" or a Date).
+  let s = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "";
+  if (!s) {
+    const t = d instanceof Date ? d : new Date(d);
+    if (isNaN(t)) return NaN;
+    s = new Intl.DateTimeFormat("en-CA", { timeZone: ETA_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : NaN;
+}
+function deliveryEstimate(o, now) {
+  const status = (o && o.shipping_status) || "";
+  const pickup = !!o && o.fulfillment === "pickup";
+  const today = etaDayNumber(now || new Date());
+  const updated = etaDayNumber(o.shipping_updated_at || o.created_at || new Date());
+  const keep = (a, b) => [Math.max(a, today), Math.max(b, today + (b - a))];
+  let range = null;
+  const atFactory = ["", "received", "sent_to_factory", "cutting", "sewing", "finishing"];
+  if (atFactory.indexOf(status) !== -1) {
+    const due = (o.factory_dates || []).map(etaDayNumber).filter((n) => !isNaN(n));
+    const sent = etaDayNumber(o.factory_sent_at || o.created_at || new Date());
+    const finish = Math.max(due.length ? Math.max.apply(null, due) : sent + 14, today);
+    range = pickup ? [finish + 6, finish + 11] : [finish + 8, finish + 14];
+  } else if (status === "factory_shipped") {
+    const arrive = Math.max(updated + 4, today + 1);
+    range = pickup ? [arrive + 1, arrive + 3] : [arrive + 2, arrive + 5];
+  } else if (status === "final_check") {
+    if (!pickup) range = [today + 2, today + 5];
+  } else if (status === "shipped") {
+    if (!pickup) range = keep(updated + 2, updated + 5);
+  }
+  if (!range || range.some(isNaN)) return null;
+  // No Sunday ends: carriers rarely deliver then.
+  range = range.map((n) => (new Date(n * 86400000).getUTCDay() === 0 ? n + 1 : n));
+  const day = (n) => new Date(n * 86400000).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+  return { pickup, from: day(range[0]), to: day(range[1]), text: day(range[0]) + " – " + day(range[1]), label: pickup ? "Estimated ready for pickup" : "Estimated delivery" };
+}
+
 // Under a customer's past order: "Step 4 of 10: Being sewn", a progress
 // bar, and "UPS 1Z999 · Track" once it has shipped. Nothing when the
 // shipping columns haven't been added yet (older database).
@@ -2869,6 +2927,8 @@ function shippingLineHtml(row) {
   let html =
     '<span class="past-order-step">Step ' + (i + 1) + " of " + SHIPPING_STATUSES.length + ": <b>" + escapeAttr(SHIPPING_STATUSES[i][1]) + "</b></span>" +
     '<span class="past-order-progress" role="progressbar" aria-valuemin="1" aria-valuemax="' + SHIPPING_STATUSES.length + '" aria-valuenow="' + (i + 1) + '"><span style="width:' + pct + '%"></span></span>';
+  const eta = deliveryEstimate(row);
+  if (eta) html += '<span class="past-order-step past-order-eta">' + eta.label + ": <b>" + escapeAttr(eta.text) + "</b></span>";
   if (row.tracking_number && SHIPPING_WITH_TRACKING.includes(row.shipping_status)) {
     const carrier = row.tracking_carrier && row.tracking_carrier !== "Other" ? row.tracking_carrier + " " : "";
     html += '<span class="past-order-step">' + escapeAttr(carrier + row.tracking_number);
@@ -4544,6 +4604,116 @@ function adminTrackingBox(o, row) {
   return box;
 }
 
+// "WhatsApp update" on each order (Daniel, 2026-11-25: free updates from his
+// WhatsApp Business app). Nothing is sent from here: the panel writes the
+// update for the order's step, and the button opens WhatsApp on that
+// customer's chat with it typed in, so Daniel taps Send himself. Free, no
+// Meta API. Scott's Suits orders only (the business number is Scott's);
+// never names the factory.
+function waPhoneDigits(raw) {
+  const s = String(raw || "").trim();
+  const d = s.replace(/\D/g, "");
+  if (s.startsWith("+")) return d.length >= 8 && d.length <= 15 ? d : "";
+  if (d.length === 10) return "1" + d;
+  if (d.length === 11 && d.startsWith("1")) return d;
+  return "";
+}
+
+// The admin order's delivery estimate: its suits' factory finish dates
+// come from the suit cards.
+function adminOrderEta(o) {
+  if (orderIsFinished(o) || adminOrderAwaitingMeasurements(o.order_id)) return null;
+  const dates = (o.fabrics || []).map((s) => s.factory && s.factory.factory_delivery_date).filter(Boolean);
+  return deliveryEstimate(Object.assign({}, o, { factory_dates: dates }));
+}
+
+function waUpdateText(o, step) {
+  const first = String(o.customer_name || "").trim().split(/\s+/)[0] || "there";
+  const many = Number(o.suits) > 1;
+  const suit = many ? "suits" : "suit";
+  const is = many ? "are" : "is";
+  const it = many ? "them" : "it";
+  const pickup = o.fulfillment === "pickup";
+  const tracking = String(o.tracking_number || "").trim();
+  const url = trackingUrl(o.tracking_carrier, tracking);
+  const track = url ? " Track the package here: " + url : tracking ? " Tracking number: " + (o.tracking_carrier && o.tracking_carrier !== "Other" ? o.tracking_carrier + " " : "") + tracking : "";
+  const eta = adminOrderEta(o);
+  const lines = {
+    wa_eta: eta
+      ? "a quick update: we expect your " + suit + " to " + (pickup ? "be ready for pickup" : "arrive") + " between " + eta.from + " and " + eta.to + ". We'll let you know as soon as " + (many ? "they're" : "it's") + (pickup ? " ready." : " on " + (many ? "their" : "its") + " way.")
+      : "",
+    "": "thanks for your order. We have everything we need and will keep you posted as your " + suit + " " + (many ? "are" : "is") + " made.",
+    sent_to_factory: "a quick update: your " + suit + " " + is + " now in production. We'll keep you posted along the way.",
+    cutting: "a quick update: your fabric is being cut to your measurements.",
+    sewing: "a quick update: our tailors are sewing your " + suit + " now.",
+    finishing: "a quick update: your " + suit + " " + is + " being finished, pressed and checked.",
+    wa_finished: "good news: your " + suit + " " + is + " finished.",
+    wa_arranging: "your " + suit + " " + is + " finished and we're arranging " + (many ? "their" : "its") + " shipment to us.",
+    factory_shipped: "your " + suit + " " + is + " on " + (many ? "their" : "its") + " way to us. Once " + (many ? "they arrive" : "it arrives") + ", we'll give " + it + " a final inspection.",
+    wa_arrived: "your " + suit + " " + (many ? "have" : "has") + " arrived with us. We'll give " + it + " a final inspection and let you know as soon as " + (many ? "they're" : "it's") + " " + (pickup ? "ready for pickup." : "on " + (many ? "their" : "its") + " way to you."),
+    final_check: pickup
+      ? "your " + suit + " " + is + " ready for pickup. Reply here and we'll set a time."
+      : "your " + suit + " arrived with us and " + is + " getting a final inspection before we ship " + it + " to you.",
+    shipped: "your " + suit + " " + (many ? "have" : "has") + " shipped." + track,
+    out_for_delivery: "your " + suit + " " + is + " out for delivery and should arrive today." + track,
+    delivered: (pickup ? "thanks for picking up your " + suit + "." : "your " + suit + " " + (many ? "were" : "was") + " delivered.") +
+      " We hope you love " + it + ". If anything about the fit isn't right, just reply here.",
+  };
+  const body = lines[step] ? lines[step] : lines[""];
+  return "Hi " + first + ", " + body + "\n\nScott's Suits";
+}
+
+function adminWhatsAppPanel(o) {
+  const panel = document.createElement("div");
+  panel.className = "admin-label admin-wa";
+  const digits = waPhoneDigits(o.customer_phone);
+  const pickup = o.fulfillment === "pickup";
+  // The order's steps, plus message-only steps between finishing and our
+  // final inspection (Daniel, 2026-11-25). Labels are for Daniel only.
+  const extra = { finishing: [["wa_finished", "Finished at the factory"], ["wa_arranging", "Arranging shipment to me"]], factory_shipped: [["wa_arrived", "Delivered to me"]] };
+  const steps = [];
+  SHIPPING_STATUSES.forEach((s) => {
+    if (pickup && (s[0] === "shipped" || s[0] === "out_for_delivery")) return;
+    steps.push(s[0] === "factory_shipped" ? [s[0], "On its way from the factory to me"] : s);
+    (extra[s[0]] || []).forEach((x) => steps.push(x));
+  });
+  // Estimated delivery date (Daniel, 2026-11-27), while there is one.
+  const eta = adminOrderEta(o);
+  if (eta) steps.unshift(["wa_eta", (pickup ? "Estimated pickup date: " : "Estimated delivery: ") + eta.text]);
+  panel.innerHTML =
+    '<label class="admin-wa-step">Update<select></select></label>' +
+    '<textarea class="admin-wa-text" rows="5" aria-label="WhatsApp message"></textarea>' +
+    '<div class="admin-ship-actions"><a class="btn-primary admin-wa-open" target="_blank" rel="noopener">Open in WhatsApp</a>' +
+    '<a class="admin-ship-factory admin-wa-sms">Send as text message</a></div>' +
+    '<p class="account-section-note admin-wa-note"></p>';
+  const sel = panel.querySelector("select");
+  steps.forEach(([key, label]) => {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = pickup && key === "final_check" ? "Ready for pickup" : pickup && key === "delivered" ? "Picked up" : label;
+    sel.appendChild(opt);
+  });
+  sel.value = steps.some((s) => s[0] === (o.shipping_status || "")) ? o.shipping_status || "" : "";
+  const text = panel.querySelector("textarea");
+  const open = panel.querySelector(".admin-wa-open");
+  // Not on WhatsApp: the site can't tell (wa.me never reports back), but
+  // WhatsApp itself says "isn't on WhatsApp", so the same text can go as a
+  // plain text message instead (Daniel, 2026-11-25).
+  const sms = panel.querySelector(".admin-wa-sms");
+  const sync = () => {
+    const body = encodeURIComponent(text.value.trim());
+    open.href = "https://wa.me/" + digits + "?text=" + body;
+    sms.href = "sms:+" + digits + (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? "&" : "?") + "body=" + body;
+  };
+  const fill = () => { text.value = waUpdateText(o, sel.value); sync(); };
+  sel.addEventListener("change", fill);
+  text.addEventListener("input", sync);
+  panel.querySelector(".admin-wa-note").textContent =
+    "To " + (o.customer_phone || "") + ". Opens your WhatsApp with this message typed in. Nothing is sent until you tap Send there. If WhatsApp says the number isn't on WhatsApp, it didn't send: tap Send as text message instead.";
+  fill();
+  return panel;
+}
+
 // One order in All Orders: a summary line (customer, date, suits, shipping
 // step, total) that opens to the order's details, one card per suit and the
 // whole-order controls.
@@ -4560,6 +4730,7 @@ function adminOrderRow(o) {
     '<div class="admin-order-manage"><span class="admin-order-label">Order</span><div class="admin-ship-actions">' +
     '<button type="button" class="admin-ship-factory admin-ship-send">Send to factory</button>' +
     '<button type="button" class="admin-ship-factory admin-ship-label">Shipping label</button>' +
+    '<button type="button" class="admin-ship-factory admin-ship-wa">WhatsApp update</button>' +
     '<button type="button" class="admin-ship-factory admin-ship-edit">Edit order</button>' +
     '<button type="button" class="admin-ship-delete">Delete order</button><p class="admin-ship-result" hidden></p></div></div></div>';
   // Customer-typed text goes in with textContent, never as HTML.
@@ -4572,7 +4743,8 @@ function adminOrderRow(o) {
   row.querySelector(".past-order-total").textContent = adminBrandHidesPrice(o.brand) ? "" : "$" + (Number(o.total || 0) + Number(o.protection_usd || 0)).toFixed(0);
   const info = row.querySelector(".admin-order-info");
   const protection = adminProtectionLabel(o).replace(/^Alteration Protection: /, "");
-  [["Email", o.customer_email], ["Phone", o.customer_phone], ["Payment", adminPaymentLabel(o)], ["Alteration Protection", protection]].forEach(([k, v]) => {
+  const eta = adminOrderEta(o);
+  [["Email", o.customer_email], ["Phone", o.customer_phone], ["Payment", adminPaymentLabel(o)], ["Alteration Protection", protection], [eta ? eta.label : "", eta ? eta.text : ""]].forEach(([k, v]) => {
     if (!v) return;
     const dt = document.createElement("dt");
     dt.textContent = k;
@@ -4624,6 +4796,24 @@ function adminOrderRow(o) {
       }
       labelPanel = adminLabelPanel(o, labelBtn);
       row.querySelector(".admin-order-manage").appendChild(labelPanel);
+    });
+  }
+  // "WhatsApp update": Scott's Suits orders only; greyed out with no usable phone.
+  const waBtn = row.querySelector(".admin-ship-wa");
+  if (o.brand && o.brand !== "scott") waBtn.remove();
+  else if (!waPhoneDigits(o.customer_phone)) {
+    waBtn.disabled = true;
+    waBtn.textContent = "WhatsApp: no phone number";
+  } else {
+    let waPanel = null;
+    waBtn.addEventListener("click", () => {
+      if (waPanel) {
+        waPanel.remove();
+        waPanel = null;
+        return;
+      }
+      waPanel = adminWhatsAppPanel(o);
+      row.querySelector(".admin-order-manage").appendChild(waPanel);
     });
   }
   const deleteBtn = row.querySelector(".admin-ship-delete");
@@ -4935,16 +5125,27 @@ function adminSuitDueText(f) {
   if (FACTORY_FINISHED.indexOf(f.factory_status) !== -1) return "Finished at the factory";
   const d = f.factory_delivery_date;
   if (!d) return "";
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
-  const nice = m
-    ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: +m[1] === new Date().getFullYear() ? undefined : "numeric" })
-    : d;
-  return "Factory finish date: " + nice;
+  return "Factory finish date: " + factoryDueEastern(d);
+}
+// The factory sends a date only, on China time (UTC+8, no daylight saving).
+// We read it as "done by the end of that China day" and show that moment in
+// New York time: 11 AM ET in winter (EST), noon in summer (EDT).
+function factoryDueEastern(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ""));
+  if (!m) return String(d || "");
+  // Midnight at the end of the China day = 16:00 UTC on that date.
+  const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 16, 0, 0));
+  const tz = "America/New_York";
+  const thisYear = +new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric" }).format(new Date());
+  const day = t.toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", year: +m[1] === thisYear ? undefined : "numeric" });
+  const time = t.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).replace(":00", "");
+  return day + ", by " + time + " ET";
 }
 function adminShowSuitDue(el, f) {
   if (!el) return;
   const t = adminSuitDueText(f);
   el.textContent = t;
+  el.title = f && f.factory_delivery_date ? "Factory date (China time): " + f.factory_delivery_date : "";
   el.hidden = !t;
   el.classList.toggle("is-done", !!f && FACTORY_FINISHED.indexOf(f.factory_status) !== -1);
 }
@@ -4953,7 +5154,7 @@ function adminFactorySuitState(suit, noDue) {
   if (!suit.factory_order_no) return suit.factory_error ? "Not saved: " + suit.factory_error : "Not sent yet";
   return (
     "Factory order " + suit.factory_order_no + " \u00b7 " + (suit.factory_status || "Draft") +
-    (suit.factory_delivery_date && !noDue ? " \u00b7 due " + suit.factory_delivery_date : "") +
+    (suit.factory_delivery_date && !noDue ? " \u00b7 due " + factoryDueEastern(suit.factory_delivery_date) : "") +
     (suit.factory_waybill ? " \u00b7 waybill " + suit.factory_waybill : "") +
     (suit.factory_error ? " \u00b7 " + suit.factory_error : "")
   );
@@ -13408,7 +13609,9 @@ const shippingCountryInput = document.getElementById("shippingCountry");
 // draft always stores the nicely formatted version, not whatever was there
 // a keystroke ago.
 function formatUSPhoneNumber(raw) {
-  const digits = raw.replace(/\D/g, "").slice(0, 10);
+  // A leading 1 (country code) is dropped: US area codes never start with 1,
+  // and keeping it cut the last digit off (Avigdor Hammer, 2026-11-25).
+  const digits = raw.replace(/\D/g, "").replace(/^1/, "").slice(0, 10);
   if (!digits) return "";
   if (digits.length < 4) return "(" + digits;
   if (digits.length < 7) return "(" + digits.slice(0, 3) + ") " + digits.slice(3);

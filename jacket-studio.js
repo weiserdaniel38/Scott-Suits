@@ -695,7 +695,7 @@
   }
   function buttonLook(v, fabricHex) {
     const o = opt("buttoncolor", v._raw.buttoncolor);
-    if (o && o.img && !o.matchesFabric) return { img: img(o.img), hex: o.hex || "#2a221d" };
+    if (o && o.img && !o.matchesFabric) return { img: img(o.img), hex: o.hex || "#2a221d", cloth: fabricHex };
     // Best match to the fabric (or not chosen yet): a horn tone near the cloth.
     return { img: null, hex: lum(fabricHex) > 150 ? mix(fabricHex, "#3b2f26", 0.55) : mix(fabricHex, "#161210", 0.6) };
   }
@@ -908,15 +908,28 @@
     g.translate(x, y);
     if (opts.rot) g.rotate(opts.rot);
     g.scale(sx, 1);
-    g.shadowColor = "rgba(0,0,0,0.55)";
-    g.shadowBlur = 3 * RES;
-    g.shadowOffsetY = 1.4 * RES;
+    // A soft, close shadow (Daniel 2026-11-28: "Buttons stand out to much
+    // when selected mute it to blend in more with the suit").
+    g.shadowColor = "rgba(0,0,0,0.32)";
+    g.shadowBlur = 2 * RES;
+    g.shadowOffsetY = 0.8 * RES;
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
     g.fillStyle = look.hex; g.fill();
     g.shadowColor = "transparent";
     if (look.img) {
       g.save(); g.clip();
-      g.drawImage(look.img, -r * 1.1, -r * 1.1, r * 2.2, r * 2.2);
+      // The button fills ~83% of its photo: drawn at 2.4r its edge meets
+      // ours, so none of the photo's white backdrop rings the button.
+      g.drawImage(look.img, -r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+      // Muted (same request): part of the photo's colour taken out, its
+      // contrast pulled toward the button's average tone, and a little of
+      // the cloth laid over it, so the chosen button reads as part of the
+      // suit instead of a bright sticker on top.
+      g.globalCompositeOperation = "saturation";
+      g.fillStyle = "rgba(128,128,128,0.35)"; g.fillRect(-r, -r, 2 * r, 2 * r);
+      g.globalCompositeOperation = "source-over";
+      g.fillStyle = rgba(look.hex, 0.3); g.fillRect(-r, -r, 2 * r, 2 * r);
+      if (look.cloth) { g.fillStyle = rgba(look.cloth, 0.16); g.fillRect(-r, -r, 2 * r, 2 * r); }
       g.restore();
     } else {
       g.beginPath(); g.arc(0, 0, r * 0.74, 0, Math.PI * 2);
@@ -927,13 +940,13 @@
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.05);
     gr.addColorStop(0, "rgba(0,0,0,0)");
     gr.addColorStop(0.62, "rgba(0,0,0,0.03)");
-    gr.addColorStop(1, "rgba(0,0,0,0.3)");
+    gr.addColorStop(1, "rgba(0,0,0,0.22)");
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
     g.fillStyle = gr; g.fill();
     // A thin light on the rim's upper left, so a dark button still shows on
     // dark cloth.
     g.beginPath(); g.arc(0, 0, r - 0.6, Math.PI * 0.95, Math.PI * 1.6);
-    g.strokeStyle = "rgba(255,255,255,0.17)"; g.lineWidth = Math.max(0.8, r * 0.07); g.lineCap = "round"; g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.08)"; g.lineWidth = Math.max(0.8, r * 0.07); g.lineCap = "round"; g.stroke();
     if (opts.thread && sx > 0.6) {
       const h = r * 0.26;
       g.strokeStyle = opts.thread; g.lineWidth = Math.max(0.9, r * 0.13); g.lineCap = "round";
