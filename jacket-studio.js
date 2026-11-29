@@ -3358,7 +3358,9 @@
     // Otherwise the small picture card beside the questions, as before.
     const stageOn = !!(fullPreview && sec && !sec.classList.contains("stage-off"));
     setStage(stageOn ? sec : null);
-    peek.hidden = !next || stageOn;
+    // No small card either way (Daniel 2026-11-29: "No small preview anymore
+    // remove it"): with the switch off the questions stand alone.
+    peek.hidden = true;
     if (next === context) { positionPeek(); syncStageView(); return; }
     closePanel();
     if (!next) closeBig();
