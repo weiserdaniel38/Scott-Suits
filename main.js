@@ -3290,12 +3290,32 @@ async function renderAdminPictures() {
     const idle = p.status === "pending" ? "Drawing\u2026" : p.status === "failed" ? "Draw again" : "Redraw";
     btn.textContent = idle;
     btn.disabled = p.status === "pending";
+    // Cancel while it draws (Daniel 2026-11-29): no new picture, the old
+    // one stays. A drawing already sent is still billed.
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn-ghost ap-cancel";
+    cancelBtn.textContent = "Cancel redraw";
+    cancelBtn.hidden = p.status !== "pending";
+    let stopped = false;
+    cancelBtn.addEventListener("click", () => {
+      stopped = true;
+      cancelBtn.hidden = true;
+      callSuitImageFn({ preview_cancel: p.id }).catch(() => {});
+      btn.disabled = false;
+      btn.textContent = p.image_url ? "Cancelled, old picture kept. Redraw" : "Cancelled. Draw again";
+    });
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       btn.textContent = "Drawing\u2026 (a few minutes)";
+      stopped = false;
       const start = await callSuitImageFn({ preview_redraw: p.id }).catch(() => null);
+      if (stopped) return;
       if (!start || !start.data || !start.data.preview_id) { btn.disabled = false; btn.textContent = "Couldn\u2019t start. Try again"; return; }
-      const res = await pollSuitImage({ preview_check: p.id }, () => document.body.contains(btn));
+      cancelBtn.hidden = false;
+      const res = await pollSuitImage({ preview_check: p.id }, () => !stopped && document.body.contains(btn));
+      if (stopped) return;
+      cancelBtn.hidden = true;
       if (res && res.status === "done" && res.url) {
         img.style.backgroundImage = "url('" + res.url + "')";
         if (img.tagName === "A") img.href = res.url;
@@ -3305,7 +3325,7 @@ async function renderAdminPictures() {
         btn.textContent = "Didn\u2019t finish. Draw again";
       }
     });
-    info.append(name, meta, btn);
+    info.append(name, meta, btn, cancelBtn);
     card.append(img, info);
     box.appendChild(card);
   });
@@ -4043,6 +4063,7 @@ function adminRedrawButton(o, s, suitBox) {
   const waitForPicture = async (started) => {
     while (Date.now() - started < ADMIN_REDRAW_MAX_MS) {
       await new Promise((r) => setTimeout(r, 5000));
+      if (cancelledAt > started) throw new Error("cancelled");
       let check;
       try {
         check = await callSuitImageFn(Object.assign({ check: true }, ids));
@@ -4056,15 +4077,31 @@ function adminRedrawButton(o, s, suitBox) {
     throw new Error("timeout");
   };
 
+  // Cancel on the loading screen (Daniel 2026-11-29): the drawing stops and
+  // the old picture stays. One already sent to OpenAI is still billed.
+  let cancelledAt = 0;
+  const cancelRedraw = (loader) => {
+    cancelledAt = Date.now();
+    callSuitImageFn(Object.assign({ order_cancel: true }, ids)).catch(() => {});
+    adminRedrawMark(key, 0);
+    loader.cancelled(!!s.image_url);
+    delete suitBox.dataset.redrawing;
+    btn.disabled = false;
+    btn.textContent = s.image_url ? "Redraw picture" : "Draw picture";
+  };
   const watch = async (started, loader) => {
     suitBox.dataset.redrawing = "1";
     btn.disabled = true;
     btn.textContent = "Drawing…";
+    loader.onCancel(() => cancelRedraw(loader));
     try {
-      showPicture(await waitForPicture(started));
+      const url = await waitForPicture(started);
+      if (cancelledAt > started) return;
+      showPicture(url);
       btn.textContent = "Redraw picture";
       loader.done();
     } catch (e) {
+      if (cancelledAt > started) return;
       console.error(e);
       btn.textContent = "Redraw failed, try again";
       loader.fail(e && e.message);
@@ -4087,7 +4124,7 @@ function adminRedrawButton(o, s, suitBox) {
       const reset = await getSupabase().rpc("admin_reset_picture", { p_order_id: ids.order_id, p_suit_number: ids.suit_number });
       if (reset.error || !reset.data) throw new Error((reset.error && reset.error.message) || "suit not found");
       adminRedrawMark(key, started);
-      const start = await callSuitImageFn(ids);
+      const start = await callSuitImageFn(Object.assign({ redraw: true }, ids));
       if (!start.ok && start.status !== 202) throw new Error((start.data && start.data.error) || "start failed");
     } catch (e) {
       console.error(e);
@@ -4136,10 +4173,16 @@ function adminRedrawOverlay(suitBox, had) {
   title.textContent = had ? "Redrawing picture…" : "Drawing picture…";
   const note = document.createElement("span");
   note.textContent = "This takes a few minutes. You can keep working on other orders or leave the app; this stays until it\u2019s done.";
-  wrap.append(video, title, note);
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "admin-redraw-cancel";
+  cancel.textContent = "Cancel redraw";
+  cancel.hidden = true;
+  wrap.append(video, title, note, cancel);
   suitBox.classList.add("admin-suit-busy");
   suitBox.appendChild(wrap);
   const finish = (ok, text, ms) => {
+    cancel.remove();
     video.pause();
     video.remove();
     wrap.classList.add(ok ? "is-done" : "is-failed");
@@ -4153,6 +4196,10 @@ function adminRedrawOverlay(suitBox, had) {
   return {
     done: () => finish(true, "New picture ready ✓", 1600),
     fail: (msg) => finish(false, "Redraw failed" + (msg ? " (" + msg + ")" : ""), 4500),
+    onCancel: (fn) => { cancel.hidden = false; cancel.onclick = fn; },
+    cancelled: (hadPicture) => {
+      finish(true, hadPicture ? "Cancelled, old picture kept" : "Cancelled", 1800);
+    },
   };
 }
 

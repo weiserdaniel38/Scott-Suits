@@ -686,7 +686,13 @@ const HIP_REF: Record<string, string> = {
   "Flap Pockets + Flap Ticket Pocket": "./assets/jacket-hipref-flapft.jpg",
   "Patch Pocket + Besom Ticket": "./assets/jacket-hipref-patchdbt.jpg",
   "High-Back Patch + Besom Ticket": "./assets/jacket-hipref-patchhighbackdbt.jpg",
+  // Daniel 2026-11-29: pointed flaps came out square.
+  "Diamond Flap": "./assets/jacket-hipref-diamondflap.jpg",
+  "Diamond Flap With Buttons": "./assets/jacket-hipref-diamondflapbtn.jpg",
 };
+// Pointed ("Diamond") hip pocket flaps: the model kept drawing plain square
+// flaps (Daniel 2026-11-29), so this is spelled out in KEY DETAILS too.
+const POINTED_FLAP = "each hip pocket flap is POINTED: its top edge is straight and level, its two short sides are straight and vertical, and its BOTTOM edge is NOT straight: it slopes down from both lower corners to ONE clear point at the middle of the flap, like the bottom of a shield or an upside-down very wide, flat triangle (the point hangs about 1.5 cm below the corners). Never a plain rectangular flap with a straight bottom edge";
 
 // "Match Suit Fabric" lining: the spec says "Lining: matched to the fabric
 // color (approx. color #...)" and no lining swatch is sent, so the model
@@ -957,6 +963,7 @@ function keyDetails(spec: string, ownLining = false, buttonPhoto = false): strin
   // First: the image model kept drawing level hip pockets when this came later.
   const lower = (spec.match(/^Lower Pockets: (.+)$/m) || [])[1] || "";
   if (/Slant/.test(lower)) out.push("- HIP POCKETS (" + lower + "): " + SLANT_HIP + ".");
+  if (/^Diamond Flap/.test(lower)) out.push("- HIP POCKET FLAPS (" + lower + "): " + POINTED_FLAP + "." + (/Buttons/.test(lower) ? " One small button sits in the middle of each flap, just above the point." : " No buttons on the flaps."));
   if (ticketText(lower)) out.push("- TICKET POCKET: " + ticketText(lower) + ".");
   const lapelStyle = (spec.match(/^Lapel Style: (.+)$/m) || [])[1] || "";
   const lapel = (OPTION_LOOKS["Lapel Style"] || {})[lapelStyle];
@@ -1221,6 +1228,9 @@ function fixedRules(spec: string, buttonPhoto = false): string {
     );
   }
   const lower = (spec.match(/^Lower Pockets: (.+)$/m) || [])[1] || "";
+  if (/^Diamond Flap/.test(lower)) {
+    rules.push("- MOST IMPORTANT: hip pockets, in the front view and every close-up: " + POINTED_FLAP + ".");
+  }
   if (/Slant/.test(lower)) {
     rules.push("- MOST IMPORTANT: " + SLANT_HIP + ". Draw them on this diagonal in the front view, the open-jacket view and the hip pocket close-up; level, horizontal hip pockets are wrong.");
   }
@@ -1303,7 +1313,7 @@ function refsNote(refs: { label: string }[], withLayout: boolean, spec = ""): st
     } else if (r.label === "hip pocket reference") {
       const lower = (spec.match(/^Lower Pockets: (.+)$/m) || [])[1] || "";
       const slanted = /Slant/.test(lower);
-      lines.push(`Image ${n++} is a black-and-white catalog line drawing, a close-up of the lower front of the jacket showing the customer's chosen HIP POCKETS ("${lower}"): copy EXACTLY the pockets' type${/Ticket/.test(lower) ? ", the ticket pocket (above the wearer's right hip pocket, the left one in the picture, and on that side only)" : ""} and their angle: ${slanted ? SLANT_HIP + ", at least as steep as in this drawing" : "exactly as drawn, not slanted"}. Copy only the pockets. Render them photorealistically in the suit fabric, never as a drawing.`);
+      lines.push(`Image ${n++} is a black-and-white catalog line drawing, a close-up of the lower front of the jacket showing the customer's chosen HIP POCKETS ("${lower}"): copy EXACTLY the pockets' type${/Ticket/.test(lower) ? ", the ticket pocket (above the wearer's right hip pocket, the left one in the picture, and on that side only)" : ""} and their angle: ${slanted ? SLANT_HIP + ", at least as steep as in this drawing" : "exactly as drawn, not slanted"}${/^Diamond Flap/.test(lower) ? "; and the flap SHAPE: " + POINTED_FLAP : ""}. Copy only the pockets. Render them photorealistically in the suit fabric, never as a drawing.`);
     } else if (r.label === "pocket reference") {
       lines.push(`Image ${n++} is a grey 3D render of the customer's chosen single welt (flat welt) hip pockets (top: the lower front of the jacket; bottom: a close-up of one pocket): copy EXACTLY their look, especially how THIN the welt strip is and where it sits: ${WELT_NOT_FLAP}, with no besom piping. Copy only the pockets, not the render's color, buttons or lapels. Render them photorealistically in the suit fabric.`);
     } else if (r.label === "stitch reference") {
@@ -1879,18 +1889,54 @@ function withDeadline<T>(work: Promise<T>, startedAt: number): Promise<T> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
-async function generate(row: { id: string; order_id: string | null; suit_type: string | null; visual_spec: string | null }, round = 1) {
+async function generate(row: { id: string; order_id: string | null; suit_type: string | null; visual_spec: string | null }, round = 1, reuse = true) {
   const startedAt = Date.now();
   // Round 2+: the first round's (wrong) picture and prompt, saved on the row.
   let fallback: { image_url: string | null; image_prompt: string | null } | null = null;
+  // Admin "Cancel" (Daniel 2026-11-29): image_status "cancelled" stops the
+  // drawing (what's already sent to OpenAI is still billed) and the picture
+  // the order had before comes back.
+  const cancelled = async () => {
+    const { data } = await supabase.from("orders").select("image_status").eq("id", row.id).maybeSingle();
+    return data?.image_status === "cancelled";
+  };
+  let before: { image_url: string | null; image_prompt: string | null } | null = null;
+  if (round === 1) {
+    const { data } = await supabase.from("orders").select("image_url, image_prompt").eq("id", row.id).maybeSingle();
+    before = data || null;
+  }
+  const keepOld = async () => {
+    console.log("Order picture cancelled", row.id);
+    if (!before?.image_url) return; // stays "cancelled": never drawn again by itself
+    await setRow(row.id, { image_status: "done", image_url: before.image_url, image_prompt: before.image_prompt, image_error: "Redraw cancelled" });
+  };
   try {
     const raw = (row.visual_spec || "").trim();
     if (!raw) throw new Error("This order has no visual_spec (placed before the image feature was set up)");
+    // The customer already has a finished picture of exactly this suit
+    // (Generate My Suit before ordering): use it instead of paying for a new
+    // one (Daniel 2026-11-29). Not for the admin's Redraw.
+    if (round === 1 && reuse) {
+      const { data: same } = await supabase.from("suit_previews")
+        .select("image_url, image_prompt")
+        .eq("visual_spec", row.visual_spec || "")
+        .eq("status", "done")
+        .not("image_url", "is", null)
+        .order("updated_at", { ascending: false })
+        .limit(1);
+      if (same && same[0]?.image_url) {
+        console.log("Order picture reused from a preview", row.id);
+        await setRow(row.id, { image_status: "done", image_url: same[0].image_url, image_prompt: same[0].image_prompt, image_error: null });
+        return;
+      }
+    }
     if (round > 1) {
       const { data } = await supabase.from("orders").select("image_url, image_prompt").eq("id", row.id).maybeSingle();
       fallback = data || null;
     }
-    const r = await withDeadline(drawSheet(raw, row.order_id || row.id, row.id, round >= ROUNDS(), async () => false, fallback?.image_prompt || ""), startedAt);
+    if (await cancelled()) return await keepOld();
+    const r = await withDeadline(drawSheet(raw, row.order_id || row.id, row.id, round >= ROUNDS(), cancelled, fallback?.image_prompt || ""), startedAt);
+    if (await cancelled()) return await keepOld();
     if (!r) return;
     const { url, prompt, good } = r;
     if (!good) {
@@ -1901,6 +1947,7 @@ async function generate(row: { id: string; order_id: string | null; suit_type: s
     }
     await setRow(row.id, { image_status: "done", image_url: url, image_prompt: prompt, image_error: null });
   } catch (err) {
+    if (await cancelled()) return await keepOld();
     const msg = err instanceof Error ? err.message : String(err);
     console.error("Suit image failed for", row.id, "round", round, msg);
     if (fallback?.image_url) {
@@ -1943,8 +1990,21 @@ async function generatePreview(id: string, raw: string, round = 1, brand = "scot
   const startedAt = Date.now();
   // Round 2+: the first round's (wrong) picture and prompt, saved on the row.
   let fallback: { image_url: string | null; image_prompt: string | null } | null = null;
+  // A redraw keeps the old picture on the row while it draws. If the admin
+  // cancels (Daniel 2026-11-29), that old picture is shown again.
+  let before: string | null = null;
+  if (round === 1) {
+    const { data } = await supabase.from("suit_previews").select("image_url").eq("id", id).maybeSingle();
+    before = data?.image_url || null;
+  }
+  const keepOld = async () => {
+    if (!before) return;
+    await supabase.from("suit_previews")
+      .update({ status: "done", image_url: before, image_error: "Redraw cancelled", updated_at: new Date().toISOString() })
+      .eq("id", id).eq("status", "cancelled");
+  };
   try {
-    if (await cancelled()) return;
+    if (await cancelled()) return await keepOld();
     if (round > 1) {
       const { data } = await supabase.from("suit_previews").select("image_url, image_prompt").eq("id", id).maybeSingle();
       fallback = data || null;
@@ -1952,7 +2012,7 @@ async function generatePreview(id: string, raw: string, round = 1, brand = "scot
     const r = await withDeadline(drawSheet(raw, "previews", id, oneRound || round >= ROUNDS(), cancelled, fallback?.image_prompt || ""), startedAt);
     if (await cancelled()) {
       console.log("Preview cancelled", id);
-      return;
+      return await keepOld();
     }
     if (!r) return;
     const { url, prompt, good } = r;
@@ -1965,7 +2025,7 @@ async function generatePreview(id: string, raw: string, round = 1, brand = "scot
     await set({ status: "done", image_url: url, image_prompt: prompt, image_error: null });
     if (email) await emailPreview(id, brand);
   } catch (err) {
-    if (await cancelled()) return;
+    if (await cancelled()) return await keepOld();
     const msg = err instanceof Error ? err.message : String(err);
     console.error("Suit preview failed for", id, "round", round, msg);
     if (fallback?.image_url) {
@@ -2186,6 +2246,19 @@ Deno.serve(async (req) => {
     }
     return json({ status: "cancelled" });
   }
+  // Admin "Cancel" on an order's Redraw picture (Daniel 2026-11-29).
+  if (body?.order_cancel) {
+    const oid = String(body?.order_id || "");
+    const n = Number(body?.suit_number);
+    if (!UUID.test(oid) || !Number.isInteger(n) || n < 1 || n > 50) return json({ error: "Bad request" }, 400);
+    const userId = await requestUserId(req);
+    if (!userId) return SIGN_IN_NEEDED();
+    if (!(await isAdmin(userId))) return json({ error: "Admins only" }, 403);
+    await supabase.from("orders")
+      .update({ image_status: "cancelled", image_updated_at: new Date().toISOString() })
+      .eq("order_id", oid).eq("suit_number", n).eq("image_status", "pending");
+    return json({ status: "cancelled" });
+  }
   // My Account > My Designs (Daniel, 2026-11-17): the signed-in customer's
   // own finished pictures, newest first, one per design (redraws of the same
   // suit collapse to the newest). Read only: never starts a drawing.
@@ -2300,7 +2373,7 @@ Deno.serve(async (req) => {
     if (!id) return json({ error: "Missing order id" }, 400);
     const row = await claim(id, body?.force === true);
     if (row) {
-      const p = runInBackground(generate(row));
+      const p = runInBackground(generate(row, 1, body?.force !== true));
       // @ts-ignore see runInBackground
       if (typeof EdgeRuntime === "undefined") await p;
     }
@@ -2329,14 +2402,18 @@ Deno.serve(async (req) => {
       // Cut off: the first round's picture if there is one.
       status = found.image_url ? "done" : "failed";
     }
+    if (status === "cancelled") status = "failed";
     return json({ status, image_url: status === "done" ? found.image_url : null });
   }
 
   if (!env("OPENAI_API_KEY")) return json({ status: "unavailable" }, 503);
-  if (!(await requestUserId(req))) return SIGN_IN_NEEDED();
+  const who = await requestUserId(req);
+  if (!who) return SIGN_IN_NEEDED();
   const row = await claim(found.id, false);
   if (row) {
-    const p = runInBackground(generate(row));
+    // Admin "Redraw picture" asks for a fresh drawing, not a reused preview.
+    const fresh = body?.redraw === true && (await isAdmin(who));
+    const p = runInBackground(generate(row, 1, !fresh));
     // @ts-ignore see runInBackground
     if (typeof EdgeRuntime === "undefined") await p;
   }
