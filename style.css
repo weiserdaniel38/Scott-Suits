@@ -528,6 +528,7 @@ footer{padding:40px 32px;border-top:1px solid var(--line);text-align:center;colo
 .admin-redraw-overlay span{font-size:13px;color:var(--ivory-dim);max-width:300px;}
 .admin-redraw-overlay.is-done strong{color:var(--brass);}
 .admin-redraw-overlay.is-failed strong{color:#e06666;}
+.admin-redraw-cancel{margin-top:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(180,35,24,.5);background:transparent;color:#b42318;font-size:13px;cursor:pointer;}
 .admin-suit-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:15px;}
 .admin-suit-head b{font-weight:600;}
 .admin-suit-head .admin-factory-state:empty{display:none;}
@@ -2314,6 +2315,8 @@ body.order-done-view > .process{display:none !important;}
 .fs-field{margin:4px 0 12px;}
 .ap-photo{flex-basis:108px;width:108px;}
 .ap-redraw{align-self:flex-start;margin-top:4px;padding:6px 14px;font-size:12px;}
+.ap-cancel{align-self:flex-start;margin-top:4px;padding:6px 14px;font-size:12px;}
+button.btn-ghost.ap-cancel{color:#b42318 !important;border-color:rgba(180,35,24,.5) !important;opacity:1 !important;}
 .fs-field input{font-size:16px;}
 .fs-results{display:flex;flex-direction:column;gap:10px;}
 .fs-card{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--surface-rgb),0.6);}
