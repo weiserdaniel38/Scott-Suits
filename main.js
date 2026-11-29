@@ -8056,9 +8056,12 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   // rebuilds the heading after renderWizard has run).
   function syncStageAnswer() {
     const sec = designerGridEl.closest(".designer");
-    const qh = sec && !sec.classList.contains("stage-off") ? optionsEl.querySelector("h3") : null;
+    const qh = optionsEl.querySelector("h3");
     if (!qh) return;
-    const ans = order[activeTab] && !textMissing(activeTab) ? displayValue(activeTab) || "" : "";
+    // Only with Full preview on (stage-on); the old layout shows the
+    // answer on the picked card, and an unstyled one ran into the title.
+    const on = !!(sec && sec.classList.contains("stage-on"));
+    const ans = on && order[activeTab] && !textMissing(activeTab) ? displayValue(activeTab) || "" : "";
     let ansEl = qh.querySelector(".wiz-answer");
     if (!ansEl && ans) { ansEl = document.createElement("span"); ansEl.className = "wiz-answer"; qh.appendChild(ansEl); }
     if (ansEl && ansEl.textContent !== ans) ansEl.textContent = ans;
