@@ -664,6 +664,16 @@ const MEASUREMENTS = [
   // body fields marked vestToo.
   { id: "body_vest_length", label: "Vest Length", part: "vest", mode: "body", hint: "Back of your neck down to where the vest should end, at the back", min: 45, max: 75, typ: [52, 66] },
 ];
+// Vest sizes worked out from the jacket's (Daniel 2026-11-18, "Yes"): the
+// factory's vest charts average out at vest chest = jacket chest - 6, vest
+// stomach = jacket stomach + 1, vest length = jacket back length - 13 (see
+// /mnt/project-files/kute-tailor/size-charts/vest-sizing-notes.md). Body
+// mode: the vest length is a finished length too, from the wanted jacket
+// length. Daniel 2026-11-29: autofill the vest from the full measurements
+// and never call a set "partial" just because vest sizes are missing.
+// [vest field, jacket field, cm added]. main.js: prefillVestFromJacket,
+// withVestFromJacket; kute-factory/order.ts has the same rule.
+const VEST_FROM_JACKET = [["vest_chest", "chest", -6], ["vest_stomach", "stomach", 1], ["vest_length", "back_jacket", -13], ["body_vest_length", "body_back_length", -13]];
 // Fits offered with body measurements (the factory's fit names).
 const BODY_FITS = ["Slim", "Regular", "Loose"];
 
