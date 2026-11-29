@@ -3572,7 +3572,7 @@ function mcOpen(c) {
   mcClient = c;
   mcTypeOk = null;
   const draft = mcReadDraft(c.id);
-  mcRenderGrid(Object.assign({}, c.measurements || {}, draft ? draft.values : {}), draft && draft.mode);
+  mcRenderGrid(withVestFromJacket(Object.assign({}, c.measurements || {}, draft ? draft.values : {})), draft && draft.mode);
   document.getElementById("mcWhoName").textContent = c.name || "No name";
   document.getElementById("mcWhoEmail").textContent = c.email;
   document.getElementById("mcFind").hidden = true;
@@ -3586,6 +3586,7 @@ function mcOpen(c) {
 // when only some are, "none" when nothing is saved (Daniel, 2026-11-17).
 function mcMeasureStatus(meas) {
   if (!meas) return "none";
+  meas = withVestFromJacket(meas);
   const mode = meas.measure_type === "body" ? "body" : "finished";
   const filled = (m) => meas[m.id] != null && meas[m.id] !== "";
   if (!MEASUREMENTS.some(filled)) return "none";
@@ -6503,11 +6504,11 @@ var savedFillBusy = false; // filling rebuilds the fields, which re-renders this
 function savedProfileMeasurements() {
   if (adminClientDesign) {
     const c = adminClientDesign.measurements;
-    return c && MEASUREMENTS.some((m) => c[m.id] > 0) ? c : null;
+    return c && MEASUREMENTS.some((m) => c[m.id] > 0) ? withVestFromJacket(c) : null;
   }
   if (!currentUser || adminEditState || !currentProfile || !currentProfile.measurements) return null;
   const saved = currentProfile.measurements;
-  return MEASUREMENTS.some((m) => saved[m.id] > 0) ? saved : null;
+  return MEASUREMENTS.some((m) => saved[m.id] > 0) ? withVestFromJacket(saved) : null;
 }
 // The saved set as a cart suit's measurements, only when it covers every
 // measurement this suit type needs (within range); else null.
@@ -6551,6 +6552,13 @@ function fillDesignerFromSaved(force) {
       const el = document.getElementById("m_" + m.id);
       const val = saved[m.id];
       if (el && val !== undefined && val !== null) el.value = val;
+    });
+    // Vest sizes worked out from the jacket keep following it (and say so).
+    (saved.vestDerived || []).forEach((id) => {
+      const el = document.getElementById("m_" + id);
+      if (!el || el.value === "") return;
+      el.dataset.prefill = el.value;
+      markVestPrefill(el, true);
     });
   } finally {
     savedFillBusy = false;
@@ -10148,7 +10156,7 @@ function renderMeasurementFields() {
     const el = document.getElementById("m_" + id);
     if (el) el.value = previousValues[id];
   });
-  ["chest", "stomach", "back_jacket"].forEach((id) => {
+  ["chest", "stomach", "back_jacket", "body_back_length"].forEach((id) => {
     const el = document.getElementById("m_" + id);
     if (el) { el.addEventListener("input", prefillVestFromJacket); el.addEventListener("change", prefillVestFromJacket); }
   });
@@ -10163,7 +10171,25 @@ function renderMeasurementFields() {
 // /mnt/project-files/kute-tailor/size-charts/vest-sizing-notes.md). Only
 // fills a vest field that is empty or still holds our own earlier guess,
 // so a number the customer typed is never overwritten.
-const VEST_FROM_JACKET = [["vest_chest", "chest", -6], ["vest_stomach", "stomach", 1], ["vest_length", "back_jacket", -13]];
+// VEST_FROM_JACKET lives in catalog.js beside MEASUREMENTS.
+// A saved measurement set with any missing vest size filled in from the
+// jacket sizes (same rules as above). Never overwrites a saved vest size.
+function withVestFromJacket(meas) {
+  if (!meas) return meas;
+  const out = Object.assign({}, meas);
+  const derived = [];
+  VEST_FROM_JACKET.forEach(([vestId, jacketId, diff]) => {
+    if (Number(out[vestId]) > 0) return;
+    const j = Number(out[jacketId]);
+    const jm = MEASUREMENTS.find((x) => x.id === jacketId);
+    if (!(j > 0) || !jm || !measureInRange(jm, j)) return;
+    out[vestId] = Math.round((j + diff) * 2) / 2;
+    derived.push(vestId);
+  });
+  // Not enumerable, so it never travels with the measurements.
+  Object.defineProperty(out, "vestDerived", { value: derived, enumerable: false });
+  return out;
+}
 function prefillVestFromJacket() {
   VEST_FROM_JACKET.forEach(([vestId, jacketId, diff]) => {
     const vEl = document.getElementById("m_" + vestId);

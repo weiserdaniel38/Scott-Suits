@@ -119,6 +119,21 @@ const VEST_BODY: [string, string][] = [
   ["body_front_waist_h", "20"], ["body_back_waist_h", "21"], ["body_vest_length", "27"],
 ];
 const VEST_SIZES: [string, string][] = [["vest_chest", "MJ01"], ["vest_stomach", "MJ02"], ["vest_length", "MJ04"]];
+// A missing vest size comes from the jacket's (same rule as VEST_FROM_JACKET
+// in catalog.js; Daniel 2026-11-29: autofill the vest from the full
+// measurements). A size the customer gave is never changed.
+const VEST_FROM_JACKET: [string, string, number][] = [
+  ["vest_chest", "chest", -6], ["vest_stomach", "stomach", 1], ["vest_length", "back_jacket", -13], ["body_vest_length", "body_back_length", -13],
+];
+function withVestFromJacket(row: Row): Row {
+  const out: Row = { ...row };
+  for (const [vest, jacket, diff] of VEST_FROM_JACKET) {
+    if (Number(out[vest]) > 0) continue;
+    const j = Number(out[jacket]);
+    if (j > 0 && isFinite(j)) out[vest] = Math.round((j + diff) * 2) / 2;
+  }
+  return out;
+}
 // Steps handled by hand below (lining, buttons, thread, fabric) or that
 // only exist on the site (Add a Vest).
 const VEST_BY_HAND = new Set(["addVest", "fabric", "lining", "buttoncolor", "threadColor"]);
@@ -465,7 +480,7 @@ export function buildFactoryOrder(input: BuildInput): BuildResult {
   if (hasVest && vestCols) {
     if (!input.vest) blocking.push("The vest choices couldn't be read from the site; try again.");
     else {
-      const vrow: Row = { ...row, ...vestCols };
+      const vrow: Row = withVestFromJacket({ ...row, ...vestCols });
       let vc = catalogCodes(input.vest, vrow, VEST_BY_HAND, "Vest", warnings);
       // Lapel buttonhole: none on a V-Neck / U-Neck (the site skips the
       // step there) or when nothing was picked.
