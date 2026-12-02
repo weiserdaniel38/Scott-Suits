@@ -534,11 +534,11 @@ const MEASURE_SET_RULES = [
   { ids: ["stomach", "waist"], test: (v) => v.stomach >= v.waist * 0.93 && v.stomach - v.waist < 5 && "Jacket Stomach is only " + r1(v.stomach - v.waist) + " cm over Pants Waist (usually 6 to 14 cm over)" },
   { ids: ["shoulder", "chest"], test: (v) => (v.shoulder < v.chest * 0.38 || v.shoulder > v.chest * 0.5) && "Shoulder doesn't match Chest (" + v.shoulder + " vs " + v.chest + ")" },
   { ids: ["shoulder", "height"], test: (v) => (v.shoulder < v.h * 0.24 ? "Shoulder " + v.shoulder + " is narrow for " + heightText(v.height) + " (seam to seam, without the sleeve)" : v.shoulder > v.h * 0.31 && "Shoulder " + v.shoulder + " is wide for " + heightText(v.height)) },
-  { ids: ["sleeve_length", "height"], test: (v) => (v.sleeve_length < v.h * 0.335 ? "Sleeve Length " + v.sleeve_length + " is short for " + heightText(v.height) : v.sleeve_length > v.h * 0.4 && "Sleeve Length " + v.sleeve_length + " is long for " + heightText(v.height) + " (from the shoulder point, not the neck)") },
+  { ids: ["sleeve_length", "height"], test: (v) => (v.sleeve_length < v.h * 0.335 ? "Sleeve Length " + v.sleeve_length + " is short for " + heightText(v.height) : v.sleeve_length > v.h * 0.4 && "Sleeve Length " + v.sleeve_length + " is long for " + heightText(v.height) + " (from the shoulder edge, not the neck)") },
   { ids: ["bicep", "chest"], test: (v) => v.bicep > v.chest * 0.4 && "Bicep is large next to Chest (" + v.bicep + " vs " + v.chest + ")" },
   { ids: ["body_thigh", "body_seat"], test: (v) => v.body_thigh > v.body_seat * 0.66 && "Thigh is large next to Seat (" + v.body_thigh + " vs " + v.body_seat + ")" },
   { ids: ["body_shoulder", "height"], test: (v) => (v.body_shoulder < v.h * 0.22 ? "Shoulder Width " + v.body_shoulder + " is narrow for " + heightText(v.height) : v.body_shoulder > v.h * 0.3 && "Shoulder Width " + v.body_shoulder + " is wide for " + heightText(v.height)) },
-  { ids: ["body_sleeve", "height"], test: (v) => (v.body_sleeve < v.h * 0.31 ? "Arm Length " + v.body_sleeve + " is short for " + heightText(v.height) : v.body_sleeve > v.h * 0.39 && "Arm Length " + v.body_sleeve + " is long for " + heightText(v.height) + " (from the shoulder point, not the neck)") },
+  { ids: ["body_sleeve", "height"], test: (v) => (v.body_sleeve < v.h * 0.31 ? "Arm Length " + v.body_sleeve + " is short for " + heightText(v.height) : v.body_sleeve > v.h * 0.39 && "Arm Length " + v.body_sleeve + " is long for " + heightText(v.height) + " (from the shoulder edge, not the neck)") },
   { ids: ["body_stomach", "body_waist"], test: (v) => v.body_stomach < v.body_waist * 0.9 && "Stomach is smaller than Waist (" + v.body_stomach + " vs " + v.body_waist + ")" },
 ];
 function r1(n) {
@@ -3477,7 +3477,7 @@ function mcRenderGrid(values, mode) {
     back_jacket: "Back of the collar seam down to the hem",
     crotch: "FULL crotch of the suit pants, snug, NOT baggy: front waistband, between the legs, to the back waistband",
     sleeve_length: "Shoulder to wrist, NOT from the neck",
-    body_sleeve: "Shoulder point to the knuckle where the middle finger starts, minus 4 cm, NOT from the neck",
+    body_sleeve: "Shoulder edge to the big knuckle of the middle finger, take away 4 cm",
     leg_length: "Outseam: top of waistband to hem",
   };
   let lastPart = null;
@@ -10409,18 +10409,18 @@ if (applyEstimateBtn) {
 var MEAS_WIZ_HINTS = {
   height: "Without shoes.",
   weight: "Roughly is fine.",
-  shoulder: "Jacket back side up, no wrinkles. Shoulder point to shoulder point across the back, 1 cm below the collar seam.",
-  wrist: "Lay the sleeve end flat, measure straight across the opening and double it.",
-  chest: "Lay the jacket flat, last button undone. Measure straight across at the bottom of the armholes and double it.",
-  stomach: "Lay the jacket flat. Measure straight across the narrowest part, 8 to 10 cm above the bottom of the side pockets, and double it.",
-  back_jacket: "Jacket length: from the top of the collar seam at the center back straight down to the hem.",
-  front_jacket: "From where the shoulder meets the collar straight down to the front hem.",
-  bicep: "Fold the sleeve at the armhole. Measure from the bottom of the armhole straight across to the fold and double it.",
-  hips: "Zip the pants halfway and lay them flat. Measure straight across 2 to 3 cm above the front crotch seam and double it.",
-  waist: "Button and hook it, front and back edges lined up. Measure straight across the top edge and double it.",
-  thigh: "Pants front side up. Measure across the leg 2.5 cm below the crotch seam and double it.",
-  knee: "Fold the leg so the hem meets the crotch. Measure across 5 cm above the fold and double it.",
-  cuff: "Line up the hem edges, measure straight across the leg opening and double it.",
+  shoulder: "Jacket face down. Across the back, from one shoulder seam to the other.",
+  wrist: "Lay the sleeve end flat. Measure across and double it.",
+  chest: "Lay the jacket flat. Measure across, just under the arms, and double it.",
+  stomach: "Lay the jacket flat. Measure across the thinnest part, just above the pockets, and double it.",
+  back_jacket: "From the collar seam at the back, straight down to the bottom.",
+  front_jacket: "From where the collar meets the shoulder, straight down to the bottom in front.",
+  bicep: "Lay the sleeve flat. Measure across, just under the arm, and double it.",
+  hips: "Lay the pants flat, zipped halfway. Measure across, just above the crotch, and double it.",
+  waist: "Lay the pants flat, buttoned. Measure across the top and double it.",
+  thigh: "Lay the pants flat. Measure across one leg, just under the crotch, and double it.",
+  knee: "Fold the leg so the bottom meets the crotch. Measure across just above the fold and double it.",
+  cuff: "Lay the pants flat. Measure across the bottom of one leg and double it.",
 };
 var measWizOpen = false;
 // Scott's Suits WhatsApp Business number (Daniel's screenshot, 2026-11-17).
@@ -11963,7 +11963,7 @@ function renderTailorChecklist() {
       back_jacket: "Back of the collar seam down to the hem",
       crotch: "FULL crotch of the suit pants, snug, NOT baggy: front waistband, between the legs, to the back waistband",
       sleeve_length: "Shoulder to wrist, NOT from the neck",
-      body_sleeve: "Shoulder point to the knuckle where the middle finger starts, minus 4 cm, NOT from the neck",
+      body_sleeve: "Shoulder edge to the big knuckle of the middle finger, take away 4 cm",
       leg_length: "Outseam: top of waistband to hem",
     }[m.id];
     const tip = String(extra || how || "").trim().replace(/\.$/, "");
