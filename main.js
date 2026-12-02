@@ -3474,11 +3474,8 @@ function mcRenderGrid(values, mode) {
   });
   list.addEventListener("focusout", () => setTimeout(fixSync, 0));
   const extraTips = {
-    back_jacket: "Back of the collar seam down to the hem",
-    crotch: "FULL crotch of the suit pants, snug, NOT baggy: front waistband, between the legs, to the back waistband",
-    sleeve_length: "Shoulder to wrist, NOT from the neck",
+    crotch: "FULL crotch of the suit pants, snug, NOT baggy: front of the waistband, between the legs, to the back",
     body_sleeve: "Shoulder edge to the big knuckle of the middle finger, take away 4 cm",
-    leg_length: "Outseam: top of waistband to hem",
   };
   let lastPart = null;
   let n = 0;
@@ -11960,11 +11957,8 @@ function renderTailorChecklist() {
     // parentheses (Daniel, 2026-11-09). Same text on screen, in print and
     // in the copied list.
     const extra = {
-      back_jacket: "Back of the collar seam down to the hem",
-      crotch: "FULL crotch of the suit pants, snug, NOT baggy: front waistband, between the legs, to the back waistband",
-      sleeve_length: "Shoulder to wrist, NOT from the neck",
+      crotch: "FULL crotch of the suit pants, snug, NOT baggy: front of the waistband, between the legs, to the back",
       body_sleeve: "Shoulder edge to the big knuckle of the middle finger, take away 4 cm",
-      leg_length: "Outseam: top of waistband to hem",
     }[m.id];
     const tip = String(extra || how || "").trim().replace(/\.$/, "");
     if (tip) {
