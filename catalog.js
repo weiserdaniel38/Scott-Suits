@@ -636,9 +636,9 @@ const MEASUREMENTS = [
   { id: "cuff", label: "Cuff", part: "pants", min: 28, max: 60, typ: [29, 46] },
   // Vest (3-piece suit or vest only, 2026-11-18): the finished vest, like
   // the jacket fields. Factory positions MJ01 / MJ02 / MJ04.
-  { id: "vest_chest", label: "Vest Chest", part: "vest", hint: "Around the finished vest at the chest, buttoned", min: 76, max: 160, typ: [88, 125] },
-  { id: "vest_stomach", label: "Vest Stomach", part: "vest", hint: "Around the finished vest at the stomach, buttoned", min: 66, max: 165, typ: [80, 125] },
-  { id: "vest_length", label: "Vest Length", part: "vest", hint: "Back of the collar down to the bottom of the vest at the back", min: 45, max: 75, typ: [52, 66] },
+  { id: "vest_chest", label: "Vest Chest", part: "vest", hint: "Lay the vest flat, buttoned. Measure across, just under the arms, and double it", min: 76, max: 160, typ: [88, 125] },
+  { id: "vest_stomach", label: "Vest Stomach", part: "vest", hint: "Lay the vest flat, buttoned. Measure across at the bottom button and double it", min: 66, max: 165, typ: [80, 125] },
+  { id: "vest_length", label: "Vest Length", part: "vest", hint: "From the collar seam at the back, straight down to the bottom of the vest", min: 45, max: 75, typ: [52, 66] },
   // Body measurements (mode "body"): the customer measures themselves and
   // picks a fit; the factory adds its own allowances. Every entry above
   // without a `mode` is a finished-garment measurement. Each id is its
