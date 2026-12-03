@@ -303,7 +303,12 @@ export function buildFactoryOrder(input: BuildInput): BuildResult {
 
   // ---- Jacket ----
   if (hasJacket) {
-    const jc = catalogCodes(jacket, row, JACKET_BY_HAND, "Jacket", warnings);
+    // Extra Pen Pockets (combination 080X, an upright pen slot on the facing
+    // by the lapel) was dropped 2026-12-03 (Daniel); an older order that
+    // still has it gets the standard inside pockets.
+    const penSlot = s(row.inside_pocket_style) === "Combination Inner Pocket";
+    const jc = catalogCodes(jacket, penSlot ? { ...row, inside_pocket_style: "" } : row, JACKET_BY_HAND, "Jacket", warnings);
+    if (penSlot) jc.push("0801");
     // The inner pocket bartack conflicts with no inner pockets at the factory.
     const noInnerPockets = s(row.inside_pocket_style) === "No Inner Pockets";
     jc.push(...JACKET_FIXED.filter((c) => !(c === "0861" && noInnerPockets)));
