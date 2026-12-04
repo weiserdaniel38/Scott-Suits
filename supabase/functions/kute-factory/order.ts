@@ -434,6 +434,10 @@ export function buildFactoryOrder(input: BuildInput): BuildResult {
   if (hasPants) {
     const pc = catalogCodes(pants, row, PANTS_BY_HAND, "Trousers", warnings);
     pc.push(...PANTS_FIXED);
+    // Pants on their own: the factory needs a trousers canvas code ("The
+    // canvas craft cannot be empty", Dovid's pants, 2026-12-04). In a suit
+    // the jacket's canvas covers it; trousers have no canvas, so send Fused.
+    if (!hasJacket) pc.push("00C1");
     // The buckle waist adjusters need the buckle written with the code, or
     // the factory refuses the order ("please fill in the content specified
     // by craft<3352>").
