@@ -530,7 +530,10 @@ function measureHardOk(m, val, get) {
 const MEASURE_SET_RULES = [
   { ids: ["knee", "thigh"], test: (v) => v.knee > v.thigh * 0.8 && "Knee is wide next to Thigh (" + v.knee + " vs " + v.thigh + "; knee is usually under 80% of thigh)" },
   { ids: ["cuff", "knee"], test: (v) => v.cuff > v.knee * 0.95 && "Cuff is almost as wide as Knee (" + v.cuff + " vs " + v.knee + ")" },
-  { ids: ["thigh", "hips"], test: (v) => v.thigh > v.hips * 0.63 && "Thigh is large next to Hips (" + v.thigh + " vs " + v.hips + ")" },
+  // Factory size chart: finished thigh is 61-64% of Hips, knee 40-44%.
+  // Real orders at 56-58% came back tight at thigh, knee and calf.
+  { ids: ["thigh", "hips"], test: (v) => (v.thigh < v.hips * 0.6 ? "Thigh " + v.thigh + " looks tight next to Hips " + v.hips + " (pants thigh is usually " + Math.round(v.hips * 0.6) + " to " + Math.round(v.hips * 0.64) + ")" : v.thigh > v.hips * 0.7 && "Thigh is large next to Hips (" + v.thigh + " vs " + v.hips + ")") },
+  { ids: ["knee", "hips"], test: (v) => v.knee < v.hips * 0.4 && "Knee " + v.knee + " looks tight next to Hips " + v.hips + " (pants knee is usually " + Math.round(v.hips * 0.4) + " or more; a tight knee also makes the calf tight)" },
   { ids: ["stomach", "waist"], test: (v) => v.stomach >= v.waist * 0.93 && v.stomach - v.waist < 5 && "Jacket Stomach is only " + r1(v.stomach - v.waist) + " cm over Pants Waist (usually 6 to 14 cm over)" },
   { ids: ["shoulder", "chest"], test: (v) => (v.shoulder < v.chest * 0.38 || v.shoulder > v.chest * 0.5) && "Shoulder doesn't match Chest (" + v.shoulder + " vs " + v.chest + ")" },
   { ids: ["shoulder", "height"], test: (v) => (v.shoulder < v.h * 0.24 ? "Shoulder " + v.shoulder + " is narrow for " + heightText(v.height) + " (seam to seam, without the sleeve)" : v.shoulder > v.h * 0.31 && "Shoulder " + v.shoulder + " is wide for " + heightText(v.height)) },
