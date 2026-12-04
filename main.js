@@ -534,10 +534,19 @@ const MEASURE_SET_RULES = [
   // Real orders at 56-58% came back tight at thigh, knee and calf.
   { ids: ["thigh", "hips"], test: (v) => (v.thigh < v.hips * 0.59 ? "Thigh " + v.thigh + " looks tight next to Hips " + v.hips + " (pants thigh is usually " + Math.round(v.hips * 0.59) + " to " + Math.round(v.hips * 0.64) + ")" : v.thigh > v.hips * 0.7 && "Thigh is large next to Hips (" + v.thigh + " vs " + v.hips + ")") },
   { ids: ["knee", "hips"], test: (v) => v.knee < v.hips * 0.4 && "Knee " + v.knee + " looks tight next to Hips " + v.hips + " (pants knee is usually " + Math.round(v.hips * 0.4) + " or more; a tight knee also makes the calf tight)" },
-  { ids: ["stomach", "waist"], test: (v) => v.stomach >= v.waist * 0.93 && v.stomach - v.waist < 5 && "Jacket Stomach is only " + r1(v.stomach - v.waist) + " cm over Pants Waist (usually 6 to 14 cm over)" },
-  { ids: ["shoulder", "chest"], test: (v) => (v.shoulder < v.chest * 0.38 || v.shoulder > v.chest * 0.5) && "Shoulder doesn't match Chest (" + v.shoulder + " vs " + v.chest + ")" },
+  { ids: ["knee", "thigh"], test: (v) => v.knee < v.thigh * 0.6 && "Knee " + v.knee + " is narrow next to Thigh " + v.thigh + " (knee is usually about 2/3 of thigh)" },
+  // No calf field: the factory tapers straight from knee to cuff, so a
+  // narrow cuff with a small knee pinches the calf.
+  { ids: ["cuff", "knee"], test: (v) => v.cuff < 33 && v.knee < 43 && "Cuff " + v.cuff + " with Knee " + v.knee + " leaves little room at the calf (slim cuff is usually 33 to 35, or raise the knee to 43+)" },
+  { ids: ["stomach", "waist"], test: (v) => v.stomach >= v.waist * 0.93 && v.stomach - v.waist < 6 && "Jacket Stomach is only " + r1(v.stomach - v.waist) + " cm over Pants Waist (usually 6 to 14 cm over)" },
+  { ids: ["stomach", "chest"], test: (v) => v.stomach < v.chest - 12 && "Jacket Stomach " + v.stomach + " looks tight next to Chest " + v.chest + " (usually 4 to 10 under Chest)" },
+  { ids: ["shoulder", "chest"], test: (v) => (v.shoulder < v.chest * 0.4 || v.shoulder > v.chest * 0.48) && "Shoulder doesn't match Chest (" + v.shoulder + " vs " + v.chest + ")" },
   { ids: ["shoulder", "height"], test: (v) => (v.shoulder < v.h * 0.24 ? "Shoulder " + v.shoulder + " is narrow for " + heightText(v.height) + " (seam to seam, without the sleeve)" : v.shoulder > v.h * 0.31 && "Shoulder " + v.shoulder + " is wide for " + heightText(v.height)) },
   { ids: ["sleeve_length", "height"], test: (v) => (v.sleeve_length < v.h * 0.335 ? "Sleeve Length " + v.sleeve_length + " is short for " + heightText(v.height) : v.sleeve_length > v.h * 0.4 && "Sleeve Length " + v.sleeve_length + " is long for " + heightText(v.height) + " (from the shoulder edge, not the neck)") },
+  // Avi Hammer's bicep 33 pinched at the armpits.
+  { ids: ["bicep"], test: (v) => v.bicep < 35 && "Bicep " + v.bicep + " looks tight (a sleeve bicep is usually 35 or more)" },
+  { ids: ["wrist"], test: (v) => (v.wrist < 25 ? "Sleeve opening " + v.wrist + " looks tight (usually 25 to 28)" : v.wrist > 31 && "Sleeve opening " + v.wrist + " looks wide (usually 25 to 28)") },
+  { ids: ["chest", "height", "weight"], test: (v) => { const g = v.height && v.weight ? 103 + 1.7 * ((703 * v.weight) / (v.height * v.height) - 27.7) : 0; return g && v.chest < g + 3 && "Chest " + v.chest + " may be tight for " + heightText(v.height) + ", " + v.weight + " lb (a fitted chest is about 8 over body chest)"; } },
   { ids: ["bicep", "chest"], test: (v) => v.bicep > v.chest * 0.4 && "Bicep is large next to Chest (" + v.bicep + " vs " + v.chest + ")" },
   { ids: ["body_thigh", "body_seat"], test: (v) => v.body_thigh > v.body_seat * 0.66 && "Thigh is large next to Seat (" + v.body_thigh + " vs " + v.body_seat + ")" },
   { ids: ["body_shoulder", "height"], test: (v) => (v.body_shoulder < v.h * 0.22 ? "Shoulder Width " + v.body_shoulder + " is narrow for " + heightText(v.height) : v.body_shoulder > v.h * 0.3 && "Shoulder Width " + v.body_shoulder + " is wide for " + heightText(v.height)) },
