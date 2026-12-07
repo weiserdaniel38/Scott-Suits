@@ -384,7 +384,7 @@ const OPTION_LOOKS: Record<string, Record<string, string>> = {
     "Thin Cuff": "trouser bottoms with a THIN turn-up (cuff) about 3.5 cm tall",
     "Classic Cuff": "trouser bottoms with a classic turn-up (cuff) about 4 cm tall",
     "Tall Cuff": "trouser bottoms with a tall turn-up (cuff) about 5 cm tall",
-    "Ankle Zipper": "plain hemmed trouser bottoms, NO turn-ups, with a short (about 15 cm, 6 in) zipper set into the INNER leg seam (inseam) of each leg, running up from the hem on the inside of the ankle; closed, in a zipper matching the fabric, so only a thin seam line and a tiny pull show at the hem on the inner side. Nothing on the outer side seam",
+    "Ankle Zipper": "plain hemmed trouser bottoms, NO turn-ups, with a short (about 12 cm) zipper set into the INNER leg seam (inseam) of each leg, running up from the hem on the inside of the ankle; closed, in a zipper matching the fabric, so only a thin seam line and a tiny pull show at the hem on the inner side. Nothing on the outer side seam",
   },
   "Watch Pocket Placement": {
     "Welt Pocket Below Waistband": "a small welt watch pocket just below the waistband on the wearer's right front",
@@ -1207,7 +1207,7 @@ function fixedRules(spec: string, buttonPhoto = false): string {
       rules.push("- Trouser bottoms are plain hems with no turn-ups or cuffs.");
     }
     if (/^Bottom Style: .*ankle zipper/im.test(spec)) {
-      rules.push("- Trouser bottoms are plain hems with no turn-ups or cuffs, and each leg has a short closed zipper (about 15 cm, 6 in) in the INNER leg seam at the ankle, on the side facing the other leg, never on the outer side seam.");
+      rules.push("- Trouser bottoms are plain hems with no turn-ups or cuffs, and each leg has a short closed zipper (about 12 cm) in the INNER leg seam at the ankle, on the side facing the other leg, never on the outer side seam.");
     }
     const bottom = (spec.match(/^Bottom Style: (.+)$/m) || [])[1] || "";
     const cuffHeights: [RegExp, string][] = [
