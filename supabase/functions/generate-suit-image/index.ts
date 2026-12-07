@@ -384,7 +384,8 @@ const OPTION_LOOKS: Record<string, Record<string, string>> = {
     "Thin Cuff": "trouser bottoms with a THIN turn-up (cuff) about 3.5 cm tall",
     "Classic Cuff": "trouser bottoms with a classic turn-up (cuff) about 4 cm tall",
     "Tall Cuff": "trouser bottoms with a tall turn-up (cuff) about 5 cm tall",
-    "Ankle Zipper": "plain hemmed trouser bottoms, NO turn-ups, with a short (about 12 cm) zipper set into the INNER leg seam (inseam) of each leg, running up from the hem on the inside of the ankle; closed, in a zipper matching the fabric, so only a thin seam line and a tiny pull show at the hem on the inner side. Nothing on the outer side seam",
+    "Inside Ankle Zipper": "plain hemmed trouser bottoms, NO turn-ups, with a short (about 12 cm) zipper set into the INNER leg seam (inseam) of each leg, running straight up from the hem on the inside of the ankle; closed, with a slim zipper tape and small pull matching the fabric color. Nothing on the outer side seam",
+    "Outside Ankle Zipper": "plain hemmed trouser bottoms, NO turn-ups, with a short (about 12 cm) zipper set into the OUTER side seam of each leg, running straight up from the hem on the outside of the ankle; closed, with a slim zipper tape and small pull matching the fabric color. Nothing on the inner leg seam",
   },
   "Watch Pocket Placement": {
     "Welt Pocket Below Waistband": "a small welt watch pocket just below the waistband on the wearer's right front",
@@ -443,6 +444,14 @@ const INSIDE_VIEW: Record<string, string> = {
   "No Inner Pockets": "NO inside pockets at all: the facing and lining are completely plain",
 };
 
+// Ankle zipper bottoms (Pant Bottoms "Inside/Outside Ankle Zipper"): which
+// seam the zipper is in, or "" for none.
+function ankleZipper(spec: string): "" | "inside" | "outside" {
+  const bottom = (spec.match(/^Bottom Style: (.+)$/m) || [])[1] || "";
+  if (!/ankle zipper/i.test(bottom)) return "";
+  return /outside/i.test(bottom) ? "outside" : "inside";
+}
+
 function layoutFor(jacketOnly: boolean, spec = ""): string {
   if (vestOnly(spec)) {
     const st = stitchChoice(spec);
@@ -478,6 +487,7 @@ Right side, two square close-up panels stacked: (3) a close-up of the vest's fro
   const lowerLooks = (OPTION_LOOKS["Lower Pockets"] || {})[lower];
   const hipNote = (lowerLooks ? " (" + lowerLooks + ")" : "") + (/Slant/.test(lower) ? " (" + SLANT_HIP + ")" : "");
   const insideView = INSIDE_VIEW[insideStyle] || INSIDE_VIEW["Regular Inner Pocket"];
+  const zip = ankleZipper(spec);
   const openNote = ". The front that stays closed shows exactly the same outside pockets as that side of the front view (its hip pocket" +
     (/Slant/.test(lower) ? ", on the same diagonal as in the front view" : "") + ", plus the ticket pocket or chest pocket if that side has one" +
     ") and nothing else: no tab, button or extra pocket on the outside. The folded-open front shows its inside: " + insideView + ". No other pockets, tabs or buttons anywhere on the lining";
@@ -485,9 +495,9 @@ Right side, two square close-up panels stacked: (3) a close-up of the vest's fro
     ? `Layout: one landscape presentation sheet on a clean white background with six panels in two rows, like a tailor's lookbook.
 Top row, about two thirds of the sheet's height, three equal panels side by side, each about one third of the sheet wide and each showing the WHOLE jacket from shoulders to hem at its natural, real-life proportions (a normal jacket is about three quarters as wide as it is tall, sleeves included): never squeezed narrow, stretched tall or cropped. (1) the jacket front view on an invisible ghost mannequin, buttoned${diamond}${chestNote}, with the inside of the jacket visible inside the neck opening; (2) the jacket back view${ventNote}; (3) the jacket front view with one front edge folded open to show the inside of the jacket and the inside pocket${openNote}.
 Bottom row, three equal close-up panels side by side: (4) a close-up of the closed sleeve cuff, outer fabric only, showing the cuff buttons${stitchNote} and buttonhole stitching${cuffCount}${slant}; (5) a close-up of the lapel and chest showing the lapel shape${diamond}, the lapel buttonhole, chest pocket${chestNote} and fabric texture; (6) a close-up of the lower front of the buttoned jacket showing both hip pockets${hipNote}.`
-    : `Layout: one landscape presentation sheet on a clean white background with five panels, like a tailor's lookbook.
+    : `Layout: one landscape presentation sheet on a clean white background with ${zip ? "six" : "five"} panels, like a tailor's lookbook.
 Left side, three tall panels side by side, each garment at its natural, real-life proportions (never squeezed narrow or stretched tall): (1) the full suit front view (jacket and trousers) on an invisible ghost mannequin, jacket buttoned${diamond}${chestNote}, with the inside of the jacket visible inside the neck opening; (2) the full suit back view${ventNote}, where ${BACK_POCKETS_HIDDEN}. In both full suit views the trousers are ${TROUSER_LENGTH}; (3) a close-up of the BACK of the trousers, cropped from just above the waistband down to just below the seat, showing the back waistband and the centre back seam where it meets the waistband, the belt loops and the back pockets${backNote}.
-Right side, two square close-up panels stacked: (4) a close-up of the closed jacket sleeve cuff, outer fabric only, showing the cuff buttons${stitchNote} and buttonhole stitching${cuffCount}${slant}; (5) a close-up of the front of the trouser waistband, fully closed and fastened, showing how the waistband closes (its exact style is given in the rules below), the belt loops and front pocket, cropped at mid-thigh with the full-length trouser legs running on out of the bottom of the frame (this panel shows only the waist and upper legs of the same long trousers).`;
+Right side, ${zip ? "three" : "two"} square close-up panels stacked: (4) a close-up of the closed jacket sleeve cuff, outer fabric only, showing the cuff buttons${stitchNote} and buttonhole stitching${cuffCount}${slant}; (5) a close-up of the front of the trouser waistband, fully closed and fastened, showing how the waistband closes (its exact style is given in the rules below), the belt loops and front pocket, cropped at mid-thigh with the full-length trouser legs running on out of the bottom of the frame (this panel shows only the waist and upper legs of the same long trousers)${zip ? "; (6) a close-up of ONE trouser leg bottom at the ankle, plain hem, no shoe or foot, seen from the " + (zip === "inside" ? "INSIDE of the leg (the inseam side)" : "OUTSIDE of the leg (the side-seam side)") + ", showing the short closed zipper (about 12 cm) running straight up the seam from the hem, its slim tape and small pull matching the fabric" : ""}.`;
 }
 
 // How many buttons each sleeve cuff has (0 if unknown). The image model kept
@@ -1172,7 +1182,7 @@ function fixedRules(spec: string, buttonPhoto = false): string {
       "- Trouser length, in both full suit views: " + TROUSER_LENGTH + ". The trousers are full-length suit trousers in every panel (never shorts), and no shoes or feet appear anywhere on the sheet.",
     );
     rules.push(
-      "- The trousers are shown fully CLOSED in every panel: fly zipped and hidden under its fly shield, waistband fastened. Never show an open fly, a visible zipper, or the inside of the waistband.",
+      "- The trousers are shown fully CLOSED in every panel: fly zipped and hidden under its fly shield, waistband fastened. Never show an open fly, a visible fly zipper, or the inside of the waistband.",
     );
     const backPocket = (spec.match(/^Back Pocket Style: (.+)$/m) || [])[1] || "";
     const backLook = (OPTION_LOOKS["Back Pocket Style"] || {})[backPocket];
@@ -1206,8 +1216,12 @@ function fixedRules(spec: string, buttonPhoto = false): string {
     if (/^Bottom Style: .*\bhem\b/im.test(spec) && !/^Bottom Style: .*cuff/im.test(spec)) {
       rules.push("- Trouser bottoms are plain hems with no turn-ups or cuffs.");
     }
-    if (/^Bottom Style: .*ankle zipper/im.test(spec)) {
-      rules.push("- Trouser bottoms are plain hems with no turn-ups or cuffs, and each leg has a short closed zipper (about 12 cm) in the INNER leg seam at the ankle, on the side facing the other leg, never on the outer side seam.");
+    const zip = ankleZipper(spec);
+    if (zip) {
+      rules.push("- MOST IMPORTANT: trouser bottoms are plain hems with no turn-ups or cuffs, and EACH leg has a short closed zipper (about 12 cm) in the " + (zip === "inside"
+        ? "INNER leg seam at the ankle, on the side of the leg facing the other leg, never on the outer side seam"
+        : "OUTER side seam at the ankle, on the outside of the leg, never on the inner leg seam") +
+        ". The zipper is slim, its tape and pull match the fabric color, and it shows clearly in panel 6 (the ankle close-up) and, small, at the hems in the full views.");
     }
     const bottom = (spec.match(/^Bottom Style: (.+)$/m) || [])[1] || "";
     const cuffHeights: [RegExp, string][] = [
