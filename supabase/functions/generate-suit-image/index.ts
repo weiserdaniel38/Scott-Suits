@@ -485,7 +485,7 @@ Right side, two square close-up panels stacked: (3) a close-up of the vest's fro
 Top row, about two thirds of the sheet's height, three equal panels side by side, each about one third of the sheet wide and each showing the WHOLE jacket from shoulders to hem at its natural, real-life proportions (a normal jacket is about three quarters as wide as it is tall, sleeves included): never squeezed narrow, stretched tall or cropped. (1) the jacket front view on an invisible ghost mannequin, buttoned${diamond}${chestNote}, with the inside of the jacket visible inside the neck opening; (2) the jacket back view${ventNote}; (3) the jacket front view with one front edge folded open to show the inside of the jacket and the inside pocket${openNote}.
 Bottom row, three equal close-up panels side by side: (4) a close-up of the closed sleeve cuff, outer fabric only, showing the cuff buttons${stitchNote} and buttonhole stitching${cuffCount}${slant}; (5) a close-up of the lapel and chest showing the lapel shape${diamond}, the lapel buttonhole, chest pocket${chestNote} and fabric texture; (6) a close-up of the lower front of the buttoned jacket showing both hip pockets${hipNote}.`
     : `Layout: one landscape presentation sheet on a clean white background with five panels, like a tailor's lookbook.
-Left side, three tall panels side by side, each garment at its natural, real-life proportions (never squeezed narrow or stretched tall): (1) the full suit front view (jacket and trousers) on an invisible ghost mannequin, jacket buttoned${diamond}${chestNote}, with the inside of the jacket visible inside the neck opening; (2) the full suit back view${ventNote}. In both full suit views the trousers are ${TROUSER_LENGTH}; (3) a close-up of the BACK of the trousers, cropped from just above the waistband down to just below the seat, showing the back waistband and the centre back seam where it meets the waistband, the belt loops and the back pockets${backNote}.
+Left side, three tall panels side by side, each garment at its natural, real-life proportions (never squeezed narrow or stretched tall): (1) the full suit front view (jacket and trousers) on an invisible ghost mannequin, jacket buttoned${diamond}${chestNote}, with the inside of the jacket visible inside the neck opening; (2) the full suit back view${ventNote}, where ${BACK_POCKETS_HIDDEN}. In both full suit views the trousers are ${TROUSER_LENGTH}; (3) a close-up of the BACK of the trousers, cropped from just above the waistband down to just below the seat, showing the back waistband and the centre back seam where it meets the waistband, the belt loops and the back pockets${backNote}.
 Right side, two square close-up panels stacked: (4) a close-up of the closed jacket sleeve cuff, outer fabric only, showing the cuff buttons${stitchNote} and buttonhole stitching${cuffCount}${slant}; (5) a close-up of the front of the trouser waistband, fully closed and fastened, showing how the waistband closes (its exact style is given in the rules below), the belt loops and front pocket, cropped at mid-thigh with the full-length trouser legs running on out of the bottom of the frame (this panel shows only the waist and upper legs of the same long trousers).`;
 }
 
@@ -574,6 +574,14 @@ const LAPEL_NOT: Record<string, string> = {
 // ends, like an overcoat). They are cut the same length as single-breasted.
 const JACKET_LENGTH =
   "a standard suit-jacket length, exactly like a normal single-breasted suit jacket: the hem ends just below the seat, about level with the ends of the sleeves when the arms hang straight; never longer, never a long coat, frock coat or overcoat length";
+
+// 2026-12-07 (Daniel): the full suit back view drew the trouser back pockets
+// and their buttons below the jacket hem, around knee height, with a stretched
+// rise and short legs. On a real suit the jacket hem covers the seat, so the
+// back pockets (just under the waistband) are hidden under the jacket; they
+// only show in the trousers back close-up.
+const BACK_POCKETS_HIDDEN =
+  "the jacket hem covers the seat, so the trouser back pockets (which sit just under the waistband, at the top of the seat) are HIDDEN under the jacket and NOT visible; below the jacket hem the trouser legs are plain, with only the crease, and never show a pocket, flap or button on the back of the thighs or at the knee";
 
 // Trousers came out far too long in the full suit views (endless legs under a
 // short jacket). Real suit trousers below the jacket hem are a little SHORTER
@@ -1170,6 +1178,7 @@ function fixedRules(spec: string, buttonPhoto = false): string {
     if (backLook) {
       rules.push("- Trouser back pockets, clearly visible in the trousers back close-up: " + backLook + ".");
     }
+    if (/^Suit type: (Full suit|Three-piece)/m.test(spec)) rules.push("- Full suit back view: " + BACK_POCKETS_HIDDEN + ". The back pockets show ONLY in the trousers back close-up, just below the waistband.");
     const backWaistLook = (OPTION_LOOKS["Back Waist Shape"] || {})[(spec.match(/^Back Waist Shape: (.+)$/m) || [])[1] || ""];
     if (backWaistLook) {
       rules.push("- Back of the waistband, clearly visible in the trousers back close-up: " + backWaistLook + ".");
@@ -1385,7 +1394,7 @@ const PROMPT_WRITER_SYSTEM = `You write prompts for an image-generation model th
 You receive the sheet layout, notes on the reference images the image model will see, and a plain-English description of one suit. Many options are followed by "-- looks like: ..." describing exactly how that option appears; that description is authoritative, so carry it into the prompt in your own words rather than relying on the option's name. Write ONE image prompt (plain text, no preamble, under 5,000 characters) for a photorealistic studio product-photo sheet:
 - Keep the given layout and reference-image notes, restated clearly.
 - Describe the fabric color, pattern and texture precisely; use the approximate hex colors as guidance but describe colors in words. The jacket and trousers are cut from the fabric given for each.
-- Describe every construction detail the description gives that is visible in one of the panels: lapel style and width, lapel buttonhole and its thread color, front button stance and count, button color and finish, the button stitching pattern (how the thread runs between the four holes: X, square or parallel bars) and button thread color, chest and lower pockets, sleeve cuff style and number of cuff buttons, vents (back view), and for trousers the waistband style and extension, pleats, belt loops, pockets, back pockets (back view) and hem/cuff style.
+- Describe every construction detail the description gives that is visible in one of the panels: lapel style and width, lapel buttonhole and its thread color, front button stance and count, button color and finish, the button stitching pattern (how the thread runs between the four holes: X, square or parallel bars) and button thread color, chest and lower pockets, sleeve cuff style and number of cuff buttons, vents (back view), and for trousers the waistband style and extension, pleats, belt loops, pockets, back pockets (trousers back close-up only: in the full suit back view they are hidden under the jacket hem, never drawn below it) and hem/cuff style.
 - Thread colors: topstitching and buttonhole stitching must use the given thread colors; "matched to the fabric color" means tonal thread the same color as the cloth.
 - Buttons: every button (front, cuffs, trousers) is the one chosen button: name its material and look in words (e.g. iridescent mother-of-pearl shell, streaked horn, grained corozo) and tell the image model to copy the button photo exactly; never let it fall back to generic plain buttons. "Matched to the fabric" means plain buttons in a tone matching the cloth.
 - Vest only: when the suit type says "Vest only", the sheet shows ONLY the vest described in the VEST section (no jacket, no trousers); its front is the fabric, its back the lining; describe its buttons, neckline or lapels, bottom edge, pockets, back strap and buckle as given.
