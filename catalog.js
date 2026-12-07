@@ -518,6 +518,12 @@ const PANTS_CATALOG = {
       { name: "W/ Cuff 3.5 cm", factoryCode: "3602", displayName: "Thin Cuff", img: "./assets/pants-bottom-new-thin.jpg" },
       { name: "W/ Cuff 4.0 cm", factoryCode: "3603", displayName: "Classic Cuff", img: "./assets/pants-bottom-new-classic.jpg" },
       { name: "W/ Cuff 5.0 cm", factoryCode: "3605", displayName: "Tall Cuff", img: "./assets/pants-bottom-new-tall.jpg" },
+      // Plain hem with a short zipper on the INNER seam of each leg at the
+      // ankle (Daniel, 2026-12-07). The factory has no code for the zipper,
+      // so like Double Breasted One Button it's set by hand on the factory
+      // site: the draft sends the plain hem 3600 and kute-factory shows the
+      // admin a "set it on the factory site" warning (factoryManual).
+      { name: "Ankle Zipper", factoryCode: "3600", factoryManual: "ankle zipper on the inner seam of each leg at the hem", displayName: "Ankle Zipper", specName: "Ankle Zipper", img: "./assets/pants-bottom-new-zipper.jpg" },
     ],
   },
   buttonNail: {

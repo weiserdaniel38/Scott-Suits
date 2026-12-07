@@ -426,6 +426,11 @@ async function submitDraft(input: Record<string, unknown>) {
   if (unpaid) return { ok: false, orderNo: orderNo || null, error: unpaid, warnings };
   if (!orderNo) return { ok: false, error: "Save it as a draft at the factory first." };
   if (blocking.length) return { ok: false, blocking, warnings };
+  // A choice with no factory code (catalog factoryManual, e.g. Ankle Zipper)
+  // is added by hand on the factory site; submitting from here resends the
+  // draft without it, so that suit is placed from the factory site.
+  const byHand = warnings.filter((w) => /by hand on the factory site/.test(w));
+  if (byHand.length) return { ok: false, blocking: byHand.concat("Submit this one from the factory site, so the hand-added detail stays."), warnings };
   const st = await kute("GET", "/order/status/" + encodeURIComponent(orderNo));
   const sd = ((st.data || {}) as Record<string, any>).data || {};
   if (st.httpStatus !== 200 || !sd.status) {
