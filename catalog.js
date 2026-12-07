@@ -522,8 +522,8 @@ const PANTS_CATALOG = {
       // 2026-12-07). Factory: plain hem 3600 + bottom zipper, inside leg 36GJ
       // or outside leg 36G5 (from the factory; not in the Open API crafts
       // list). The inside one keeps its first stored name "Ankle Zipper".
-      { name: "Ankle Zipper", factoryCode: "3600,36GJ", displayName: "Ankle Zipper, Inside", specName: "Inside Ankle Zipper", img: "./assets/pants-bottom-new-zipper.jpg" },
-      { name: "Outside Ankle Zipper", factoryCode: "3600,36G5", displayName: "Ankle Zipper, Outside", specName: "Outside Ankle Zipper", img: "./assets/pants-bottom-new-zipper-outside.jpg" },
+      { name: "Ankle Zipper", factoryCode: "3600,36GJ", displayName: "Ankle Zipper, Inside", specName: "Inside Ankle Zipper", img: "./assets/pants-bottom-new-zipper.jpg?v=2" },
+      { name: "Outside Ankle Zipper", factoryCode: "3600,36G5", displayName: "Ankle Zipper, Outside", specName: "Outside Ankle Zipper", img: "./assets/pants-bottom-new-zipper-outside.jpg?v=2" },
     ],
   },
   buttonNail: {
