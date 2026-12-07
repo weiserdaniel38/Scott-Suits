@@ -12,7 +12,7 @@
 
 type Row = Record<string, unknown>;
 type Allowance = { depth: number; seat: number; thigh: number };
-type Option = { name: string; factoryCode?: string; factoryManual?: string; noFactoryCode?: boolean; matchesFabric?: boolean; options?: Option[]; allowances?: Record<string, Allowance> };
+type Option = { name: string; factoryCode?: string; noFactoryCode?: boolean; matchesFabric?: boolean; options?: Option[]; allowances?: Record<string, Allowance> };
 type Category = { column: string; options?: Option[]; pleatDepthCode?: string; colorFamilies?: { options?: Option[] }[]; patternTypes?: { colorFamilies?: { options?: Option[] }[] }[] };
 export type Catalog = Record<string, Category>;
 // Embroidery fonts and colors from public.factory_codes (list "embroideries").
@@ -182,8 +182,6 @@ function catalogCodes(cat: Catalog, row: Row, skip: Set<string>, label: string, 
     if (!opts.some((o) => o.factoryCode)) continue;
     const o = opts.find((x) => x.name === value);
     if (o && o.noFactoryCode) continue; // the factory's "No" with no code (e.g. vest stitching)
-    // Sent with its nearest code, plus a reminder to add the rest by hand.
-    if (o && o.factoryManual) warnings.push(label + ": \"" + value + "\" has no factory code; after the last save here, add the " + o.factoryManual + " by hand on the factory site and place the order there.");
     if (o && o.factoryCode) codes.push(...o.factoryCode.split(",").map((x) => x.trim()).filter(Boolean));
     else warnings.push(label + ": no factory code for \"" + value + "\" (" + key + "); set it on the factory site.");
   }
