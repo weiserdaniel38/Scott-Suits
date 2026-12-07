@@ -128,7 +128,7 @@ const JACKET_CATALOG = {
       { section: "Double Breasted", name: "Double Breasted 4X2", displayName: "Double Breasted, 4 Buttons (2 Fasten)", specName: "Double Breasted 4X2", factoryCode: "0015", img: "./assets/jacket-frontbutton-new-db4x2.jpg" },
       { section: "Double Breasted", name: "Double Breasted 6X3", displayName: "Double Breasted, 6 Buttons (3 Fasten)", specName: "Double Breasted 6X3", factoryCode: "0019", img: "./assets/jacket-frontbutton-new-db6x3.jpg" },
       { section: "Double Breasted", name: "Double Breasted 4X1", displayName: "Double Breasted, 4 Buttons (1 Fastens)", specName: "Double Breasted 4X1", factoryCode: "0017", img: "./assets/jacket-frontbutton-new-db4x1.jpg" },
-      { section: "Double Breasted", name: "Double Breasted One Button", displayName: "Double Breasted, 1 Button", specName: "Double Breasted One Button", img: "./assets/jacket-frontbutton-new-db1b.jpg" },
+      { section: "Double Breasted", name: "Double Breasted One Button", displayName: "Double Breasted, 1 Button", specName: "Double Breasted One Button", factoryCode: "002F,0908", img: "./assets/jacket-frontbutton-new-db1b.jpg" },
       { section: "Double Breasted", name: "Double Breasted 2X1", displayName: "Double Breasted, 2 Buttons (1 Fastens)", specName: "Double Breasted 2X1", factoryCode: "002F", img: "./assets/jacket-frontbutton-new-db2x1.jpg" },
       { section: "Double Breasted", name: "Double Breasted 6X1", displayName: "Double Breasted, 6 Buttons (1 Fastens)", specName: "Double Breasted 6X1", factoryCode: "0018", img: "./assets/jacket-frontbutton-new-db6x1.jpg" },
     ],
