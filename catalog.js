@@ -518,6 +518,11 @@ const PANTS_CATALOG = {
       { name: "W/ Cuff 3.5 cm", factoryCode: "3602", displayName: "Thin Cuff", img: "./assets/pants-bottom-new-thin.jpg" },
       { name: "W/ Cuff 4.0 cm", factoryCode: "3603", displayName: "Classic Cuff", img: "./assets/pants-bottom-new-classic.jpg" },
       { name: "W/ Cuff 5.0 cm", factoryCode: "3605", displayName: "Tall Cuff", img: "./assets/pants-bottom-new-tall.jpg" },
+      // Plain hem with a short (about 12 cm) zipper on the INNER seam of each
+      // leg at the ankle (Daniel, 2026-12-07). Factory: plain hem 3600 +
+      // inside-leg bottom zipper 36GJ (the outside-leg one is 36G5). Neither
+      // is in the Open API crafts list; Daniel got them from the factory.
+      { name: "Ankle Zipper", factoryCode: "3600,36GJ", displayName: "Ankle Zipper", specName: "Ankle Zipper", img: "./assets/pants-bottom-new-zipper.jpg" },
     ],
   },
   buttonNail: {
