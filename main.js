@@ -4059,7 +4059,7 @@ function adminRedrawButton(o, s, suitBox) {
       pic.alt = "Suit picture";
       pic.addEventListener("click", () => {
         document.getElementById("lightbox").classList.add("over-account");
-        openLightbox(s.image_url, o.customer_name || "Suit", "Suit picture", true);
+        openLightbox(s.image_url, o.customer_name || "Suit", "Suit picture", "full");
       });
       const col = suitBox.querySelector(".admin-suit-pic-col");
       if (col) col.prepend(pic);
@@ -4451,7 +4451,7 @@ function adminFabricList(o) {
       pic.loading = "lazy";
       pic.addEventListener("click", () => {
         document.getElementById("lightbox").classList.add("over-account");
-        openLightbox(s.image_url, (o.customer_name || "Suit") + (many ? " \u00b7 Suit " + (s.suit_number || 1) : ""), "Suit picture", true);
+        openLightbox(s.image_url, (o.customer_name || "Suit") + (many ? " \u00b7 Suit " + (s.suit_number || 1) : ""), "Suit picture", "full");
       });
       picCol.appendChild(pic);
     }
@@ -6912,6 +6912,17 @@ const MOBILE_BREAKPOINT_PX = 900;
 // fidelity instead of relying on the viewport happening to be small enough.
 function applyLightboxSizing(img, large) {
   if (!large || !img.naturalWidth || !img.naturalHeight) return;
+  if (large === "full") {
+    // Suit picture (admin orders): open at full view, as wide as the screen
+    // allows, leaving room only for the close button and the caption lines.
+    const qa = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--qa-nav-height")) || 0;
+    const fullW = window.innerWidth - 20;
+    const fullH = window.innerHeight - qa - 190;
+    const s = Math.min(window.innerWidth <= MOBILE_BREAKPOINT_PX ? 4 : 1, fullW / img.naturalWidth, fullH / img.naturalHeight);
+    img.style.width = Math.round(img.naturalWidth * s) + "px";
+    img.style.height = Math.round(img.naturalHeight * s) + "px";
+    return;
+  }
   const scaleFactor = window.innerWidth <= MOBILE_BREAKPOINT_PX ? XL_SCALE_MOBILE : XL_SCALE;
   const maxW = window.innerWidth * scaleFactor;
   const maxH = window.innerHeight * scaleFactor;
@@ -6979,6 +6990,7 @@ function openLightbox(src, name, catLabel, large, fabricCode, onConfirm, catKey)
     lightboxBlobUrl = null;
   }
   lightboxFrame.classList.toggle("lightbox-frame-xl", !!large);
+  document.getElementById("lightbox").classList.toggle("lb-full", large === "full");
   // Every non-fabric category leaves these inline styles empty and keeps its
   // original intrinsic-only sizing (native resolution, capped by the plain
   // .lightbox-frame CSS rule) -- untouched by any of this.
