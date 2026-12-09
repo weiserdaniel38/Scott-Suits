@@ -1159,7 +1159,8 @@ function bindMeasureRange(field, prefix, m) {
   const check = (strict) => {
     const raw = el.value;
     const val = parseFloat(raw);
-    const issue = raw === "" || isNaN(val) ? null : measureIssue(m, val, measureFieldGetter(prefix));
+    let issue = raw === "" || isNaN(val) ? null : measureIssue(m, val, measureFieldGetter(prefix));
+    if (issue && !issue.hard && prefix === "cm_" && mcIsDismissed(m.id, val)) issue = null;
     // While typing, don't flash a message for a half-typed number; only
     // clear one that's already showing (or update it).
     if (issue && !strict && msg.hidden) return;
@@ -3380,6 +3381,36 @@ function mcReadDraft(clientId) {
     return null;
   }
 }
+// "Clear warnings" (Daniel, 2026-12-09): amber "looks unusual" notes
+// Daniel has checked can be cleared for that client. Kept on this phone
+// per client and per number: change the number and its check comes back.
+// Red notes (hard limits) can't be cleared, those numbers never save.
+const MC_DISMISS_KEY = "scottSuitsClientMeasCleared";
+function mcDismissedAll() {
+  try {
+    return JSON.parse(localStorage.getItem(MC_DISMISS_KEY) || "{}") || {};
+  } catch (e) {
+    return {};
+  }
+}
+function mcDismissed() {
+  return (mcClient && mcDismissedAll()[mcClient.id]) || {};
+}
+function mcSetDismissed(map) {
+  if (!mcClient) return;
+  const all = mcDismissedAll();
+  if (Object.keys(map).length) all[mcClient.id] = map;
+  else delete all[mcClient.id];
+  try {
+    localStorage.setItem(MC_DISMISS_KEY, JSON.stringify(all));
+  } catch (e) {
+    // storage unavailable: cleared for this visit only
+  }
+}
+function mcIsDismissed(id, val) {
+  const d = mcDismissed()[id];
+  return d !== undefined && parseFloat(d) === parseFloat(val);
+}
 function mcClearDraft() {
   try {
     localStorage.removeItem(MC_DRAFT_KEY);
@@ -3458,7 +3489,13 @@ function mcRenderGrid(values, mode) {
   const fixBtn = document.createElement("button");
   fixBtn.type = "button";
   fixBtn.className = "mc-fix-btn";
-  fixBar.append(fixCount, fixBtn);
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.className = "mc-fix-btn mc-clear-btn";
+  const btns = document.createElement("span");
+  btns.className = "mc-fix-btns";
+  btns.append(fixBtn, clearBtn);
+  fixBar.append(fixCount, btns);
   const list = document.createElement("ol");
   list.className = "tailor-checklist-list tc-list";
   sheet.append(fixBar, list);
@@ -3467,13 +3504,44 @@ function mcRenderGrid(values, mode) {
     const w = li.querySelector(".tc-warn");
     return w && !w.hidden;
   });
+  // Every amber note showing on the page (height and weight included).
+  const amberWarns = () => Array.from(grid.querySelectorAll(".tc-warn:not(.tc-warn-hard), .measure-field-error.measure-field-warn")).filter((w) => !w.hidden);
   const fixSync = () => {
     const on = list.classList.contains("only-flagged");
     const n = flaggedItems().length;
-    fixBar.hidden = !on && !n;
-    fixCount.textContent = on ? "Showing the flagged numbers only." : n + (n === 1 ? " number looks off." : " numbers look off.");
+    const amber = amberWarns().length;
+    const cleared = Object.keys(mcDismissed()).length;
+    fixBar.hidden = !on && !n && !amber && !cleared;
+    fixCount.textContent = on ? "Showing the flagged numbers only."
+      : n ? n + (n === 1 ? " number looks off." : " numbers look off.")
+      : amber ? "Height or weight looks off." : "Warnings cleared.";
     fixBtn.textContent = on ? "Show all" : "Fix just these";
+    fixBtn.hidden = !on && !n;
+    clearBtn.hidden = !amber && !cleared;
+    clearBtn.textContent = amber ? "Clear warnings" : "Show warnings";
   };
+  clearBtn.addEventListener("click", () => {
+    const map = mcDismissed();
+    const clearing = amberWarns().length > 0;
+    if (clearing) {
+      MEASUREMENTS.forEach((m) => {
+        const el = document.getElementById("cm_" + m.id);
+        const v = el ? parseFloat(el.value) : NaN;
+        if (isNaN(v)) return;
+        const issue = measureIssue(m, v, measureFieldGetter("cm_"));
+        if (issue && !issue.hard) map[m.id] = v;
+      });
+      mcSetDismissed(map);
+    } else mcSetDismissed({});
+    if (list.classList.contains("only-flagged") && !list.querySelector(".mc-flagged .tc-warn-hard")) {
+      list.classList.remove("only-flagged");
+    }
+    grid.querySelectorAll("input").forEach((o) => { if (o.value && o.measureCheck) o.measureCheck(true); });
+    fixSync();
+    mcSay("mcMsg", !clearing ? "Warnings showing again."
+      : flaggedItems().length ? "Warnings cleared. Numbers in red are outside the limits and can't be saved."
+      : "Warnings cleared for " + (mcClient.name || mcClient.email) + ". Change a number and it's checked again.");
+  });
   fixBtn.addEventListener("click", () => {
     const on = !list.classList.contains("only-flagged");
     list.querySelectorAll(".tailor-checklist-item").forEach((li) => li.classList.remove("mc-flagged"));
@@ -3484,7 +3552,7 @@ function mcRenderGrid(values, mode) {
     if (first) first.focus({ preventScroll: true });
     fixBar.scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  list.addEventListener("focusout", () => setTimeout(fixSync, 0));
+  grid.addEventListener("focusout", () => setTimeout(fixSync, 0));
   const extraTips = {
     crotch: "FULL crotch of the suit pants, snug, NOT baggy: front of the waistband, between the legs, to the back",
     body_sleeve: "Shoulder edge to the big knuckle of the middle finger, take away 4 cm",
@@ -3532,7 +3600,8 @@ function mcRenderGrid(values, mode) {
     warn.hidden = true;
     const check = (strict) => {
       const v = parseFloat(box.value);
-      const issue = isNaN(v) ? null : measureIssue(m, v, measureFieldGetter("cm_"));
+      let issue = isNaN(v) ? null : measureIssue(m, v, measureFieldGetter("cm_"));
+      if (issue && !issue.hard && mcIsDismissed(m.id, v)) issue = null;
       if (issue && !strict && warn.hidden) return;
       warn.hidden = !issue;
       if (issue) warn.textContent = issue.text;
@@ -3563,8 +3632,9 @@ function mcRenderGrid(values, mode) {
       const el = document.getElementById("cm_" + m.id);
       if (el && values[m.id] !== undefined && values[m.id] !== null) el.value = values[m.id];
     });
-    grid.querySelectorAll(".tc-input").forEach((o) => { if (o.value && o.measureCheck) o.measureCheck(true); });
+    grid.querySelectorAll("input").forEach((o) => { if (o.value && o.measureCheck) o.measureCheck(true); });
   }
+  fixSync();
 }
 async function mcSave(manual) {
   clearTimeout(mcSaveTimer);
