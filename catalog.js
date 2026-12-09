@@ -270,7 +270,6 @@ const JACKET_CATALOG = {
     // A draft saved with an older style is asked again.
     retiredOptions: [
       "Normal Inside Pocket W/ Pen Pocket",
-      "Normal Inside Pocket W/ Water Drop Pen Pocket",
       "Normal Inside Pocket W/ Pen Pocket + Cigarette Pocket",
       // Extra Pen Pockets (factory combination) put an upright pen slot on
       // the facing up by the lapel; Daniel dropped it 2026-12-03.
@@ -279,6 +278,10 @@ const JACKET_CATALOG = {
     options: [
       { name: "Regular Inner Pocket", displayName: "Standard Inside Pockets", specName: "Regular Inner Pocket", factoryCode: "0801", img: "./assets/jacket-insidepocket-factory-regular.jpg", badge: "Standard" },
       { name: "Fashion Inner Pocket", displayName: "Extra Lower Pocket", specName: "Fashion Inner Pocket", factoryCode: "0803", img: "./assets/jacket-insidepocket-factory-fashion.jpg" },
+      // Factory "Inner pocket S" (Daniel 2026-12-09): the standard pockets,
+      // with a water-drop pen pocket under the wearer's right chest pocket.
+      // Card drawing = Daniel's own.
+      { name: "Normal Inside Pocket W/ Water Drop Pen Pocket", displayName: "Water Drop Pen Pocket", specName: "Water Drop Pen Pocket", factoryCode: "080P", img: "./assets/jacket-insidepocket-factory-waterdrop.jpg" },
       { name: "No Inner Pockets", displayName: "No Inside Pockets", specName: "No Inner Pockets", factoryCode: "0806", img: "./assets/jacket-insidepocket-factory-none.jpg" },
     ],
   },
