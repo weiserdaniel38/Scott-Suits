@@ -3691,6 +3691,8 @@ html[data-brand="scott"] #howItWorksStartBtn{background:var(--glass-dark) !impor
 .meas-fix-cancel{align-self:center;padding:6px 10px;border:none;background:none;color:var(--ivory-dim);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;}
 .mcheck-fix{display:inline-block;margin:8px 10px 0 0;padding:7px 16px;border:1px solid var(--brass);border-radius:999px;background:var(--brass);color:#FDF8F4;font:inherit;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;}
 .mc-fixbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:10px 12px;border-left:3px solid #b8860b;background:rgba(var(--brass-rgb),0.06);font-size:13.5px;}
+.mc-fix-btns{display:flex;flex-wrap:wrap;gap:8px;}
+.mc-fix-btn[hidden]{display:none;}
 .mc-fix-btn{padding:7px 16px;border:1px solid var(--brass);border-radius:999px;background:transparent;color:var(--ivory);font:inherit;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;}
 .tc-list.only-flagged .tailor-checklist-item:not(.mc-flagged),.tc-list.only-flagged .tailor-checklist-part{display:none;}
 html[data-brand="sw"] :is(.meas-fix-save,.mcheck-fix){color:#1A1416;}
