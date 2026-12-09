@@ -279,8 +279,8 @@ const JACKET_CATALOG = {
       { name: "Regular Inner Pocket", displayName: "Standard Inside Pockets", specName: "Regular Inner Pocket", factoryCode: "0801", img: "./assets/jacket-insidepocket-factory-regular.jpg", badge: "Standard" },
       { name: "Fashion Inner Pocket", displayName: "Extra Lower Pocket", specName: "Fashion Inner Pocket", factoryCode: "0803", img: "./assets/jacket-insidepocket-factory-fashion.jpg" },
       // Factory "Inner pocket S" (Daniel 2026-12-09): the standard pockets,
-      // with a water-drop pen pocket under the wearer's right chest pocket
-      // and a short pen welt under the left one.
+      // with a water-drop pen pocket under the wearer's right chest pocket.
+      // Card drawing = Daniel's own.
       { name: "Normal Inside Pocket W/ Water Drop Pen Pocket", displayName: "Water Drop Pen Pocket", specName: "Water Drop Pen Pocket", factoryCode: "080P", img: "./assets/jacket-insidepocket-factory-waterdrop.jpg" },
       { name: "No Inner Pockets", displayName: "No Inside Pockets", specName: "No Inner Pockets", factoryCode: "0806", img: "./assets/jacket-insidepocket-factory-none.jpg" },
     ],

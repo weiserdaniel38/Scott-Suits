@@ -2572,12 +2572,10 @@
       line(g, [[574, 416], [590, 416]], "rgba(0,0,0,0.55)", 1.2);
     }
     // "Water Drop Pen Pocket" (factory 080P): a teardrop pen pocket under the
-    // viewer's left chest welt (the wearer's right) and a short pen welt
-    // under the other one, as in the factory drawing.
+    // viewer's left chest welt (the wearer's right), as in Daniel's drawing.
     if (/Water Drop/.test(ip)) {
       clothPiece(g, layer, "M218,402 C227,414 230,424 230,430 C230,438 224,443 218,443 C212,443 206,438 206,430 C206,424 209,414 218,402 Z", { shadow: 0.35, blur: 3, drop: 1.5, stitch: "M218,407 C225,417 227,425 227,430 C227,436 223,440 218,440 C213,440 209,436 209,430 C209,425 211,417 218,407 Z" });
       line(g, [[210, 416], [226, 416]], "rgba(0,0,0,0.55)", 1.2);
-      besom(g, layer, 582, 382, 30, 0, true);
     }
     const mg = v.monogram;
     if (mg === "On Left Inside Pocket") monogramText(g, 567, 322, v, 12, 0);
