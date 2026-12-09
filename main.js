@@ -7624,12 +7624,31 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   }
   // Opens a file chooser, downsizes the chosen image (max 1400px, JPEG) and
   // hands it back via done(). Any problem just shows a short message.
+  // One file input kept in the page: iPhone Safari can drop the picker's
+  // "change" event when the input isn't attached (it gets thrown away while
+  // the picker is open, more often on the heavy full preview page), so the
+  // photo never arrived (Daniel 2026-12-09: "Upload pic doesn't work on
+  // full preview mode"). Same fix as photo-suit.js (PR #373).
+  function liningFileInput() {
+    let input = document.getElementById("liningFileInput");
+    if (!input) {
+      input = document.createElement("input");
+      input.id = "liningFileInput";
+      input.type = "file";
+      input.accept = "image/*";
+      input.tabIndex = -1;
+      input.setAttribute("aria-hidden", "true");
+      input.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;";
+      document.body.appendChild(input);
+    }
+    return input;
+  }
   function pickLiningPhoto(key, done) {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
+    const input = liningFileInput();
+    input.value = "";
     input.onchange = () => {
       const file = input.files && input.files[0];
+      input.onchange = null;
       if (!file) return;
       if (!/^image\//.test(file.type)) { alert("Please choose an image file (JPG or PNG)."); return; }
       if (file.size > 25 * 1024 * 1024) { alert("That photo is too large \u2014 please choose one under 25 MB."); return; }
