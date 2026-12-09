@@ -9042,7 +9042,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     optionsEl.innerHTML =
       "<h3>" + cat.label + "</h3>" + descriptionHtml +
       '<button type="button" class="back-to-families-btn">&larr; ' + (cat.familyBackLabel || "All Colors") + "</button>" +
-      '<p class="sub">' + fam.name + " -- choose one.</p>" +
+      '<p class="sub">' + fam.name + ": choose one.</p>" +
       '<div class="opt-grid' + (cat.compactCards ? " compact-cards" : "") + (/^monogram/.test(activeTab) ? " mono-step" : "") + '" id="' + gridId + '"></div>';
     // Back from a color's shades goes all the way to the step's first page,
     // never just one level up.
@@ -9157,7 +9157,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       optionsEl.innerHTML =
         "<h3>" + cat.label + "</h3>" + descriptionHtml +
         '<button type="button" class="back-to-families-btn">&larr; All ' + cat.label + "s</button>" +
-        '<p class="sub">' + pt.name + (pt.themes ? " -- choose a theme." : " -- choose a color, then a shade.") + "</p>" +
+        '<p class="sub">' + pt.name + (pt.themes ? ": choose a theme." : ": choose a color, then a shade.") + "</p>" +
         '<div class="opt-grid color-family-grid" id="' + gridId + '"></div>';
       optionsEl.querySelector(".back-to-families-btn").onclick = () => {
         scrollToTopThenSwap(() => {
@@ -9210,7 +9210,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       "<h3>" + cat.label + "</h3>" + descriptionHtml +
       '<button type="button" class="back-to-families-btn">&larr; ' +
       (backUp ? (pt.themes ? "All " + pt.name : pt.name + " Colors") : "All " + cat.label + "s") + "</button>" +
-      '<p class="sub">' + fam.name + " -- choose one.</p>" +
+      '<p class="sub">' + fam.name + ": choose one.</p>" +
       '<div class="opt-grid" id="' + gridId + '"></div>';
     // Back from a color's shades goes all the way to the step's first page,
     // unless the category sets `backToColorFamilies` (Lining): then it goes

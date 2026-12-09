@@ -3852,12 +3852,12 @@ html .designer.stage-on .designer-grid .options h3{display:flex;justify-content:
   /* The folded pants alone: the box takes the picture's own shape. */
   .designer.stage-on .suit-stage-pic.flat{height:auto;}
   .designer.stage-on .wiz-head{padding:8px 0 4px;}
-  .designer.stage-on .wiz-progress{margin:0 -16px;padding:2px 16px 8px;scroll-padding-inline:16px;}
+  .designer.stage-on .wiz-progress{margin:0 calc(-1 * var(--row-bleed,18px));padding:2px var(--row-bleed,18px) 8px;scroll-padding-inline:var(--row-bleed,18px);}
   /* The named steps take over from the Jacket / Pants / Preview bar on
      phones while a Stage step is showing; the picture gets that room. */
   body:has(> .designer.stage-on.active) > .process{display:none;}
   /* One row of choices, swiped sideways. */
-  .designer.stage-on .designer-grid .opt-grid{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:16px;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:4px 16px 10px;}
+  .designer.stage-on .designer-grid .opt-grid{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:var(--row-bleed,18px);-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 calc(-1 * var(--row-bleed,18px));padding:4px var(--row-bleed,18px) 10px;}
   .designer.stage-on .designer-grid .opt-grid::-webkit-scrollbar{display:none;}
   .designer.stage-on .designer-grid .opt-grid{align-items:flex-start;}
   /* A small arrow at the row's edge while there is more to swipe to. */
@@ -3890,6 +3890,50 @@ html .designer.stage-on .designer-grid .options h3{display:flex;justify-content:
   html .designer.stage-on .designer-grid .opt-card .opt-name{font-size:11px !important;letter-spacing:0.6px !important;line-height:1.25;padding:5px 5px 8px;font-weight:500;color:var(--ivory);}
 }
 html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--brass);}
+
+/* Color pickers on the Stage, phones (Daniel 2026-12-09: buttons, lining
+   and colors "hard to select", "graphics aren't centered"). Every color
+   card shows one round swatch in its middle, the name under it, and a
+   brass ring + tick when picked. Rows bleed exactly to the screen edge
+   (the designer's own side padding), so the page never slides sideways. */
+@media (max-width:899px){
+  .designer.stage-on{--row-bleed:18px;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:14px;padding:0 0 2px;position:relative;-webkit-tap-highlight-color:transparent;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card .opt-swatch{display:block;flex:0 0 auto;width:60px;height:60px;margin:12px auto 0;padding:0;border-radius:50%;object-fit:cover;background-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,0.10),0 2px 6px rgba(0,0,0,0.10);aspect-ratio:auto;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card img.opt-swatch{transform:none;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card .upload-swatch{background-color:rgba(var(--ivory-rgb),0.06);color:var(--ivory-dim);}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card .upload-swatch svg{width:26px;height:26px;}
+  html .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card .opt-name{width:100%;box-sizing:border-box;text-align:center;padding:8px 4px 2px;}
+  .designer.stage-on .designer-grid .options.color-list .family-count{width:100%;text-align:center;padding:0 4px 10px;margin:0;font-size:10.5px;line-height:1.3;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card.selected{border:1.5px solid var(--brass);background:rgba(var(--brass-rgb),0.10);box-shadow:none;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card.selected .opt-swatch{box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--brass);}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid) > .opt-card.selected::after{content:"";position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat;}
+  .designer.stage-on .designer-grid .options.color-list .fabric-palette-grid > .opt-card.fabric-tile.selected{box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--brass);}
+  .designer.stage-on .designer-grid .options.color-list .fabric-palette-grid > .opt-card.selected::after{content:"";position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:50%;background:var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/10px no-repeat;z-index:3;}
+  /* "Match Fabric Color" above a long color list: one slim full-width row. */
+  .designer.stage-on .designer-grid .options.color-list .fabric-palette-grid > .opt-card.same-as-card{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:12px;padding:8px 12px;min-height:56px;text-align:left;}
+  .designer.stage-on .designer-grid .options.color-list .fabric-palette-grid > .opt-card.same-as-card .opt-swatch{flex:0 0 40px;width:40px;height:40px;margin:0;padding:0;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,0.10);}
+  html .designer.stage-on .designer-grid .options.color-list .fabric-palette-grid > .opt-card.same-as-card .opt-name{flex:1 1 auto;text-align:left;padding:0;font-size:12px !important;}
+  /* Swipe row of families / first picks: wider cards, equal height. */
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(:has(> .opt-card:nth-of-type(13))){align-items:stretch;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(:has(> .opt-card:nth-of-type(13))) > .opt-card{flex:0 0 108px;}
+  /* Long color lists (a button family, a lining family, thread colors):
+     a 4-across grid of round swatches; the picture above gets a little
+     shorter so more colors show at once without scrolling. */
+  .designer.stage-on:has(.options.color-list .opt-grid > .opt-card:nth-of-type(13)) .suit-stage-pic{height:clamp(200px,min(42svh,100svh - 440px),440px);}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:has(> .opt-card:nth-of-type(13)){gap:8px 6px;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:has(> .opt-card:nth-of-type(13)) > .opt-card{min-width:0;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid):has(> .opt-card:nth-of-type(13)) > .opt-card .opt-swatch{width:52px;height:52px;margin-top:10px;}
+  html .designer.stage-on .designer-grid .options.color-list .opt-grid:not(.fabric-palette-grid):has(> .opt-card:nth-of-type(13)) > .opt-card .opt-name{font-size:10.5px !important;letter-spacing:0.1px !important;padding:7px 3px 9px;overflow-wrap:anywhere;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:has(> .opt-card:nth-of-type(13)) > .opt-card.selected::after{top:4px;right:4px;width:16px;height:16px;background-size:10px;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid > .color-section-divider{margin:8px 0 2px;font-size:11px;letter-spacing:1.5px;}
+  .designer.stage-on .designer-grid .options.color-list .back-to-families-btn{border-radius:999px;padding:9px 16px;margin:0 10px 8px 0;font-size:12px;min-height:38px;}
+  .designer.stage-on .designer-grid .options.color-list .back-to-families-btn + .sub{display:inline-block;margin:0 0 8px;font-size:12px;color:var(--ivory-dim);}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid > .color-section-divider:first-child{margin-top:0;}
+}
+@media (max-width:600px){
+  .designer.stage-on{--row-bleed:14px;}
+}
 
 /* Suit picture zoom (admin orders): open at full view, picture edge to edge. */
 #lightbox#lightbox.lb-full{padding:0;}
