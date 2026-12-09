@@ -469,7 +469,7 @@ const PANTS_CATALOG = {
     options: [
       { name: "Slant Pocket", displayName: "Slanted Pockets", specName: "Slant Pocket", factoryCode: "3104,3533", img: "./assets/pants-fpocket-new-slant.jpg" },
       { name: "Double Besom", displayName: "Slit Pockets", specName: "Besom", factoryCode: "3131,3533", img: "./assets/pants-fpocket-new-double-besom.jpg" },
-      { name: "On Seam Pocket", displayName: "Hidden Straight Pockets", specName: "On Seam Pocket", factoryCode: "3130,3533", img: "./assets/pants-fpocket-new-onseam.jpg" },
+      { name: "On Seam Pocket", displayName: "Straight Seam Pockets", specName: "On Seam Pocket", factoryCode: "3130,3533", img: "./assets/pants-fpocket-new-onseam.jpg" },
       { name: "Moon Shape Pocket", displayName: "Curved Pockets (Jeans Style)", specName: "Moon Shape Pocket", factoryCode: "3135,3533", hiddenWhen: { frontPleat: ["Single Pleat", "Double Pleat"], beltLoops: ["X Loops"] }, img: "./assets/pants-fpocket-new-moon.jpg" },
     ],
   },
