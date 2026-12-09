@@ -2720,11 +2720,11 @@
     if (ok) {
       // Swap in one go so a redraw never flickers.
       if (h !== picH) setPicH(h);
-      // A wide picture (the folded pants alone) gets a box its own shape, not
-      // the tall one the jacket needs.
-      const flat = !lay.jacket && !lay.vest;
-      if (stageBtn.classList.contains("flat") !== flat) stageBtn.classList.toggle("flat", flat);
-      stageBtn.style.aspectRatio = flat ? VBW + " / " + h : "";
+      // (The "flat" wide box was for the folded pants alone; pants on their
+      // own are now the tall standing pair, so the box keeps its usual
+      // bounded height and the stage shows a close crop of the step.)
+      if (stageBtn.classList.contains("flat")) stageBtn.classList.remove("flat");
+      if (stageBtn.style.aspectRatio) stageBtn.style.aspectRatio = "";
       if (photoCanvas.width !== next.width || photoCanvas.height !== next.height) { photoCanvas.width = next.width; photoCanvas.height = next.height; }
       pg.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
       pg.drawImage(next, 0, 0);
@@ -3149,14 +3149,36 @@
   const stageG = stageCanvas.getContext("2d");
   let stageSec = null;
   stageBtn.onclick = () => openBig();
+  // What of the standing pants the stage shows for the step being asked.
+  function pantsStageCrop() {
+    // Only phones get the close-up: the big screen has room for the whole
+    // standing pair, and the crop is what keeps the option cards reachable
+    // on a phone ("site is unusable when picking options", 2026-12-09).
+    if (!window.matchMedia || !window.matchMedia("(max-width: 899px)").matches)
+      return { x: 0, y: 0, w: VBW, h: picH };
+    const k = (stageSec && stageSec.getAttribute("data-stage-step")) || "";
+    const x = 140, w = 520;
+    if (k === "bottomStyle") return { x: x, y: PSTAND_VH - 440, w: w, h: 412 };
+    if (k === "frontPleat" || k === "frontPocket" || k === "pickStitch") return { x: x, y: 40, w: w, h: 640 };
+    if (STAGE_PANTS_BACK[k]) return { x: x, y: 40, w: w, h: 560 };
+    if (STAGE_PANTS_FRONT[k]) return { x: x, y: 40, w: w, h: 470 };
+    // Steps with no view of their own (thread, button stitching) keep the
+    // waist close-up: the whole pair renders too small on a phone.
+    return { x: x, y: 40, w: w, h: 640 };
+  }
   function copyToStage() {
     if (!stageSec || canvasBox.classList.contains("loading")) return;
     const bw = stageBtn.clientWidth, bh = stageBtn.clientHeight;
     if (!bw || !bh) return;
     // The same crop as the small card (a little of the empty edges off),
-    // as big as fits, at the screen's own pixel density.
-    // Pants or a vest on their own fill the picture edge to edge: no crop.
-    const C = pictureLayout().jacket && view !== "pantsfront" && view !== "pantsback" ? PEEK_CROP : { x: 0, y: 0, w: VBW, h: picH };
+    // as big as fits, at the screen's own pixel density. The standing pants
+    // show a close crop of the part the step is about (the whole pair would
+    // leave the picture tiny and bury the options on a phone, Daniel
+    // 2026-12-09: "site is unusable when picking options"); the big view
+    // still opens the whole pair. A vest on its own fills edge to edge.
+    const lay = pictureLayout();
+    const standing = lay.pants && (!lay.jacket || view === "pantsfront" || view === "pantsback");
+    const C = standing ? pantsStageCrop() : lay.jacket ? PEEK_CROP : { x: 0, y: 0, w: VBW, h: picH };
     const k = Math.min(bw / C.w, bh / C.h);
     const cssW = Math.round(C.w * k), cssH = Math.round(C.h * k);
     const dpr = Math.min(3, window.devicePixelRatio || 1);
