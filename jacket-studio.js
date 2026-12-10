@@ -3221,6 +3221,12 @@
   // alike; tapping the picture still opens the whole suit.
   const JACKET_FRONT_FOCUS = {
     lapelbuttonhole: [380, 80, 280, 220],
+    // More spots (Daniel 2026-12-10: "zoom in on a few more options"):
+    // lapel width = both lapels, front buttons = the front from chest to
+    // hem, button color = the buttons themselves.
+    lapelwidth: [180, 40, 440, 440],
+    frontbutton: [150, 300, 500, 480],
+    buttoncolor: [260, 450, 300, 300],
     sleevecrown: [80, 60, 340, 320],
     pockettype: [420, 190, 280, 200],
     lowerpocket: [150, 540, 500, 220],
