@@ -87,7 +87,7 @@ def cloth_alpha(L, thresh=150):
     return np.clip(np.where(bg > 0.5, 0, np.where(near > 0.5, edge, 1)), 0, 1)
 
 
-def shade_map(L, alpha, ref, detail=1.7, grain=1.5, fine=0.6, clean=False):
+def shade_map(L, alpha, ref, detail=1.7, grain=1.5, fine=0.6, clean=False, sc=1):
     """Brightness against the cloth's own level (see make_folded_pieces.py):
     the photo's grain goes, folds and seams stay and are deepened.
 
@@ -100,24 +100,28 @@ def shade_map(L, alpha, ref, detail=1.7, grain=1.5, fine=0.6, clean=False):
     the outline rim keeps no detail (its half-cloth pixels read as dirt).
     The option pages stay on the plain path: their patches hold small
     marks a blob filter would eat, like pick stitches and buttonholes."""
-    L = np.asarray(Image.fromarray(np.clip(L, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))).astype(np.float32)
-    Lmin = np.asarray(Image.fromarray(np.clip(L, 0, 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(np.float32)
+    L = np.asarray(Image.fromarray(np.clip(L, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3 if sc == 1 else 5))).astype(np.float32)
+    Lmin = np.asarray(Image.fromarray(np.clip(L, 0, 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5 if sc == 1 else 9))).astype(np.float32)
     Le = np.where(alpha < 0.98, np.minimum(L, Lmin), L)
-    base = blur(Le, 6.0)
+    base = blur(Le, 6.0 * sc)
     inside = alpha > 0.99
     if clean:
-        lo = blur(Le, 22.0)
+        lo = blur(Le, 22.0 * sc)
         mid = base - lo
         tm = float(np.median(np.abs(mid[inside]))) / 0.6745
-        runm = blur(np.abs(mid), 4.0)
+        runm = blur(np.abs(mid), 4.0 * sc)
         keepm = np.clip((runm - tm * 1.5) / (tm * 1.5), 0, 1)
-        rim = grow(alpha < 0.99, 4)
+        rim = grow(alpha < 0.99, 4 * sc)
+        keepm = np.where(rim, 0, keepm)
+        # Patchy keepm turns the side-seam shadows into dirty streaks on
+        # pale cloth: smoothed, what stays reads as one soft shadow.
+        keepm = np.clip(blur(keepm, 6.0 * sc), 0, 1)
         keepm = np.where(rim, 0, keepm)
         base = lo + mid * (0.15 + 0.85 * keepm)
         detail = min(detail, 1.6)
-    d = blur(Le, fine) - (blur(Le, 6.0) if clean else base)
+    d = blur(Le, fine * sc) - (blur(Le, 6.0 * sc) if clean else base)
     t = grain * float(np.median(np.abs(d[inside]))) / 0.6745
-    run = blur(np.abs(d), 1.6)
+    run = blur(np.abs(d), 1.6 * sc)
     keep = np.clip((run - t * 0.55) / (t * 0.55), 0, 1)
     if clean:
         kb = keep > 0.25
@@ -126,12 +130,12 @@ def shade_map(L, alpha, ref, detail=1.7, grain=1.5, fine=0.6, clean=False):
             drop = np.zeros(n + 1, bool)
             for i, s in enumerate(ndimage.find_objects(lab), 1):
                 h, w = s[0].stop - s[0].start, s[1].stop - s[1].start
-                if (lab[s] == i).sum() < 150 and max(h, w) < 40: drop[i] = True
+                if (lab[s] == i).sum() < 150 * sc * sc and max(h, w) < 40 * sc: drop[i] = True
             kb = kb & ~drop[lab]
-        kc = f32(u8(kb.astype(np.float32)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))) > 0.5
-        keep = np.clip(blur(kc.astype(np.float32), 2.0) * 1.3, 0, 1)
+        kc = f32(u8(kb.astype(np.float32)).filter(ImageFilter.MaxFilter(7 if sc == 1 else 13)).filter(ImageFilter.MinFilter(7 if sc == 1 else 13))) > 0.5
+        keep = np.clip(blur(kc.astype(np.float32), 2.0 * sc) * 1.3, 0, 1)
         keep = np.where(rim, 0, keep)
-        d = blur(d, 1.0)
+        d = blur(d, 1.0 * sc)
     Ls = base + d * keep * detail
     r = np.maximum(Ls, 1) / ref
     return np.where(r < 1, 1 - (1 - r) * 0.95, r)
@@ -156,13 +160,13 @@ def carry(R, valid):
     return out * (1 - f) + R * f
 
 
-def rim_fix(R, alpha):
+def rim_fix(R, alpha, sc=1):
     """Along the outline the photo's last pixels mix cloth and backdrop and
     read as dirt on pale fabrics: the cloth just inside is carried out to
     the edge, eased a little darker toward it."""
-    rim = (alpha > 0.02) & grow(alpha < 0.99, 7)
-    near = np.clip((1 - blur((alpha > 0.5).astype(np.float32), 3.5)) / 0.5, 0, 1)
-    return np.where(rim, carry(R, ~grow(alpha < 0.99, 8)) * (1 - 0.12 * near), R)
+    rim = (alpha > 0.02) & grow(alpha < 0.99, 7 * sc)
+    near = np.clip((1 - blur((alpha > 0.5).astype(np.float32), 3.5 * sc)) / 0.5, 0, 1)
+    return np.where(rim, carry(R, ~grow(alpha < 0.99, 8 * sc)) * (1 - 0.12 * near), R)
 
 
 def halves(R, A):
@@ -268,12 +272,12 @@ HEAL_Y0, HEAL_Y1, HEAL_X0, HEAL_X1 = 94, 176, 236, 254
 HEAL_PAGES = ('f-loops', 'f-adj-sidebuttons', 'f-adj-arrowbelt', 'f-adj-sidebuckle')
 
 
-def heal_band(R):
-    y0, y1, x0, x1 = HEAL_Y0, HEAL_Y1, HEAL_X0, HEAL_X1
+def heal_band(R, sc=1):
+    y0, y1, x0, x1 = HEAL_Y0 * sc, HEAL_Y1 * sc, HEAL_X0 * sc, HEAL_X1 * sc
     w = x1 - x0
     t = np.linspace(0, 1, w)[None, :]
-    ramp = R[y0:y1, x0 - 4:x0 - 3] * (1 - t) + R[y0:y1, x1 + 3:x1 + 4] * t
-    clone = R[y0:y1, x0 - 4 - w:x0 - 4]
+    ramp = R[y0:y1, x0 - 4 * sc:x0 - 4 * sc + 1] * (1 - t) + R[y0:y1, x1 + 3 * sc:x1 + 3 * sc + 1] * t
+    clone = R[y0:y1, x0 - 4 * sc - w:x0 - 4 * sc]
     R = R.copy()
     R[y0:y1, x0:x1] = ramp + (clone - clone.mean(1, keepdims=True))
     return R
@@ -286,7 +290,21 @@ def build_view(base_name, pages, out_map, out_sheet):
     Rb = rim_fix(shade_map(Lb, alpha_b, ref, clean=True), alpha_b)
     if base_name == 'f-base':
         Rb = heal_band(Rb)
-    save_map(out_map, Rb, alpha_b)
+    # The saved base map is the finished 1x map doubled and unsharpened
+    # (Daniel 2026-12-09: "The lines and edges are not crisp at all"):
+    # litPiece scales by the image's own size, and on a phone the close-up
+    # is drawn past the photo's 489px, so the doubled map with steepened
+    # seams keeps lines crisp where the 1x map blurred. The outline alpha
+    # comes from the doubled photo, so the silhouette edge is tight. The
+    # analysis itself stays at 1x: rerunning it at 2x shifts its noise
+    # statistics and brings the blotches back.
+    H1, W1 = Lb.shape
+    alpha_b2 = np.asarray(Image.fromarray((np.clip(alpha_b, 0, 1) * 255).astype(np.uint8)).resize((W1 * 2, H1 * 2), Image.LANCZOS)).astype(np.float32) / 255
+    # The 1x alpha doubled and tightened: recomputing it on the doubled
+    # photo pulls in edge-mix pixels that read as dirt on pale cloth.
+    alpha_b2 = np.clip((alpha_b2 - 0.5) * 1.6 + 0.5, 0, 1)
+    Rb2 = np.asarray(Image.fromarray(np.clip(Rb * 127.5, 0, 255).astype(np.uint8)).resize((W1 * 2, H1 * 2), Image.LANCZOS)).astype(np.float32) / 127.5
+    save_map(out_map, Rb2, alpha_b2)
     H, W = Lb.shape
     cells = {}
     sheets = []
