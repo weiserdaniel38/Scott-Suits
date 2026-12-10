@@ -220,25 +220,38 @@ def button_centre(Lo, Lb, box):
     return [round(x0 + float(xs[keep].mean()), 1), round(y0 + float(ys[keep].mean()), 1), round(r, 1)]
 
 
+# The waistband's centre split, baked into the front photos (Daniel
+# 2026-12-09/10: "This center line at the zipper needs to go ... The one on
+# the waistband", "Not fixed at all"). The base band is clean, but the belt
+# loop and side adjuster pages were drawn with a split, and their cells
+# painted it back over the band. Heal the strip above the band's bottom
+# seam (y 174-179): a cloned band patch from just left, detrended by row
+# and laid over a linear ramp, keeps the grain. The fly line below the
+# seam stays, and the real centred-closure page (f-band-centered) keeps
+# its split. f-loops-x is left alone: its centre X loop sits on the strip,
+# and its own band is clean.
+HEAL_Y0, HEAL_Y1, HEAL_X0, HEAL_X1 = 94, 176, 236, 254
+HEAL_PAGES = ('f-loops', 'f-adj-sidebuttons', 'f-adj-arrowbelt', 'f-adj-sidebuckle')
+
+
+def heal_band(R):
+    y0, y1, x0, x1 = HEAL_Y0, HEAL_Y1, HEAL_X0, HEAL_X1
+    w = x1 - x0
+    t = np.linspace(0, 1, w)[None, :]
+    ramp = R[y0:y1, x0 - 4:x0 - 3] * (1 - t) + R[y0:y1, x1 + 3:x1 + 4] * t
+    clone = R[y0:y1, x0 - 4 - w:x0 - 4]
+    R = R.copy()
+    R[y0:y1, x0:x1] = ramp + (clone - clone.mean(1, keepdims=True))
+    return R
+
+
 def build_view(base_name, pages, out_map, out_sheet):
     Lb = load(base_name)
     alpha_b = cloth_alpha(Lb)
     ref = float(np.median(Lb[alpha_b > 0.99]))
     Rb = rim_fix(shade_map(Lb, alpha_b, ref), alpha_b)
     if base_name == 'f-base':
-        # The ChatGPT base has a centre split baked into the waistband, so
-        # every design showed it (Daniel 2026-12-09: "this center line at
-        # the zipper needs to go. The one on the waistband"). Heal the strip
-        # above the band's bottom seam: a cloned band patch from just left,
-        # detrended by row and laid over a linear ramp, keeps the grain.
-        # The real centred-closure option gets its split back from its own
-        # forced whole-band cell below. The fly line below the seam stays.
-        y0, y1, x0, x1 = 94, 176, 236, 254
-        w = x1 - x0
-        t = np.linspace(0, 1, w)[None, :]
-        ramp = Rb[y0:y1, x0 - 4:x0 - 3] * (1 - t) + Rb[y0:y1, x1 + 3:x1 + 4] * t
-        clone = Rb[y0:y1, x0 - 4 - w:x0 - 4]
-        Rb[y0:y1, x0:x1] = ramp + (clone - clone.mean(1, keepdims=True))
+        Rb = heal_band(Rb)
     save_map(out_map, Rb, alpha_b)
     H, W = Lb.shape
     cells = {}
@@ -252,6 +265,8 @@ def build_view(base_name, pages, out_map, out_sheet):
         changed = ((d > 7.5) & ((alpha_b > 0.5) | (alpha_o > 0.5))) | (np.abs(alpha_o - alpha_b) > 0.25)
         # Lone specks (grain, JPEG noise) go; real edits are joined up.
         changed = f32(u8(changed.astype(np.float32)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(5))) > 0.5
+        if name in HEAL_PAGES:
+            changed[HEAL_Y0:HEAL_Y1 + 2, HEAL_X0 - 2:HEAL_X1 + 2] = False
         bx = [(b, False) for b in boxes_of(changed)]
         # A cuff or an ankle zipper changes the whole hem, most of it a few
         # grey levels: the mask catches pieces, so the cells are forced to
@@ -279,6 +294,8 @@ def build_view(base_name, pages, out_map, out_sheet):
             print('NOTE', name, 'matches its base (no cells)')
             continue
         Ro = rim_fix(shade_map(Lo, alpha_o, ref), alpha_o)
+        if name in HEAL_PAGES:
+            Ro = heal_band(Ro)
         cl = []
         for b, whole in bx:
             x0, y0, x1, y1 = b
