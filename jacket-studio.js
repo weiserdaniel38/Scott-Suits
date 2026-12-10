@@ -284,6 +284,8 @@
     const hex = (fab && fab.hex) || "#1F2B4D";
     const tex = texUrlFor(fab);
     const p = { key: "f:" + (fab ? fab.name : ""), hex: hex, strength: strengthFor(hex), size: TILE, ready: true };
+    // Only a solid: a stripe or check keeps its real pattern scale.
+    if (fab && fab.pattern === "Solid") { p.flat = true; p.key += ":s"; }
     if (tex && !imgBad(tex)) {
       const im = img(tex);
       if (im) { p.img = im; p.key += ":t"; }
@@ -357,6 +359,47 @@
       tg.putImageData(d, 0, 0);
     } catch (e) { /* a photo the browser will not let us read: leave it */ }
   }
+  // A solid cloth's photo tile carries clumps and mirror-motifs that read
+  // as splotches on a big panel (Daniel 2026-12-09: "splotchy and
+  // unnatural, not like real fabric"): keep only the fine weave. Each
+  // channel is set to its own mean plus what a small wrap-around blur
+  // removes, so the tile stays seamless and the weave grain stays.
+  function flattenTile(t, r) {
+    try {
+      const w = t.width, h = t.height, tg = t.getContext("2d");
+      const d = tg.getImageData(0, 0, w, h), a = d.data;
+      const n = w * h;
+      for (let ch = 0; ch < 3; ch++) {
+        let src = new Float32Array(n);
+        let mean = 0;
+        for (let i = 0; i < n; i++) { src[i] = a[i * 4 + ch]; mean += src[i]; }
+        mean /= n;
+        let lo = src;
+        for (let pass = 0; pass < 2; pass++) {
+          const hbl = new Float32Array(n);
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              let s = 0;
+              for (let dx = -r; dx <= r; dx++) s += lo[row + ((x + dx + w) % w)];
+              hbl[row + x] = s / (2 * r + 1);
+            }
+          }
+          const vbl = new Float32Array(n);
+          for (let x = 0; x < w; x++) {
+            for (let y = 0; y < h; y++) {
+              let s = 0;
+              for (let dy = -r; dy <= r; dy++) s += hbl[((y + dy + h) % h) * w + x];
+              vbl[y * w + x] = s / (2 * r + 1);
+            }
+          }
+          lo = vbl;
+        }
+        for (let i = 0; i < n; i++) a[i * 4 + ch] = Math.max(0, Math.min(255, mean + src[i] - lo[i]));
+      }
+      tg.putImageData(d, 0, 0);
+    } catch (e) { /* an unreadable tile: leave it */ }
+  }
   function tileCanvas(p) {
     const k = p.key + "@" + p.size;
     let t = tileCache[k];
@@ -368,6 +411,7 @@
       const c = p.crop || 0;
       tg.drawImage(p.img, iw * c, ih * c, iw * (1 - 2 * c), ih * (1 - 2 * c), 0, 0, px, px);
       if (p.even) evenTile(t, p.even);
+      if (p.flat) flattenTile(t, Math.max(1, Math.round(2 * px / 512)));
       tileCache[k] = t;
     }
     return t;
