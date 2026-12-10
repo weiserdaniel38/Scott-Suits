@@ -3219,38 +3219,25 @@
   // units (x, y, w, h); the frame grows it to the box's own shape (so the
   // box is filled) and keeps it inside the picture. Phones and computers
   // alike; tapping the picture still opens the whole suit.
+  // Daniel 2026-12-10 after a first wider set: "Not so many zoom options
+  // it's too much". Only the truly small details zoom now.
   const JACKET_FRONT_FOCUS = {
     lapelbuttonhole: [380, 80, 280, 220],
-    // More spots (Daniel 2026-12-10: "zoom in on a few more options"):
-    // lapel width = both lapels, front buttons = the front from chest to
-    // hem, button color = the buttons themselves.
-    lapelwidth: [180, 40, 440, 440],
-    frontbutton: [150, 300, 500, 480],
-    buttoncolor: [260, 450, 300, 300],
-    sleevecrown: [80, 60, 340, 320],
-    // (5th number: may go closer than MIN_FOCUS; Daniel: "Zoom in the
-    // chest pocket too".)
+    // (5th number: may go closer than MIN_FOCUS; "Zoom in the chest pocket too".)
     pockettype: [430, 205, 240, 150, 230],
     lowerpocket: [150, 540, 500, 220],
-    buttonNail: [260, 450, 300, 300],
-    threadColor: [260, 450, 300, 300],
     sleevecuffstyle: [20, 650, 240, 260],
-    cuffbuttons: [20, 650, 240, 260],
-    buttonholeThreadColor: [20, 650, 240, 260],
-    pickStitch: [200, 50, 400, 460]
+    cuffbuttons: [20, 650, 240, 260]
   };
   const JACKET_BACK_FOCUS = { backvent: [170, 600, 460, 340] };
   const JACKET_INSIDE_FOCUS = { insidepocket: [150, 240, 500, 230] };
-  // A vest on its own fills the picture; only the button stitching and the
+  // A vest on its own fills the picture; only the chest pocket and the
   // lapel buttonhole are small on it.
   const VEST_FRONT_FOCUS = {
     chestpocket: [430, 200, 230, 160, 230],
-    buttonNail: [270, 330, 260, 340],
-    threadColor: [270, 330, 260, 340],
     lapelbuttonhole: [380, 140, 280, 260]
   };
-  // The standing pants (PR #776 kept these close-ups for phones only; now
-  // on every screen): the waist for the waistband, loops and pockets, the
+  // The standing pants on a phone (PR #776): the waist for the waistband, loops and pockets, the
   // hem for the bottoms, the seat for the back pockets and monogram.
   function pantsFocus(k) {
     if (k === "bottomStyle") return [140, PSTAND_VH - 440, 520, 412];
@@ -3279,7 +3266,9 @@
       if (id !== "pantsSection") return null;
       // Steps with no spot of their own (thread, button stitching) keep the
       // waist close-up on a phone: the whole pair renders too small there.
-      return pantsFocus(k) || (isPhone() ? [140, 40, 520, 640] : null);
+      // Computers show the whole pair again ("too much" zoom, 2026-12-10).
+      if (!isPhone()) return null;
+      return pantsFocus(k) || [140, 40, 520, 640];
     }
     if (id === "designer" && lay.jacket) {
       if (STAGE_MONO_KEYS[k]) { const mp = monogramPlace(); return mp.view === view ? mp.focus : null; }
