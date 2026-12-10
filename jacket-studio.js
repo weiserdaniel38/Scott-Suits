@@ -3228,7 +3228,9 @@
     frontbutton: [150, 300, 500, 480],
     buttoncolor: [260, 450, 300, 300],
     sleevecrown: [80, 60, 340, 320],
-    pockettype: [420, 190, 280, 200],
+    // (5th number: may go closer than MIN_FOCUS; Daniel: "Zoom in the
+    // chest pocket too".)
+    pockettype: [430, 205, 240, 150, 230],
     lowerpocket: [150, 540, 500, 220],
     buttonNail: [260, 450, 300, 300],
     threadColor: [260, 450, 300, 300],
@@ -3242,6 +3244,7 @@
   // A vest on its own fills the picture; only the button stitching and the
   // lapel buttonhole are small on it.
   const VEST_FRONT_FOCUS = {
+    chestpocket: [430, 200, 230, 160, 230],
     buttonNail: [270, 330, 260, 340],
     threadColor: [270, 330, 260, 340],
     lapelbuttonhole: [380, 140, 280, 260]
@@ -3291,7 +3294,8 @@
   // inside the base crop.
   const MIN_FOCUS = 300;
   function frameFocus(f, base, aspect) {
-    let w = Math.max(f[2], MIN_FOCUS), h = Math.max(f[3], MIN_FOCUS);
+    const mn = f[4] || MIN_FOCUS;
+    let w = Math.max(f[2], mn), h = Math.max(f[3], mn);
     if (w / h < aspect) w = h * aspect; else h = w / aspect;
     if (w > base.w) { w = base.w; h = Math.min(base.h, w / aspect); }
     if (h > base.h) { h = base.h; w = Math.min(base.w, h * aspect); }
