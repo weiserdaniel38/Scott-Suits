@@ -225,6 +225,20 @@ def build_view(base_name, pages, out_map, out_sheet):
     alpha_b = cloth_alpha(Lb)
     ref = float(np.median(Lb[alpha_b > 0.99]))
     Rb = rim_fix(shade_map(Lb, alpha_b, ref), alpha_b)
+    if base_name == 'f-base':
+        # The ChatGPT base has a centre split baked into the waistband, so
+        # every design showed it (Daniel 2026-12-09: "this center line at
+        # the zipper needs to go. The one on the waistband"). Heal the strip
+        # above the band's bottom seam: a cloned band patch from just left,
+        # detrended by row and laid over a linear ramp, keeps the grain.
+        # The real centred-closure option gets its split back from its own
+        # forced whole-band cell below. The fly line below the seam stays.
+        y0, y1, x0, x1 = 94, 176, 236, 254
+        w = x1 - x0
+        t = np.linspace(0, 1, w)[None, :]
+        ramp = Rb[y0:y1, x0 - 4:x0 - 3] * (1 - t) + Rb[y0:y1, x1 + 3:x1 + 4] * t
+        clone = Rb[y0:y1, x0 - 4 - w:x0 - 4]
+        Rb[y0:y1, x0:x1] = ramp + (clone - clone.mean(1, keepdims=True))
     save_map(out_map, Rb, alpha_b)
     H, W = Lb.shape
     cells = {}
@@ -242,6 +256,11 @@ def build_view(base_name, pages, out_map, out_sheet):
         # A cuff or an ankle zipper changes the whole hem, most of it a few
         # grey levels: the mask catches pieces, so the cells are forced to
         # one box per leg, the full width of each leg, replaced whole.
+        # The centred-closure band option IS the split the healed base no
+        # longer has, and its page differs from the base by too little to
+        # mask well: its band centre is taken whole, from its own photo.
+        if name == 'f-band-centered':
+            bx = [([196, 94, 294, 184], True)]
         if name.startswith('f-cuff') or name.startswith('f-zip'):
             if not bx:
                 print('NOTE', name, 'matches its base (no cells)')
