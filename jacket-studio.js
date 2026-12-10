@@ -1472,6 +1472,8 @@
   const PANTS_H = 350;
   const PANTS_DEFAULTS = { beltLoops: "Belt Loops", backPocket: "Double Besom Pocket", bottomStyle: "Turn Up Bottom",
     frontPleat: "No Pleat", waistLineHeight: "4.0 cm", waistbandStyle: "Normal Waistband", waistbandExtension: "Square Shape 5cm", frontPocket: "Slant Pocket", watchPocket: "No Watch Pocket", pickStitch: "No Stitching" };
+  // Set by the Stage while it is on the vest page of a three-piece.
+  let vestSolo = false;
   // Which pieces the picture shows, and its height.
   function pictureLayout() {
     let jacket = true, pants = false, vest = false;
@@ -1488,6 +1490,10 @@
     // The front-of-pants view is a crop of the inside photo, its own height.
     // Pants on their own, and the pants views inside a suit, show the full
     // standing pair (Daniel 2026-12-08, "a model of just the pants full").
+    // On the vest's own questions of a three-piece, the Stage shows the vest
+    // alone, with its picks (the small classic vest under the jacket only
+    // follows the fabric, so its options would not show there).
+    if (vest === "fixed" && vestSolo) { jacket = false; pants = false; vest = true; }
     let h = jacket ? VBH + (pants || vest ? PANTS_H : 0) : vest ? 800 : PSTAND_VH;
     if (pants && (view === "pantsfront" || view === "pantsback")) h = PSTAND_VH;
     return { jacket: jacket, pants: pants, vest: vest, h: h };
@@ -2799,16 +2805,19 @@
   let resTimer = 0;
   function wantedRes() {
     const dpr = window.devicePixelRatio || 1;
-    const shown = art.getBoundingClientRect().width * dpr / VBW;
+    const shown = Math.max(art.getBoundingClientRect().width * dpr / VBW, bigOpen ? 0 : stageNeed);
     const cap = window.matchMedia && window.matchMedia("(min-width: 901px)").matches ? 3 : 2;
     const need = Math.min(cap, shown * 0.95);
     return [BASE_RES, 2, 3].find((r) => r >= need && r >= BASE_RES) || cap;
   }
   function checkRes() {
     resTimer = 0;
-    if (!context || !art.getBoundingClientRect().width) return;
+    const artW = art.getBoundingClientRect().width;
+    if (!context || (!artW && !stageNeed)) return;
     const r = wantedRes();
     if (r === RES) return;
+    // With the big view shut only the stage asks: sharpen, never soften.
+    if (!artW && r < RES) return;
     RES = r;
     CW = Math.round(VBW * RES); CH = Math.round(VBH * RES);
     tileCache = {};
@@ -3199,36 +3208,128 @@
   const stageG = stageCanvas.getContext("2d");
   let stageSec = null;
   stageBtn.onclick = () => openBig();
-  // What of the standing pants the stage shows for the step being asked.
-  function pantsStageCrop() {
-    // Only phones get the close-up: the big screen has room for the whole
-    // standing pair, and the crop is what keeps the option cards reachable
-    // on a phone ("site is unusable when picking options", 2026-12-09).
-    if (!window.matchMedia || !window.matchMedia("(max-width: 899px)").matches)
-      return { x: 0, y: 0, w: VBW, h: picH };
-    const k = (stageSec && stageSec.getAttribute("data-stage-step")) || "";
-    const x = 140, w = 520;
-    if (k === "bottomStyle") return { x: x, y: PSTAND_VH - 440, w: w, h: 412 };
-    if (k === "frontPleat" || k === "frontPocket" || k === "pickStitch") return { x: x, y: 40, w: w, h: 640 };
-    if (STAGE_PANTS_BACK[k]) return { x: x, y: 40, w: w, h: 560 };
-    if (STAGE_PANTS_FRONT[k]) return { x: x, y: 40, w: w, h: 470 };
-    // Steps with no view of their own (thread, button stitching) keep the
-    // waist close-up: the whole pair renders too small on a phone.
-    return { x: x, y: 40, w: w, h: 640 };
+  // ---- Zoom to the option (Daniel 2026-12-10: "any customization that is
+  // necessary, zoom in to where the customization is ... only if it's
+  // absolutely necessary") -------------------------------------------------
+  // For a step whose option is small on the picture (a buttonhole, the
+  // sleeve buttons, the pockets, the vents, the inside pockets, the pants
+  // waistband or hem), the Stage frames the part of the picture where it
+  // is. Big things (lapel style and width, front buttons, buttons, lining,
+  // fabric) keep the whole picture. Each spot is a rectangle in picture
+  // units (x, y, w, h); the frame grows it to the box's own shape (so the
+  // box is filled) and keeps it inside the picture. Phones and computers
+  // alike; tapping the picture still opens the whole suit.
+  const JACKET_FRONT_FOCUS = {
+    lapelbuttonhole: [380, 80, 280, 220],
+    sleevecrown: [80, 60, 340, 320],
+    pockettype: [420, 190, 280, 200],
+    lowerpocket: [150, 540, 500, 220],
+    buttonNail: [260, 450, 300, 300],
+    threadColor: [260, 450, 300, 300],
+    sleevecuffstyle: [20, 650, 240, 260],
+    cuffbuttons: [20, 650, 240, 260],
+    buttonholeThreadColor: [20, 650, 240, 260],
+    pickStitch: [200, 50, 400, 460]
+  };
+  const JACKET_BACK_FOCUS = { backvent: [170, 600, 460, 340] };
+  const JACKET_INSIDE_FOCUS = { insidepocket: [150, 240, 500, 230] };
+  // A vest on its own fills the picture; only the button stitching and the
+  // lapel buttonhole are small on it.
+  const VEST_FRONT_FOCUS = {
+    buttonNail: [270, 330, 260, 340],
+    threadColor: [270, 330, 260, 340],
+    lapelbuttonhole: [380, 140, 280, 260]
+  };
+  // The standing pants (PR #776 kept these close-ups for phones only; now
+  // on every screen): the waist for the waistband, loops and pockets, the
+  // hem for the bottoms, the seat for the back pockets and monogram.
+  function pantsFocus(k) {
+    if (k === "bottomStyle") return [140, PSTAND_VH - 440, 520, 412];
+    if (k === "frontPleat" || k === "frontPocket" || k === "pickStitch") return [140, 40, 520, 640];
+    if (STAGE_PANTS_BACK[k]) return [140, 40, 520, 560];
+    if (STAGE_PANTS_FRONT[k]) return [140, 40, 520, 470];
+    return null;
   }
+  // Where the jacket monogram sits for the placement picked (inside: the
+  // pocket it is written over; under the collar: the back of the neck).
+  function monogramPlace() {
+    const m = current().monogram || "";
+    if (m === "Monogram On Middle Under Collar") return { view: "back", focus: [250, 10, 300, 230] };
+    if (m === "On Right Inside Pocket") return { view: "inside", focus: [80, 200, 310, 260] };
+    if (/Inside Pocket/.test(m)) return { view: "inside", focus: [410, 200, 310, 260] };
+    return { view: "inside", focus: null };
+  }
+  const STAGE_MONO_KEYS = { monogram: 1, monogramFont: 1, monogramThreadColor: 1 };
+  function isPhone() { return !!(window.matchMedia && window.matchMedia("(max-width: 899px)").matches); }
+  // The spot for the step being asked, or null for the whole picture.
+  function stageFocus(lay, standing) {
+    if (!stageSec) return null;
+    const k = stageSec.getAttribute("data-stage-step") || "";
+    const id = stageSec.id;
+    if (standing) {
+      if (id !== "pantsSection") return null;
+      // Steps with no spot of their own (thread, button stitching) keep the
+      // waist close-up on a phone: the whole pair renders too small there.
+      return pantsFocus(k) || (isPhone() ? [140, 40, 520, 640] : null);
+    }
+    if (id === "designer" && lay.jacket) {
+      if (STAGE_MONO_KEYS[k]) { const mp = monogramPlace(); return mp.view === view ? mp.focus : null; }
+      const map = view === "back" ? JACKET_BACK_FOCUS : view === "inside" ? JACKET_INSIDE_FOCUS : JACKET_FRONT_FOCUS;
+      return map[k] || null;
+    }
+    if (id === "vestSection" && lay.vest && !lay.jacket && view === "front") return VEST_FRONT_FOCUS[k] || null;
+    return null;
+  }
+  // The focus grown to the box's shape (aspect = width / height), never
+  // closer than MIN_FOCUS units (the drawing's detail runs out), kept
+  // inside the base crop.
+  const MIN_FOCUS = 300;
+  function frameFocus(f, base, aspect) {
+    let w = Math.max(f[2], MIN_FOCUS), h = Math.max(f[3], MIN_FOCUS);
+    if (w / h < aspect) w = h * aspect; else h = w / aspect;
+    if (w > base.w) { w = base.w; h = Math.min(base.h, w / aspect); }
+    if (h > base.h) { h = base.h; w = Math.min(base.w, h * aspect); }
+    const cx = f[0] + f[2] / 2, cy = f[1] + f[3] / 2;
+    const x = Math.max(base.x, Math.min(base.x + base.w - w, cx - w / 2));
+    const y = Math.max(base.y, Math.min(base.y + base.h - h, cy - h / 2));
+    return { x: x, y: y, w: w, h: h };
+  }
+  // The frame glides from one spot to the next on the same view (a new
+  // view, or the whole picture coming back from another one, just cuts).
+  let stageShown = null;  // { key, x, y, w, h } last drawn
+  let stageAnim = 0;
+  let stageNeed = 0;      // screen pixels per picture unit the stage wants
   function copyToStage() {
     if (!stageSec || canvasBox.classList.contains("loading")) return;
     const bw = stageBtn.clientWidth, bh = stageBtn.clientHeight;
     if (!bw || !bh) return;
     // The same crop as the small card (a little of the empty edges off),
-    // as big as fits, at the screen's own pixel density. The standing pants
-    // show a close crop of the part the step is about (the whole pair would
-    // leave the picture tiny and bury the options on a phone, Daniel
-    // 2026-12-09: "site is unusable when picking options"); the big view
-    // still opens the whole pair. A vest on its own fills edge to edge.
+    // as big as fits, at the screen's own pixel density; a step about a
+    // small option frames just that part (stageFocus above). A vest on its
+    // own fills edge to edge.
     const lay = pictureLayout();
     const standing = lay.pants && (!lay.jacket || view === "pantsfront" || view === "pantsback");
-    const C = standing ? pantsStageCrop() : lay.jacket ? PEEK_CROP : { x: 0, y: 0, w: VBW, h: picH };
+    const base = standing ? { x: 0, y: 0, w: VBW, h: picH } : lay.jacket ? PEEK_CROP : { x: 0, y: 0, w: VBW, h: picH };
+    const f = stageFocus(lay, standing);
+    // (A close-up of the jacket stays on the jacket, not the pants below it.)
+    const fbase = !standing && lay.jacket ? { x: base.x, y: base.y, w: base.w, h: Math.min(base.h, VBH - 20 - base.y) } : base;
+    const target = f ? frameFocus(f, fbase, bw / bh) : { x: base.x, y: base.y, w: base.w, h: base.h };
+    const key = view + "|" + picH + "|" + (lay.jacket ? "j" : "") + (lay.vest ? "v" : "") + (lay.pants ? "p" : "");
+    const from = stageShown && stageShown.key === key ? stageShown : null;
+    const same = from && Math.abs(from.x - target.x) < 0.5 && Math.abs(from.y - target.y) < 0.5 && Math.abs(from.w - target.w) < 0.5 && Math.abs(from.h - target.h) < 0.5;
+    if (stageAnim) { cancelAnimationFrame(stageAnim); stageAnim = 0; }
+    if (!from || same || reduceMotion) { paintStage(target, key, bw, bh); return; }
+    const t0 = performance.now(), dur = 380;
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const mid = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, w: from.w + (target.w - from.w) * e, h: from.h + (target.h - from.h) * e };
+      paintStage(mid, key, bw, bh);
+      stageAnim = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    stageAnim = requestAnimationFrame(step);
+  }
+  function paintStage(C, key, bw, bh) {
     const k = Math.min(bw / C.w, bh / C.h);
     const cssW = Math.round(C.w * k), cssH = Math.round(C.h * k);
     const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -3240,6 +3341,10 @@
     stageG.clearRect(0, 0, w, h);
     stageG.drawImage(photoCanvas, C.x * RES, C.y * RES, C.w * RES, C.h * RES, 0, 0, w, h);
     stageBtn.classList.remove("loading");
+    stageShown = { key: key, x: C.x, y: C.y, w: C.w, h: C.h };
+    // A close frame wants a sharper drawing (redrawn a moment later).
+    stageNeed = w / C.w;
+    if (stageNeed * 0.95 > RES && !resTimer) resTimer = setTimeout(checkRes, 180);
   }
   // The picture turns to show what the question is about: the back for the
   // vents, the inside for the lining, inside pockets and monogram; a vest on
@@ -3256,11 +3361,18 @@
     if (!stageSec) return "front";
     const k = stageSec.getAttribute("data-stage-step") || "";
     const lay = pictureLayout();
+    if (stageSec.id === "designer" && lay.jacket && STAGE_MONO_KEYS[k]) return monogramPlace().view;
     if (stageSec.id === "designer") return (lay.jacket && STAGE_VIEWS[k]) || "front";
     if (stageSec.id === "pantsSection" && lay.pants && STAGE_PANTS_BACK[k]) return "pantsback";
     if (stageSec.id === "pantsSection" && lay.pants && STAGE_PANTS_FRONT[k]) return "pantsfront";
     if (stageSec.id === "vestSection" && lay.vest && lay.vest !== "fixed" && !lay.jacket) return STAGE_VEST_BACK[k] ? "back" : "front";
     return "front";
+  }
+  function syncVestSolo() {
+    const on = !!(stageSec && stageSec.id === "vestSection" && !bigOpen);
+    if (on === vestSolo) return;
+    vestSolo = on;
+    if (context) { if (on && view !== "front" && view !== "back") view = "front"; draw(); }
   }
   function syncStageView() {
     if (bigOpen || !context) return;
@@ -3331,6 +3443,7 @@
     if (bigOpen || !context) return;
     bigOpen = true;
     vestBackHint = false;
+    syncVestSolo();
     big.hidden = false;
     document.documentElement.classList.add("suit-peek-open");
     document.body.classList.add("suit-peek-open");
@@ -3351,6 +3464,7 @@
     document.documentElement.classList.remove("suit-peek-open");
     document.body.classList.remove("suit-peek-open");
     zoom = { s: 1, cx: VBW / 2, cy: picH / 2 };
+    syncVestSolo();
     // Back to what the stage shows for this question (else the front).
     const sv = stageView();
     if (view !== sv) setView(sv);
@@ -3399,10 +3513,11 @@
     // Otherwise the small picture card beside the questions, as before.
     const stageOn = !!(fullPreview && sec && !sec.classList.contains("stage-off"));
     setStage(stageOn ? sec : null);
+    syncVestSolo();
     // No small card either way (Daniel 2026-11-29: "No small preview anymore
     // remove it"): with the switch off the questions stand alone.
     peek.hidden = true;
-    if (next === context) { positionPeek(); syncStageView(); return; }
+    if (next === context) { positionPeek(); syncStageView(); if (stageSec) copyToStage(); return; }
     closePanel();
     if (!next) closeBig();
     context = next;
@@ -3436,6 +3551,8 @@
   });
   D.onChange(() => {
     if (context) scheduleDraw();
+    // (The monogram step turns to where the monogram goes.)
+    if (context && stageSec && STAGE_MONO_KEYS[stageSec.getAttribute("data-stage-step") || ""]) syncStageView();
     const f = D.rawSelections().fabric;
     if (f !== lastFabric) {
       lastFabric = f;
