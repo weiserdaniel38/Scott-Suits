@@ -36,6 +36,7 @@ detected button centres (dark disc) for cells that have one.
 Run: python3 scripts/make_standing_pants.py [check-folder]
 """
 from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
 import numpy as np
 import json
 import os
@@ -86,18 +87,51 @@ def cloth_alpha(L, thresh=150):
     return np.clip(np.where(bg > 0.5, 0, np.where(near > 0.5, edge, 1)), 0, 1)
 
 
-def shade_map(L, alpha, ref, detail=1.7, grain=1.5, fine=0.6):
+def shade_map(L, alpha, ref, detail=1.7, grain=1.5, fine=0.6, clean=False):
     """Brightness against the cloth's own level (see make_folded_pieces.py):
-    the photo's grain goes, folds and seams stay and are deepened."""
+    the photo's grain goes, folds and seams stay and are deepened.
+
+    clean=True (the base maps; Daniel 2026-12-09: "blurry and splotchy and
+    not clean and smooth at all like real fabric") also takes out the
+    photo's blotches: mid-frequency unevenness is suppressed except where
+    it is strong (real crease and fold shadows), speck blobs are dropped
+    from the kept detail (a seam or crease is long, a speck is small),
+    gaps along a kept line are closed so it reads as one soft fold, and
+    the outline rim keeps no detail (its half-cloth pixels read as dirt).
+    The option pages stay on the plain path: their patches hold small
+    marks a blob filter would eat, like pick stitches and buttonholes."""
     L = np.asarray(Image.fromarray(np.clip(L, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))).astype(np.float32)
     Lmin = np.asarray(Image.fromarray(np.clip(L, 0, 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(np.float32)
     Le = np.where(alpha < 0.98, np.minimum(L, Lmin), L)
     base = blur(Le, 6.0)
-    d = blur(Le, fine) - base
     inside = alpha > 0.99
+    if clean:
+        lo = blur(Le, 22.0)
+        mid = base - lo
+        tm = float(np.median(np.abs(mid[inside]))) / 0.6745
+        runm = blur(np.abs(mid), 4.0)
+        keepm = np.clip((runm - tm * 1.5) / (tm * 1.5), 0, 1)
+        rim = grow(alpha < 0.99, 4)
+        keepm = np.where(rim, 0, keepm)
+        base = lo + mid * (0.15 + 0.85 * keepm)
+        detail = min(detail, 1.6)
+    d = blur(Le, fine) - (blur(Le, 6.0) if clean else base)
     t = grain * float(np.median(np.abs(d[inside]))) / 0.6745
     run = blur(np.abs(d), 1.6)
     keep = np.clip((run - t * 0.55) / (t * 0.55), 0, 1)
+    if clean:
+        kb = keep > 0.25
+        lab, n = ndimage.label(kb)
+        if n:
+            drop = np.zeros(n + 1, bool)
+            for i, s in enumerate(ndimage.find_objects(lab), 1):
+                h, w = s[0].stop - s[0].start, s[1].stop - s[1].start
+                if (lab[s] == i).sum() < 150 and max(h, w) < 40: drop[i] = True
+            kb = kb & ~drop[lab]
+        kc = f32(u8(kb.astype(np.float32)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))) > 0.5
+        keep = np.clip(blur(kc.astype(np.float32), 2.0) * 1.3, 0, 1)
+        keep = np.where(rim, 0, keep)
+        d = blur(d, 1.0)
     Ls = base + d * keep * detail
     r = np.maximum(Ls, 1) / ref
     return np.where(r < 1, 1 - (1 - r) * 0.95, r)
@@ -249,7 +283,7 @@ def build_view(base_name, pages, out_map, out_sheet):
     Lb = load(base_name)
     alpha_b = cloth_alpha(Lb)
     ref = float(np.median(Lb[alpha_b > 0.99]))
-    Rb = rim_fix(shade_map(Lb, alpha_b, ref), alpha_b)
+    Rb = rim_fix(shade_map(Lb, alpha_b, ref, clean=True), alpha_b)
     if base_name == 'f-base':
         Rb = heal_band(Rb)
     save_map(out_map, Rb, alpha_b)
