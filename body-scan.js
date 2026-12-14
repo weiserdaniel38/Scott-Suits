@@ -636,8 +636,28 @@
     sheet.innerHTML = '<div class="wiz-sheet-card ps-card bs-card" role="dialog" aria-modal="true" aria-label="Body scan">' + html + "</div>";
     sheet.querySelectorAll(".wiz-close").forEach((b) => (b.onclick = closeSheet));
   }
+  // Daniel 2026-12-14: closing the scan must stop every sound at once
+  // (voice clip, spoken line, tones), and nothing may speak afterwards.
+  function stopSound() {
+    if (state) state.voice = false;
+    // Drop the audio element and the sound engine completely, so the phone
+    // (and CarPlay / lock screen) no longer lists the site as "now playing".
+    try { if (clipAudio) { clipAudio.pause(); clipAudio.removeAttribute("src"); clipAudio.load(); } } catch (e) {}
+    clipAudio = null;
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    try { if (audio) audio.close(); } catch (e) {}
+    audio = null;
+    try {
+      if (navigator.mediaSession) {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = "none";
+      }
+    } catch (e) {}
+  }
+  window.addEventListener("pagehide", () => { if (sheet) closeSheet(); });
   function closeSheet() {
     stopCamera();
+    stopSound();
     if (!sheet) return;
     if (sheet._unlift) sheet._unlift();
     sheet.remove();
@@ -689,7 +709,7 @@
     return maleVoice;
   }
   function say(text, force) {
-    if (!state || !state.voice) return;
+    if (!state || !state.voice || !sheet) return;
     const now = Date.now();
     // The same instruction repeats every 4 s until it's fixed (Daniel: "have
     // the voice tell me what it needs me to do").
@@ -729,7 +749,7 @@
   // browsers don't allow vibration, so the sound carries it there).
   let audio = null;
   function tone(freq, ms, delay) {
-    if (!state || !state.voice) return;
+    if (!state || !state.voice || !sheet) return;
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       const t0 = audio.currentTime + (delay || 0) / 1000;
