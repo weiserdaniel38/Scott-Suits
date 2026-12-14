@@ -1427,6 +1427,7 @@
     const handStyle = v.lapelButtonholeStyle && v.lapelButtonholeStyle !== "Machine Sewn" ? v.lapelButtonholeStyle : null;
     spots.forEach((s) => { if (!handStyle || !handHole(g, s[0], s[1], lapelHoleHex, handStyle)) hole(g, s[1], s[0], lapelHoleHex, handStyle ? 3.4 : 2.4); });
     anchors.lapelHole = spots.length ? [spots[0][0][0] + 4, spots[0][0][1] - 22] : [520, 134];
+    anchors.lapelHoles = spots.map((q) => [q[0], q[1]]);
     if (v.monogram === "Monogram Placement On Left Button") monogramText(g, 517, 229, v, 10, -1.17);
 
     // Front buttons and their buttonholes.
@@ -3363,6 +3364,24 @@
     }
     if (id === "designer" && lay.jacket) {
       if (STAGE_MONO_KEYS[k]) { const mp = monogramPlace(); return mp.view === view ? mp.focus : null; }
+      // The lapel buttonhole and its color (Daniel 2026-12-14: "When
+      // selecting lapel buttonhole color, it should zoom into the lapel
+      // buttonhole"): framed on where the hole is drawn for this lapel.
+      if (view === "front" && (k === "lapelbuttonhole" || k === "buttonholeThreadColor")) {
+        // Holes on both lapels ("One on Each Lapel", Daniel 2026-12-14):
+        // pull out to show every hole.
+        const hs = anchors.lapelHoles || [];
+        if (hs.length) {
+          const xs = [], ys = [];
+          hs.forEach((q) => q.forEach((pt) => { xs.push(pt[0]); ys.push(pt[1]); }));
+          const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+          const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+          const w = Math.max(280, x1 - x0 + 120), h = Math.max(220, y1 - y0 + 120);
+          return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
+        }
+        const a = anchors.lapelHole;
+        return a ? [a[0] - 140, a[1] - 88, 280, 220] : JACKET_FRONT_FOCUS.lapelbuttonhole;
+      }
       const map = view === "back" ? JACKET_BACK_FOCUS : view === "inside" ? JACKET_INSIDE_FOCUS : JACKET_FRONT_FOCUS;
       return map[k] || null;
     }
