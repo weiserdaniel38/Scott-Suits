@@ -1120,7 +1120,7 @@
 
   // The back view's sleeve heads are mirrored across x = 401.5.
   const MIRROR_X = 803;
-  const HOLE_T = 0.55;
+  const HOLE_T = 0.55, PEAK_HOLE_T = 0.66, PEAK_HOLE_DROP = 44;
   function lapelHoleSpots(v) {
     // Wearer's left lapel = viewer's right. Each hole runs across the lapel.
     const h = lapelHolesFor(v);
@@ -1134,11 +1134,16 @@
     // lapel at the picked width (lapelWarp moves the edge, not the hole).
     const R = lapelSides(v)[0], f = lapelFactor(v);
     const at = (i) => {
-      const a = [base[0][0] + st[0] * i, base[0][1] + st[1] * i], b = [base[1][0] + st[0] * i, base[1][1] + st[1] * i];
+      // Peak and semi-peak: higher, up in the peak (Daniel 2026-12-14:
+      // "needs to be higher and in the peak more"), PEAK_HOLE_DROP below
+      // the top of the lapel and further out toward the edge.
+      const peak = !!R && /peak/.test(f2.profiles[0]);
+      const dy0 = peak ? R[0][0] + PEAK_HOLE_DROP - (base[0][1] + base[1][1]) / 2 : 0;
+      const a = [base[0][0] + st[0] * i, base[0][1] + st[1] * i + dy0], b = [base[1][0] + st[0] * i, base[1][1] + st[1] * i + dy0];
       const my = (a[1] + b[1]) / 2;
       if (!R || my <= R[0][0]) return [a, b];
       const roll = lerpRows(R, my, 1), edge = lerpRows(R, my, 2);
-      const dx = roll + HOLE_T * f * (edge - roll) - (a[0] + b[0]) / 2;
+      const dx = roll + (peak ? PEAK_HOLE_T : HOLE_T) * f * (edge - roll) - (a[0] + b[0]) / 2;
       return [[a[0] + dx, a[1]], [b[0] + dx, b[1]]];
     };
     const out = [];
