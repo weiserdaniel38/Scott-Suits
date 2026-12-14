@@ -1720,7 +1720,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // Loads body-scan.js once (admin only). Resolves when its scan button works.
-const BODY_SCAN_SRC = "./body-scan.js?v=20261214admin";
+const BODY_SCAN_SRC = "./body-scan.js?v=20261214mute";
 let bodyScanLoading = null;
 function loadBodyScan() {
   if (bodyScanLoading) return bodyScanLoading;
