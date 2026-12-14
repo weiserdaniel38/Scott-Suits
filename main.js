@@ -1719,6 +1719,21 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") recheckAdminSoon();
 });
 
+// Loads body-scan.js once (admin only). Resolves when its scan button works.
+const BODY_SCAN_SRC = "./body-scan.js?v=20261214admin";
+let bodyScanLoading = null;
+function loadBodyScan() {
+  if (bodyScanLoading) return bodyScanLoading;
+  bodyScanLoading = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = BODY_SCAN_SRC;
+    s.onload = () => resolve();
+    s.onerror = () => { bodyScanLoading = null; reject(new Error("body scan failed to load")); };
+    document.body.appendChild(s);
+  });
+  return bodyScanLoading;
+}
+
 function applyAdminStatus(user, admin) {
   const changed = admin !== currentIsAdmin;
   currentIsAdmin = admin;
@@ -1753,6 +1768,11 @@ function applyAdminStatus(user, admin) {
   if (measureClientSection) measureClientSection.hidden = !admin;
   const designClientSection = document.getElementById("adminDesignClientSection");
   if (designClientSection) designClientSection.hidden = !admin;
+  // Phone body scan: admin-only test (Daniel 2026-12-14). Customers never
+  // see the card and never load body-scan.js.
+  const bodyScanBox = document.getElementById("bodyScanBox");
+  if (bodyScanBox) bodyScanBox.hidden = !admin;
+  if (admin) loadBodyScan();
   if (adminNotificationsSection) {
     adminNotificationsSection.hidden = !admin;
     if (admin) loadAdminNotifications();
@@ -10783,6 +10803,26 @@ function refreshMeasHub() {}
     return m ? pages.indexOf(m.id) : pages.indexOf("review");
   }
 
+  // Admin body scan from the first page: body measurements mode, run the
+  // scan over the wizard, then land on the first missing one or the review.
+  function startBodyScan() {
+    loadBodyScan().then(() => {
+      const btn = document.getElementById("bodyScanBtn");
+      if (btn) btn.click();
+    }).catch(() => {});
+  }
+  window.addEventListener("bodyscan:applied", () => {
+    if (!measWizOpen) return;
+    wiz.dataset.route = "body";
+    wiz.dataset.branch = "know";
+    buildPages();
+    wiz.dataset.fillMissing = "1";
+    idx = nextMissing(null);
+    if (idx < 0) idx = pages.indexOf("review");
+    saveDraft();
+    render();
+  });
+
   function setNext(label, primary) {
     nextBtn.innerHTML = label;
     nextBtn.classList.toggle("meas-wiz-finish", !!primary);
@@ -10841,10 +10881,15 @@ function refreshMeasHub() {}
 
     if (key === "start") {
       const br = wiz.dataset.branch || "";
-      optionPage("Measurements", "How would you like to be measured?", [
+      const startOpts = [
         [br === "dontknow", "I don't know my measurements", "Have a pro measure you, or start from your usual size.", pickBranch("dontknow")],
         [br === "know", "I know my measurements", "Enter them one at a time.", pickBranch("know")],
-      ]);
+      ];
+      // Admin-only test of the phone body scan (Daniel 2026-12-14).
+      if (currentIsAdmin) startOpts.push([false, "Scan my body with my phone", "Admin test. Customers don't see this.", startBodyScan]);
+      optionPage("Measurements", "How would you like to be measured?", startOpts);
+      const scanOpt = page.querySelectorAll(".meas-wiz-option")[2];
+      if (scanOpt) scanOpt.classList.add("meas-wiz-option-admin");
       return;
     }
     if (key === "know") {
