@@ -180,7 +180,7 @@
 <meta property="og:image:alt" content="Scott Suits logo with the words Custom-made suits, from anywhere, beside a stack of suit fabrics">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://scottssuits.com/assets/share-image.jpg?v=20261119cream2">
-<link rel="stylesheet" href="./style.css?v=20261214handhole">
+<link rel="stylesheet" href="./style.css?v=20261214scan">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261119cmsuits"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
@@ -737,8 +737,9 @@
   </div>
 
   <!-- Phone body scan (body-scan.js): arms up like a goalpost, turn around once, and
-       the phone measures the body measurements below. Hidden for now: only
-       shown (and its script only loaded) with ?bodyscan=1 in the address. -->
+       the phone measures the body measurements below. ADMIN ONLY for testing
+       (Daniel 2026-12-14): main.js applyAdminStatus shows this card and loads
+       body-scan.js only while the admin account is signed in. -->
   <div class="size-estimate body-scan-box" id="bodyScanBox" hidden>
     <button type="button" class="size-estimate-toggle body-scan-toggle" id="bodyScanBtn">
       <span>No tape measure? <span class="body-scan-new">New</span></span>
@@ -1395,10 +1396,9 @@
 <script src="./catalog.js?v=20261214handhole"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261030matte"></script>
-<script src="./main.js?v=20261214handhole"></script>
+<script src="./main.js?v=20261214scan"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
-<!-- Phone body scan: hidden test feature, loaded only with ?bodyscan=1. -->
-<script>if (/[?&]bodyscan=1\b/.test(location.search)) { var bsS = document.createElement("script"); bsS.src = "./body-scan.js?v=20261111burg"; document.body.appendChild(bsS); }</script>
+<!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
 <!-- Your Jacket peek: a small read-only picture of the jacket beside the
      Jacket questions; tap to see it big (Daniel, 2026-11-19). The old
      clickable "Interactive Jacket" mode is no longer offered. -->

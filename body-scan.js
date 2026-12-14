@@ -533,10 +533,11 @@
   const entryBtn = document.getElementById("bodyScanBtn");
   if (!entryBtn || typeof MEASUREMENTS === "undefined") return;
   const box = document.getElementById("bodyScanBox");
-  if (box) box.hidden = false;
+  // Admin only (Daniel 2026-12-14): main.js loads this file and shows the
+  // card only while the admin account is signed in.
   // The test link (?bodyscan=1) jumps straight to the Measurements step
   // and the scan card (Daniel: "Have the link take me directly to measurements").
-  setTimeout(() => {
+  if (/[?&]bodyscan=1\b/.test(location.search)) setTimeout(() => {
     try {
       const meas = document.getElementById("measurementsSection");
       const cur = document.querySelector(".step.active");
@@ -1945,6 +1946,8 @@
     };
     if (typeof saveDraft === "function") saveDraft();
     closeSheet();
+    // The measurements wizard (if open) moves on to the review page.
+    try { window.dispatchEvent(new Event("bodyscan:applied")); } catch (e) {}
     const note = document.getElementById("bodyScanDone");
     if (note) note.hidden = false;
     const grid = document.getElementById("measureGrid");
