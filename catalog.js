@@ -2870,6 +2870,8 @@ JACKET_CATALOG.lapelButtonholeStyle = {
   defaultOption: "Machine Sewn",
   parentDefault: "Standard",
   inlineToggleLabel: "Handmade buttonhole styles",
+  // Full preview shows the styles as an open row titled stageLabel.
+  stageLabel: "Buttonhole Style",
   description: "Hand stitched in your Lapel Buttonhole Color. Tap again to remove.",
   // Pictures show the picked Lapel Buttonhole Color (light blue until one
   // is picked); see tintThreadImg in main.js.

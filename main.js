@@ -9611,6 +9611,10 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       if (!icat || icat.inlineWith !== activeTab || !icat.defaultOption || !(isApplicable(k) || (parentEmpty && icat.parentDefault))) return;
       if (preset && preset.steps && preset.steps.indexOf(k) === -1 && preset.steps.indexOf(activeTab) === -1) return;
       const current = order[k] || icat.defaultOption;
+      // Full preview: an open row of cards under the step's own cards, so
+      // each style can be tried on the picture (Daniel 2026-12-14: "unclear
+      // how to select and not user-friendly when in full preview mode").
+      if (stageOnNow()) { renderInlineRow(k, icat, current, req); return; }
       const isOpen = inlineMoreOpen[k] != null ? inlineMoreOpen[k] : current !== icat.defaultOption;
       const box = document.createElement("details");
       box.className = "inline-more";
@@ -9674,6 +9678,71 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       else optionsEl.appendChild(box);
     });
   }
+  function stageOnNow() {
+    const sec = designerGridEl.closest(".designer");
+    return !!(sec && sec.classList.contains("stage-on") && !embedHost);
+  }
+  // The Full preview look of renderInlineMore: a titled row with every
+  // style, the default (Machine Sewn) first, always open.
+  function renderInlineRow(k, icat, current, req) {
+    const box = document.createElement("div");
+    box.className = "inline-row";
+    const nameOf = (o) => (o ? o.displayName || o.name : "");
+    const head = document.createElement("div");
+    head.className = "inline-row-head";
+    head.innerHTML = '<span class="inline-row-title">' + wizEsc(icat.stageLabel || icat.label) + '</span><span class="inline-row-val"></span>';
+    const val = head.querySelector(".inline-row-val");
+    const setVal = (name) => { val.textContent = nameOf(icat.options.find((o) => o.name === name)) || name; };
+    setVal(current);
+    box.appendChild(head);
+    const g = document.createElement("div");
+    g.className = "opt-grid compact-cards inline-row-grid";
+    const fabVal = resolvedValue("fabric");
+    const fab = fabVal && catalog.fabric && catalog.fabric.options.find((x) => x.name === fabVal);
+    const bgSrc = fab && fab.img && !fab.matchesFabric && !fab.uploadPhoto ? fab.img : null;
+    icat.options.forEach((opt) => {
+      const card = document.createElement("div");
+      const shown = opt.name === icat.defaultOption ? (opt.stageName || nameOf(opt)) : nameOf(opt);
+      card.className = "opt-card" + (current === opt.name ? " selected" : "");
+      // The default has no picture of its own here: a plain tile.
+      card.innerHTML = (opt.name === icat.defaultOption ? '<div class="opt-swatch inline-row-plain" aria-hidden="true">' + wizEsc(icat.defaultTileText || "Standard") + "</div>" :
+        '<img class="opt-swatch" src="' + opt.img + '" alt="' + wizEsc(shown) + '" loading="lazy" decoding="async">') + '<div class="opt-name">' + wizEsc(shown) + "</div>";
+      if (icat.tintWithColorOf && opt.name !== icat.defaultOption) tintThreadImg(card.querySelector("img"), opt.img, threadHexFor(icat.tintWithColorOf), bgSrc);
+      hoverPreview(card, k, opt.name);
+      card.onclick = () => {
+        cancelAutoAdvance();
+        clearHover(true);
+        order[k] = opt.name;
+        const parentWasEmpty = !!(req && !order[req.key]);
+        if (opt.name !== icat.defaultOption && parentWasEmpty) order[req.key] = icat.parentDefault;
+        g.querySelectorAll(".opt-card").forEach((c) => c.classList.toggle("selected", c === card));
+        setVal(opt.name);
+        if (!embedQuiet) markDesignStarted();
+        if (parentWasEmpty && opt.name !== icat.defaultOption) { renderOptionsInPlace(); renderTabs(); renderSummary(); saveDraft(); return; }
+        renderTabs();
+        renderSummary();
+        saveDraft();
+      };
+      g.appendChild(card);
+    });
+    box.appendChild(g);
+    const grids = optionsEl.querySelectorAll(".opt-grid");
+    const mainGrid = grids.length ? grids[grids.length - 1] : null;
+    if (mainGrid) mainGrid.insertAdjacentElement("afterend", box);
+    else optionsEl.appendChild(box);
+  }
+  // Turning Full preview on or off redraws a step that has such a row.
+  (function watchStageForInline() {
+    const sec = designerGridEl.closest(".designer");
+    if (!sec || !window.MutationObserver) return;
+    let was = sec.classList.contains("stage-on");
+    new MutationObserver(() => {
+      const now = sec.classList.contains("stage-on");
+      if (now === was) return;
+      was = now;
+      if (keys.some((k) => catalog[k].inlineWith === activeTab && catalog[k].defaultOption)) renderOptionsInPlace();
+    }).observe(sec, { attributes: true, attributeFilter: ["class"] });
+  })();
   // The real thread color for a color step: the picked color's hex, or for
   // "Match Fabric Color" the thread closest to the fabric. Null until the
   // customer has picked a color (the pictures then stay light blue).
@@ -9890,6 +9959,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     isShown: (k) => !!catalog[k] && isShown(k),
     // Filled in by the other picks and skipped (see onlyAllowedValue).
     isAutoSet: (k) => !!catalog[k] && !!(fixedBySelectionValue(k) || onlyAllowedValue(k)),
+    // A pick made inside another step (Lapel Buttonhole Style) that applies now.
+    isInlineOn: (k) => !!catalog[k] && !!catalog[k].inlineWith && isApplicable(k),
     // The options a step offers right now (same filtering as its cards).
     // Used by Build From a Photo (photo-suit.js) for its quick edits.
     allowedFor: (k) => (catalog[k] ? allowedOptions(k) : []),

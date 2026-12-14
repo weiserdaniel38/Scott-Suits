@@ -247,7 +247,9 @@
     const raw = withHover(D, D.rawSelections());
     const v = {};
     Object.keys(PREVIEW_DEFAULTS).forEach((k) => { v[k] = PREVIEW_DEFAULTS[k]; });
-    Object.keys(raw).forEach((k) => { if (raw[k] && (D.isShown(k) || (D.isAutoSet && D.isAutoSet(k)))) v[k] = raw[k]; });
+    // (Picks made inside another step, like the handmade buttonhole styles
+    // on the Lapel Buttonhole step, count too.)
+    Object.keys(raw).forEach((k) => { if (raw[k] && (D.isShown(k) || (D.isAutoSet && D.isAutoSet(k)) || (D.isInlineOn && D.isInlineOn(k)))) v[k] = raw[k]; });
     v._raw = raw;
     return v;
   }
@@ -1003,6 +1005,82 @@
     g.restore();
   }
   // A buttonhole: a short thread-colored keyhole bar.
+  // Handmade lapel buttonholes (Daniel 2026-12-14: "Handmade lapel style
+  // used to change on the preview"). Each style is drawn from the factory's
+  // own photo of it (the option's card picture): the light blue thread is
+  // lifted out of the white cloth, tinted with the Lapel Buttonhole Color and
+  // laid across the lapel, eye end where the machine hole's eye is.
+  const handArt = {};
+  function handHoleArt(name) {
+    if (handArt[name] !== undefined) return handArt[name];
+    const o = opt("lapelButtonholeStyle", name);
+    if (!o || !o.img) return (handArt[name] = null);
+    handArt[name] = false; // loading
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const W = im.naturalWidth, H = im.naturalHeight;
+        const c = document.createElement("canvas");
+        c.width = W; c.height = H;
+        const cg = c.getContext("2d");
+        cg.drawImage(im, 0, 0);
+        const d = cg.getImageData(0, 0, W, H), px = d.data;
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let i = 0, n = 0; i < px.length; i += 4, n++) {
+          // Thread = blue over white cloth: blue minus red.
+          const a = Math.max(0, Math.min(1, (px[i + 2] - px[i] - 18) / 60));
+          px[i] = px[i + 1] = px[i + 2] = 0;
+          px[i + 3] = Math.round(a * 255);
+          if (a > 0.35) { const x = n % W, y = (n / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        if (x1 < 0) { handArt[name] = null; return; }
+        cg.putImageData(d, 0, 0);
+        x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 = Math.min(W - 1, x1 + 3); y1 = Math.min(H - 1, y1 + 3);
+        const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+        // A standing shape (Vertical Flower) is turned so its top is the eye end.
+        const turn = ch > cw;
+        const m = document.createElement("canvas");
+        m.width = turn ? ch : cw; m.height = turn ? cw : ch;
+        const mg = m.getContext("2d");
+        if (turn) { mg.translate(ch, 0); mg.rotate(Math.PI / 2); }
+        mg.drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+        handArt[name] = { mask: m, tints: {} };
+        scheduleDraw();
+      } catch (e) { handArt[name] = null; }
+    };
+    im.onerror = () => { handArt[name] = null; };
+    im.src = o.img;
+    return false;
+  }
+  function handTint(art, hex) {
+    if (art.tints[hex]) return art.tints[hex];
+    const t = document.createElement("canvas");
+    t.width = art.mask.width; t.height = art.mask.height;
+    const tg = t.getContext("2d");
+    tg.drawImage(art.mask, 0, 0);
+    tg.globalCompositeOperation = "source-in";
+    tg.fillStyle = hex;
+    tg.fillRect(0, 0, t.width, t.height);
+    return (art.tints[hex] = t);
+  }
+  // Draws one handmade hole from a (far end) to b (eye end). Returns false
+  // while the style's photo is still loading (the plain hole shows meanwhile).
+  function handHole(g, a, b, hex, name) {
+    const art = handHoleArt(name);
+    if (!art) return false;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const k = (L * 1.15) / art.mask.width;
+    const w = art.mask.width * k, h = art.mask.height * k;
+    g.save();
+    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    g.rotate(Math.atan2(dy, dx));
+    g.globalAlpha = 0.55;
+    g.drawImage(art.mask, -w / 2 + 0.5, -h / 2 + 0.8, w, h);
+    g.globalAlpha = 1;
+    g.drawImage(handTint(art, hex), -w / 2, -h / 2, w, h);
+    g.restore();
+    return true;
+  }
   function hole(g, a, b, hex, w) {
     w = w || 2.6;
     g.save();
@@ -1333,8 +1411,8 @@
     const spots = lapelHoleSpots(v);
     // A handmade lapel buttonhole (2026-11-03) shows as a thicker, raised
     // corded hole with a bigger eye; the exact shapes are in the factory photos.
-    const handHole = !!v.lapelButtonholeStyle && v.lapelButtonholeStyle !== "Machine Sewn";
-    spots.forEach((s) => hole(g, s[1], s[0], lapelHoleHex, handHole ? 3.4 : 2.4));
+    const handStyle = v.lapelButtonholeStyle && v.lapelButtonholeStyle !== "Machine Sewn" ? v.lapelButtonholeStyle : null;
+    spots.forEach((s) => { if (!handStyle || !handHole(g, s[0], s[1], lapelHoleHex, handStyle)) hole(g, s[1], s[0], lapelHoleHex, handStyle ? 3.4 : 2.4); });
     anchors.lapelHole = spots.length ? [spots[0][0][0] + 4, spots[0][0][1] - 22] : [520, 134];
     if (v.monogram === "Monogram Placement On Left Button") monogramText(g, 517, 229, v, 10, -1.17);
 
