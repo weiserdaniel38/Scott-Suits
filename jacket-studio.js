@@ -1120,6 +1120,7 @@
 
   // The back view's sleeve heads are mirrored across x = 401.5.
   const MIRROR_X = 803;
+  const HOLE_T = 0.55;
   function lapelHoleSpots(v) {
     // Wearer's left lapel = viewer's right. Each hole runs across the lapel.
     const h = lapelHolesFor(v);
@@ -1127,7 +1128,19 @@
     const f2 = front2For(v);
     const base = f2.lapelHole;
     const st = isDB(v) ? [-6, 10] : [-4.2, 10.5];
-    const at = (i) => [[base[0][0] + st[0] * i, base[0][1] + st[1] * i], [base[1][0] + st[0] * i, base[1][1] + st[1] * i]];
+    // Each hole is centred on the lapel as drawn (Daniel 2026-12-14:
+    // "Semi-peak lapel buttonhole is off-centered"): its middle sits at
+    // HOLE_T of the way from the roll line to the edge, measured on the
+    // lapel at the picked width (lapelWarp moves the edge, not the hole).
+    const R = lapelSides(v)[0], f = lapelFactor(v);
+    const at = (i) => {
+      const a = [base[0][0] + st[0] * i, base[0][1] + st[1] * i], b = [base[1][0] + st[0] * i, base[1][1] + st[1] * i];
+      const my = (a[1] + b[1]) / 2;
+      if (!R || my <= R[0][0]) return [a, b];
+      const roll = lerpRows(R, my, 1), edge = lerpRows(R, my, 2);
+      const dx = roll + HOLE_T * f * (edge - roll) - (a[0] + b[0]) / 2;
+      return [[a[0] + dx, a[1]], [b[0] + dx, b[1]]];
+    };
     const out = [];
     for (let i = 0; i < h.left; i++) out.push(at(i));
     for (let i = 0; i < h.right; i++) out.push(at(i).map((q) => [f2.mirror - q[0], q[1]]));
