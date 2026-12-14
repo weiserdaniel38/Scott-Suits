@@ -3376,8 +3376,12 @@
           hs.forEach((q) => q.forEach((pt) => { xs.push(pt[0]); ys.push(pt[1]); }));
           const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
           const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-          const w = Math.max(280, x1 - x0 + 120), h = Math.max(220, y1 - y0 + 120);
-          return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
+          // One lapel only (Standard, Left Two): close on that lapel
+          // (Daniel 2026-12-14: "When selecting a lapel buttonhole on the
+          // left, it should zoom into that side").
+          const both = x1 - x0 > 120;
+          const w = both ? Math.max(280, x1 - x0 + 120) : 200, h = both ? Math.max(220, y1 - y0 + 120) : 200;
+          return [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h, both ? MIN_FOCUS : 200];
         }
         const a = anchors.lapelHole;
         return a ? [a[0] - 140, a[1] - 88, 280, 220] : JACKET_FRONT_FOCUS.lapelbuttonhole;
