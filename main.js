@@ -1720,7 +1720,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // Loads body-scan.js once (admin only). Resolves when its scan button works.
-const BODY_SCAN_SRC = "./body-scan.js?v=20261214mute";
+const BODY_SCAN_SRC = "./body-scan.js?v=20261215weight";
 let bodyScanLoading = null;
 function loadBodyScan() {
   if (bodyScanLoading) return bodyScanLoading;
@@ -10338,7 +10338,7 @@ const BODY_SCAN_EXTRA_LABELS = {
 };
 function bodyScanSummaryLines(scan, measurements) {
   const lines = ["", "PHONE BODY SCAN (please review before sending to the factory)"];
-  lines.push("Scanned " + String(scan.at || "").slice(0, 10) + " from " + (scan.source || "photos") + ", height used " + scan.heightCm + " cm");
+  lines.push("Scanned " + String(scan.at || "").slice(0, 10) + " from " + (scan.source || "photos") + ", height used " + scan.heightCm + " cm" + (scan.weightLb ? ", weight " + scan.weightLb + " lb" : ""));
   MEASUREMENTS.filter((m) => m.mode === "body").forEach((m) => {
     const v = scan.scanned ? scan.scanned[m.id] : undefined;
     if (v === undefined || v === null || !isFinite(v)) return;

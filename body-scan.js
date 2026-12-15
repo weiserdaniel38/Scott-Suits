@@ -777,10 +777,19 @@
     const v = el ? parseFloat(el.value) : NaN;
     return isFinite(v) && v > 0 ? Math.round(v * 2.54 * 10) / 10 : NaN;
   }
+  // Weight in lb from the Weight field, if already filled in.
+  function formWeightLb() {
+    const el = document.getElementById("m_weight");
+    const v = el ? parseFloat(el.value) : NaN;
+    return isFinite(v) && v >= 90 && v <= 450 ? Math.round(v) : NaN;
+  }
+  // Weight picker: 90-450 lb (same limits as the Weight field).
+  const WEIGHT_LBS = [];
+  for (let w = 90; w <= 450; w++) WEIGHT_LBS.push(w);
 
   // ---- step 1: one simple instruction per page (Daniel: "easy ... very
   // simple instructions ... each page just one instruction") ----
-  const intro = { who: "self", ft: "", inch: "" };
+  const intro = { who: "self", ft: "", inch: "", lb: "" };
   const ICON = {
     shorts: '<svg viewBox="0 0 64 64"><path d="M18 14h28l4 36H36l-4-20-4 20H14z"/><path d="M18 20h28"/></svg>',
     wall: '<svg viewBox="0 0 64 64"><rect x="12" y="18" width="40" height="36" rx="2"/><circle cx="32" cy="9" r="4"/><path d="M32 1v2M24 9h-2M42 9h-2M26 4l1.5 1.5M38 4l-1.5 1.5"/></svg>',
@@ -796,7 +805,7 @@
       ["ready-shorts", "Wear shorts. No shirt.", "Or a tight T-shirt."],
       ["ready-light", "Good light. Nobody else in the picture.", "A plain wall is best."],
     ] },
-    { icon: "height", title: "How tall are you?", height: true },
+    { icon: "height", title: "How tall are you?", sub: "And how much do you weigh?", height: true },
     // "Set up your phone" card removed (Daniel 2026-11-04).
     { figs: true, title: "Arms up, then turn around slowly.", last: true },
   ];
@@ -816,7 +825,7 @@
   }
 
   function heightSelect(id, nums, cur, unit) {
-    return '<label class="measure-input-wrap bs-pick"><select id="' + id + '" aria-label="' + (unit === "ft" ? "Feet" : "Inches") + '">' +
+    return '<label class="measure-input-wrap bs-pick"><select id="' + id + '" aria-label="' + (unit === "ft" ? "Feet" : unit === "lb" ? "Weight in pounds" : "Inches") + '">' +
       '<option value=""' + (cur === "" || cur == null ? " selected" : "") + ">&ndash;</option>" +
       nums.map((n) => '<option value="' + n + '"' + (String(cur) === String(n) ? " selected" : "") + ">" + n + "</option>").join("") +
       '</select><span class="unit">' + unit + "</span></label>";
@@ -827,6 +836,11 @@
     if (intro.ft === "") {
       const h = state && isFinite(state.heightCm) ? state.heightCm : formHeightCm();
       if (isFinite(h)) { intro.ft = Math.floor(h / 2.54 / 12); intro.inch = Math.round((h / 2.54 - intro.ft * 12) * 2) / 2; }
+    }
+    // Weight too (Daniel 2026-12-15: "Ask for weight on body scan too").
+    if (intro.lb === "") {
+      const w = state && isFinite(state.weightLb) ? state.weightLb : formWeightLb();
+      if (isFinite(w)) intro.lb = w;
     }
     const pg = PAGES[page];
     const dots = PAGES.map((_, i) => '<i class="' + (i === page ? "on" : i < page ? "done" : "") + '"></i>').join("");
@@ -845,7 +859,8 @@
       (pg.sub ? '<p class="bs-page-sub">' + esc(pg.sub) + "</p>" : "") +
       // Scroll-wheel pickers, not typed boxes: the iPhone keyboard covered
       // the card (Daniel 2026-11-04: "This keyboard is a problem").
-      (pg.height ? '<div class="bs-height bs-page-height">' + heightSelect("bsFt", [4, 5, 6, 7], intro.ft, "ft") + heightSelect("bsIn", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], intro.inch === "" ? "" : Math.round(parseFloat(intro.inch)) % 12, "in") + "</div>" : "") +
+      (pg.height ? '<div class="bs-height bs-page-height">' + heightSelect("bsFt", [4, 5, 6, 7], intro.ft, "ft") + heightSelect("bsIn", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], intro.inch === "" ? "" : Math.round(parseFloat(intro.inch)) % 12, "in") + "</div>" +
+        '<div class="bs-height bs-page-height bs-page-weight">' + heightSelect("bsLb", WEIGHT_LBS, intro.lb, "lb") + "</div>" : "") +
       '<div class="bs-dots" aria-hidden="true">' + dots + "</div>" +
       "</div>" +
       '<div class="ps-actions">' +
@@ -862,9 +877,15 @@
       const cm = (f * 12 + i) * 2.54;
       return isFinite(cm) && cm >= 122 && cm <= 244 ? cm : NaN;
     };
+    const readWeight = () => {
+      const w = parseFloat(intro.lb);
+      return isFinite(w) && w >= 90 && w <= 450 ? w : NaN;
+    };
     const keepHeight = () => {
       const ftEl = sheet.querySelector("#bsFt"), inEl = sheet.querySelector("#bsIn");
       if (ftEl) { intro.ft = ftEl.value; intro.inch = inEl.value; }
+      const lbEl = sheet.querySelector("#bsLb");
+      if (lbEl) intro.lb = lbEl.value;
     };
     const friend = sheet.querySelector(".bs-friend");
     if (friend) friend.onclick = () => { intro.who = intro.who === "friend" ? "self" : "friend"; showIntro(null, page); };
@@ -872,13 +893,14 @@
     if (next) next.onclick = () => {
       keepHeight();
       if (pg.height && (String(intro.ft).trim() === "" || String(intro.inch).trim() === "" || !isFinite(readHeight()))) { showIntro("Fill in feet and inches.", page); return; }
+      if (pg.height && !isFinite(readWeight())) { showIntro("Fill in your weight.", page); return; }
       showIntro(null, page + 1);
     };
-    // Height page: Next stays off until both feet and inches are filled in.
+    // Height page: Next stays off until feet, inches and weight are filled in.
     if (pg.height && next) {
-      const ftEl = sheet.querySelector("#bsFt"), inEl = sheet.querySelector("#bsIn");
-      const check = () => { next.disabled = ftEl.value.trim() === "" || inEl.value.trim() === ""; };
-      ["input", "change"].forEach((ev) => { ftEl.addEventListener(ev, check); inEl.addEventListener(ev, check); });
+      const ftEl = sheet.querySelector("#bsFt"), inEl = sheet.querySelector("#bsIn"), lbEl = sheet.querySelector("#bsLb");
+      const check = () => { next.disabled = ftEl.value.trim() === "" || inEl.value.trim() === "" || lbEl.value.trim() === ""; };
+      ["input", "change"].forEach((ev) => { ftEl.addEventListener(ev, check); inEl.addEventListener(ev, check); lbEl.addEventListener(ev, check); });
       check();
     }
     const back = sheet.querySelector(".bs-back");
@@ -888,7 +910,8 @@
     sheet.querySelector(".bs-start").onclick = () => {
       const hcm = readHeight();
       if (!isFinite(hcm)) { showIntro("Enter your height.", HEIGHT_PAGE); return; }
-      state = { heightCm: hcm, who, voice: true };
+      if (!isFinite(readWeight())) { showIntro("Enter your weight.", HEIGHT_PAGE); return; }
+      state = { heightCm: hcm, weightLb: readWeight(), who, voice: true };
       tone(1, 10); // wakes the sound up inside the tap (iPhone)
       preloadVoice();
       // iPhone only lets a page speak after a tap: say something now.
@@ -910,7 +933,7 @@
     if (fileInput) fileInput.onchange = () => {
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
-      state = { heightCm: readHeight(), who: "friend", voice: false, uploaded: true };
+      state = { heightCm: readHeight(), weightLb: readWeight(), who: "friend", voice: false, uploaded: true };
       startVideoFile(f);
     };
   }
@@ -1945,6 +1968,8 @@
       hEl.value = String(Math.round((state.heightCm / 2.54) * 10) / 10);
       if (typeof renderMeasurementFields === "function") renderMeasurementFields();
     }
+    const wEl = document.getElementById("m_weight");
+    if (wEl && isFinite(state.weightLb)) wEl.value = String(Math.round(state.weightLb));
     SITE_ROWS.forEach(([id]) => {
       const el = document.getElementById("m_" + id);
       if (el && edited[id] !== undefined) el.value = edited[id];
@@ -1956,6 +1981,7 @@
     window.__bodyScan = {
       at: new Date().toISOString(),
       heightCm: Math.round(state.heightCm * 10) / 10,
+      weightLb: isFinite(state.weightLb) ? Math.round(state.weightLb) : null,
       source: state.uploaded ? "uploaded turn-around video" : "live turn-around scan",
       scanned: res.values,
       pm: res.pm,
