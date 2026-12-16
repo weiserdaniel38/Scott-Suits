@@ -3956,3 +3956,14 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
    wizard (z-index 2000), and its wizard option is marked as a test. */
 .bs-sheet{z-index:2200;}
 .meas-wiz-option.meas-wiz-option-admin{border-style:dashed;}
+
+/* SIMPLIFY PASS (2026-12-16, Daniel: "least complicated and confusing as
+   possible"). One progress line per page instead of three: the step count
+   and the bar stay; the cheer sentence and the percent go. The Measure and
+   Order pages drop their extra "Final step / Last step" label line too, and
+   the top bar loses "Complete", which was never a page to visit. */
+.wiz-status{display:none;}
+#measurementsSection .wiz-meta,#personalInfoSection .wiz-meta{display:none;}
+.process-step[data-milestone="ship"]{display:none !important;}
+.process-divider:has(+ .process-step[data-milestone="ship"]){display:none !important;}
+.meas-reset-link[hidden]{display:none;}

@@ -11484,6 +11484,9 @@ function refreshMeasHub() {}
       }
     }
     if (barFill) barFill.style.width = (done / Math.max(ms.length, 1)) * 100 + "%";
+    // Nothing typed yet = nothing to clear (2026-12-16 simplify pass).
+    const clearLink = document.getElementById("resetMeasurementsBtn");
+    if (clearLink) clearLink.hidden = !done;
     startBtn.innerHTML = !done && measuredBy ? "Enter my measurements &rarr;" : !done ? "Get started &rarr;" : all ? "Review measurements" : "Continue measuring &rarr;";
     startBtn.classList.toggle("meas-hub-quiet", all);
     if (otherWayBtn) otherWayBtn.hidden = !(measuredBy && !all);
