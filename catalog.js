@@ -3183,6 +3183,9 @@ const FABRIC_ZOOM_MAP = {
 // lighting evened out and repeated seamlessly at its own stripe spacing, so
 // the close-up and drape show twice the width of cloth (about 2x the
 // stripes). The original fabric-zoom-*.avif files are kept.
+// Plaids (Daniel, 2026-12-16: "more zoomed out to see the spacing of the
+// boxes") do the same in both directions, but only where the photo shows a
+// full box each way (scripts/widen_plaid_zoom.py); the rest keep their photo.
 Object.assign(FABRIC_ZOOM_MAP, {
   "26SU273.DBT604A": { sprite: "./assets/fabric-zoom-wide-26su273-dbt604a.avif", col: 0, row: 0, tile: 1200 },
   "26SU083.DBV396A": { sprite: "./assets/fabric-zoom-26su083-dbv396a.avif", col: 0, row: 0, tile: 1200 },
@@ -3191,11 +3194,11 @@ Object.assign(FABRIC_ZOOM_MAP, {
   "26SU086.DBV401A": { sprite: "./assets/fabric-zoom-26su086-dbv401a.avif", col: 0, row: 0, tile: 1200 },
   "26SU087.DBV402A": { sprite: "./assets/fabric-zoom-26su087-dbv402a.avif", col: 0, row: 0, tile: 1200 },
   "26SU088.DBV403A": { sprite: "./assets/fabric-zoom-26su088-dbv403a.avif", col: 0, row: 0, tile: 1200 },
-  "26SU076.DBV405A": { sprite: "./assets/fabric-zoom-26su076-dbv405a.avif", col: 0, row: 0, tile: 1200 },
+  "26SU076.DBV405A": { sprite: "./assets/fabric-zoom-wide-26su076-dbv405a.avif", col: 0, row: 0, tile: 1200 },
   "26SU118.DBV386A": { sprite: "./assets/fabric-zoom-26su118-dbv386a.avif", col: 0, row: 0, tile: 1200 },
   "26L6.DEB5114": { sprite: "./assets/fabric-zoom-26l6-deb5114.avif", col: 0, row: 0, tile: 1200 },
   "26SU073.DGG1130": { sprite: "./assets/fabric-zoom-26su073-dgg1130.avif", col: 0, row: 0, tile: 1200 },
-  "26SU074.DGG1131": { sprite: "./assets/fabric-zoom-26su074-dgg1131.avif", col: 0, row: 0, tile: 1200 },
+  "26SU074.DGG1131": { sprite: "./assets/fabric-zoom-wide-26su074-dgg1131.avif", col: 0, row: 0, tile: 1200 },
   "26SU112.DAV7777": { sprite: "./assets/fabric-zoom-26su112-dav7777.avif", col: 0, row: 0, tile: 1200 },
   "26SU071.DBV4054": { sprite: "./assets/fabric-zoom-26su071-dbv4054.avif", col: 0, row: 0, tile: 1200 },
   "26SU108.DBV4754": { sprite: "./assets/fabric-zoom-26su108-dbv4754.avif", col: 0, row: 0, tile: 1200 },
@@ -3204,7 +3207,7 @@ Object.assign(FABRIC_ZOOM_MAP, {
   "26SU107.DBV5298": { sprite: "./assets/fabric-zoom-26su107-dbv5298.avif", col: 0, row: 0, tile: 1200 },
   "26SU111.DBV5304": { sprite: "./assets/fabric-zoom-26su111-dbv5304.avif", col: 0, row: 0, tile: 1200 },
   "26SU114.DBV2610": { sprite: "./assets/fabric-zoom-wide-26su114-dbv2610-light.avif", col: 0, row: 0, tile: 1200 },
-  "26SU077.DBV404A": { sprite: "./assets/fabric-zoom-26su077-dbv404a.avif", col: 0, row: 0, tile: 1200 },
+  "26SU077.DBV404A": { sprite: "./assets/fabric-zoom-wide-26su077-dbv404a.avif", col: 0, row: 0, tile: 1200 },
   "26SU369.DBV5955": { sprite: "./assets/fabric-zoom-wide-26su369-dbv5955.avif", col: 0, row: 0, tile: 1200 },
   "26SU094.DBV6378": { sprite: "./assets/fabric-zoom-26su094-dbv6378.avif", col: 0, row: 0, tile: 1200 },
   "26SU096.DZZ0013": { sprite: "./assets/fabric-zoom-wide-26su096-dzz0013.avif", col: 0, row: 0, tile: 1200 },
@@ -3218,7 +3221,7 @@ Object.assign(FABRIC_ZOOM_MAP, {
   "26SU097.DZZ0085": { sprite: "./assets/fabric-zoom-wide-26su097-dzz0085.avif", col: 0, row: 0, tile: 1200 },
   "26SU098.DZZ0086": { sprite: "./assets/fabric-zoom-wide-26su098-dzz0086.avif", col: 0, row: 0, tile: 1200 },
   "26SU348.DEB510A": { sprite: "./assets/fabric-zoom-26su348-deb510a.avif", col: 0, row: 0, tile: 1200 },
-  "26SU338.DEB513A": { sprite: "./assets/fabric-zoom-26su338-deb513a.avif", col: 0, row: 0, tile: 1200 },
+  "26SU338.DEB513A": { sprite: "./assets/fabric-zoom-wide-26su338-deb513a.avif", col: 0, row: 0, tile: 1200 },
   "26SU374.DEB522A": { sprite: "./assets/fabric-zoom-26su374-deb522a.avif", col: 0, row: 0, tile: 1200 },
   "26SU376.DEB524A": { sprite: "./assets/fabric-zoom-26su376-deb524a.avif", col: 0, row: 0, tile: 1200 },
   "26SU377.DEB526A": { sprite: "./assets/fabric-zoom-26su377-deb526a.avif", col: 0, row: 0, tile: 1200 },
@@ -3304,11 +3307,11 @@ Object.assign(FABRIC_ZOOM_MAP, {
   "26VB105.DAY9292": { sprite: "./assets/fabric-zoom-26vb105-day9292.avif", col: 0, row: 0, tile: 1200 },
   "26VB043.DAY9091": { sprite: "./assets/fabric-zoom-26vb043-day9091.avif", col: 0, row: 0, tile: 1200 },
   "26SU072.DGG1129": { sprite: "./assets/fabric-zoom-26su072-dgg1129.avif", col: 0, row: 0, tile: 1200 },
-  "26SU075.DBV406A": { sprite: "./assets/fabric-zoom-26su075-dbv406a.avif", col: 0, row: 0, tile: 1200 },
+  "26SU075.DBV406A": { sprite: "./assets/fabric-zoom-wide-26su075-dbv406a.avif", col: 0, row: 0, tile: 1200 },
   "26SU080.DBV398A": { sprite: "./assets/fabric-zoom-26su080-dbv398a.avif", col: 0, row: 0, tile: 1200 },
   "26SU081.DBV399A": { sprite: "./assets/fabric-zoom-26su081-dbv399a.avif", col: 0, row: 0, tile: 1200 },
   "26SU082.DBV395A": { sprite: "./assets/fabric-zoom-26su082-dbv395a.avif", col: 0, row: 0, tile: 1200 },
-  "26SU089.DZZ0004": { sprite: "./assets/fabric-zoom-26su089-dzz0004.avif", col: 0, row: 0, tile: 1200 },
+  "26SU089.DZZ0004": { sprite: "./assets/fabric-zoom-wide-26su089-dzz0004.avif", col: 0, row: 0, tile: 1200 },
   "26SU093.DBV6377": { sprite: "./assets/fabric-zoom-26su093-dbv6377.avif", col: 0, row: 0, tile: 1200 },
   "26SU095.DZZ0010": { sprite: "./assets/fabric-zoom-wide-26su095-dzz0010.avif", col: 0, row: 0, tile: 1200 },
   "26SU099.DEE2023": { sprite: "./assets/fabric-zoom-26su099-dee2023.avif", col: 0, row: 0, tile: 1200 },
