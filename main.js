@@ -10623,6 +10623,36 @@ var MEAS_WIZ_HINTS = {
   knee: "Fold the leg so the bottom meets the crotch. Measure across just above the fold and double it.",
   cuff: "Lay the pants flat. Measure across the bottom of one leg and double it.",
 };
+// Short how-to videos for finished (fitted) sizes (Daniel 2026-12-16):
+// the factory's garment measuring video cut into one clip per measurement
+// (assets/measure-video/<name>.mp4 + .jpg poster, men's parts only, no
+// end card). Shown on that measurement's page in every fitted route.
+// Vest fields borrow the jacket clips (same flat-lay method).
+var MEAS_VIDEOS = {
+  chest: "chest", stomach: "stomach", bicep: "bicep", sleeve_length: "sleeve-length",
+  back_jacket: "jacket-length", shoulder: "shoulder", front_jacket: "front-length",
+  wrist: "sleeve-end", waist: "waist", hips: "hips", thigh: "thigh", knee: "knee",
+  crotch: "crotch", leg_length: "pants-length", cuff: "cuff",
+  vest_chest: "chest", vest_stomach: "stomach", vest_length: "jacket-length",
+};
+function measVideoEl(id) {
+  const name = MEAS_VIDEOS[id];
+  if (!name) return null;
+  const v = document.createElement("video");
+  v.className = "meas-wiz-video";
+  v.src = "./assets/measure-video/" + name + ".mp4?v=1";
+  v.poster = "./assets/measure-video/" + name + ".jpg?v=1";
+  v.muted = true;
+  v.defaultMuted = true;
+  v.loop = true;
+  v.autoplay = true;
+  v.controls = true;
+  v.preload = "auto";
+  v.setAttribute("playsinline", "");
+  v.setAttribute("muted", "");
+  v.setAttribute("aria-label", "How to measure");
+  return v;
+}
 var measWizOpen = false;
 // Scott's Suits WhatsApp Business number (Daniel's screenshot, 2026-11-17).
 const HOME_VISIT_WHATSAPP = "17472219834";
@@ -10729,13 +10759,15 @@ function refreshMeasHub() {}
   const nameOf = (m) => ({ back_jacket: "Jacket Length" })[m.id] || m.label;
 
   // Route picked on the first two pages: "finished" / "body" (I know my
-  // measurements) or "pro" / "estimate" (I don't).
+  // measurements) or "pro" / "self" / "estimate" (I don't). "self" =
+  // measure a suit you own yourself, with a video on every page.
+  const dontKnowRoute = (r) => r === "pro" || r === "estimate" || r === "self";
   function buildPages() {
     const route = wiz.dataset.route || "";
-    const branch = route === "pro" || route === "estimate" ? "dontknow" : route ? "know" : wiz.dataset.branch || "";
+    const branch = dontKnowRoute(route) ? "dontknow" : route ? "know" : wiz.dataset.branch || "";
     pages = ["start"];
     if (branch) pages.push(branch);
-    if (route === "pro" || route === "estimate") pages.push(route);
+    if (dontKnowRoute(route)) pages.push(route);
     if (route === "pro") pages.push("pro-bring", "pro-ready");
     if (route) list().forEach((m) => pages.push(m.id));
     if (route) pages.push("review");
@@ -10882,7 +10914,7 @@ function refreshMeasHub() {}
     if (key === "start") {
       const br = wiz.dataset.branch || "";
       const startOpts = [
-        [br === "dontknow", "I don't know my measurements", "Have a pro measure you, or start from your usual size.", pickBranch("dontknow")],
+        [br === "dontknow", "I don't know my measurements", "Have a pro measure you, measure yourself, or start from your usual size.", pickBranch("dontknow")],
         [br === "know", "I know my measurements", "Enter them one at a time.", pickBranch("know")],
       ];
       // Admin-only test of the phone body scan (Daniel 2026-12-14).
@@ -10904,6 +10936,7 @@ function refreshMeasHub() {}
       const r = wiz.dataset.route || "";
       optionPage("I don't know my measurements", "How should we get them?", [
         [r === "pro", "Have a pro measure me", "Find a tailor near you. Bring our list.", pickRoute("pro")],
+        [r === "self", "Measure yourself", "Lay a suit that fits you well flat and measure it. A short video shows each step.", pickRoute("self")],
         [r === "estimate", "Fill in from standard sizing", "Pick your usual store size. We fill in the rest for you to check.", pickRoute("estimate")],
       ]);
       return;
@@ -10989,6 +11022,16 @@ function refreshMeasHub() {}
       return;
     }
 
+    if (key === "self") {
+      page.append(el("p", "meas-wiz-eyebrow", "Measure yourself"), el("h2", "meas-wiz-q", "Measure a suit that fits you"));
+      const need = el("ul", "meas-wiz-need");
+      ["A suit jacket and pants that fit you well", "A soft tape measure", "A table or flat floor"].forEach((t) => need.appendChild(el("li", "", t)));
+      page.appendChild(need);
+      page.appendChild(el("p", "meas-wiz-hint", "Lay each piece flat and smooth. Every step has a short video. Measure across and double it where the video says so. Enter centimeters."));
+      setNext("Start &rarr;");
+      return;
+    }
+
     if (key === "estimate") {
       page.append(el("p", "meas-wiz-eyebrow", "Your usual size"), el("h2", "meas-wiz-q", "What size do you buy in a store?"));
       if (estPanel) {
@@ -11050,6 +11093,8 @@ function refreshMeasHub() {}
     page.appendChild(q);
     const hint = m.hint || MEAS_WIZ_HINTS[m.id];
     if (hint) page.appendChild(el("p", "meas-wiz-hint", hint + (/[.!?]$/.test(hint) ? "" : ".")));
+    const vid = m.mode !== "body" && m.part !== "body" ? measVideoEl(m.id) : null;
+    if (vid) page.appendChild(vid);
     if (field) {
       const marker = document.createComment("meas");
       field.parentNode.replaceChild(marker, field);
@@ -11171,8 +11216,8 @@ function refreshMeasHub() {}
         if (input) input.value = moved[id];
       });
       measureTypeOk = { mode: pick, score: 99 };
-      if (wiz.dataset.route !== "pro") wiz.dataset.route = pick;
-      wiz.dataset.branch = wiz.dataset.route === "pro" ? "dontknow" : "know";
+      if (wiz.dataset.route !== "pro" && !(wiz.dataset.route === "self" && pick === "finished")) wiz.dataset.route = pick;
+      wiz.dataset.branch = dontKnowRoute(wiz.dataset.route) ? "dontknow" : "know";
       buildPages();
       wiz.dataset.fillMissing = "1";
       idx = nextMissing(null);
