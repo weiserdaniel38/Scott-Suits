@@ -9506,7 +9506,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // A category can carry an optional one-line "description" (see e.g.
     // facing in catalog.js) explaining a term customers may not know on
     // sight -- shown above the usual selection hint when present.
-    let descriptionHtml = cat.description ? '<p class="cat-description">' + cat.description + "</p>" : "";
+    const stepHelp = cat.description || (typeof STEP_HELP !== "undefined" && STEP_HELP[cat.label]) || "";
+    let descriptionHtml = stepHelp ? '<p class="cat-description">' + stepHelp + "</p>" : "";
     // Fabric step: the tiles are only color approximations -- the real cloth
     // shows when a tile is tapped (zoom with Confirm). Say so plainly
     // (Daniel, 2026-11-08: "make it clear ... select the fabric to see it").
