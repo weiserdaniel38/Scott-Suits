@@ -3973,9 +3973,6 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
 .suit-type-preset-link{display:none;}
 /* Round 3 (Daniel: "still too much going on ... not overwhelming at all").
    One question, its choices, Next. Everything else steps back. */
-.fabric-tier-row{grid-column:1/-1;display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--surface-rgb),0.45);color:var(--ivory);font:600 14px 'Inter',sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;text-align:left;}
-.fabric-tier-row small{flex:1;font-weight:400;font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--ivory-dim);}
-.fabric-tier-row b{font-weight:400;font-size:20px;line-height:1;color:var(--brass);}
 /* the step line says only "Step 3 of 12"; the group name repeated the title */
 .wiz-group{display:none;}
 /* the level page: no boxed note, the cards speak for themselves */
