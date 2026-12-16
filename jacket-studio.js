@@ -3266,7 +3266,7 @@
   const fullSwitch = document.createElement("div");
   fullSwitch.className = "preview-switch";
   fullSwitch.innerHTML = '<button type="button" class="preview-switch-btn" role="switch" aria-checked="false">' +
-    '<span class="preview-switch-label">Full preview</span><span class="preview-switch-knob" aria-hidden="true"></span></button>';
+    '<span class="preview-switch-label">Show my suit</span><span class="preview-switch-knob" aria-hidden="true"></span></button>';
   const fullBtn = fullSwitch.querySelector("button");
   function syncFullSwitch() {
     fullBtn.setAttribute("aria-checked", fullPreview ? "true" : "false");

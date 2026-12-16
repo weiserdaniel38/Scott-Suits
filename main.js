@@ -9252,6 +9252,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   // Lining keeps the pattern-first picker above; only Fabric opts in.
   const colorFirstBrowse = {};
   const typeBrowse = {};
+  const fabricTiersOpen = {}; // price groups opened on the Fabric step
   let fabricTypeFilter = null; // Fabric step "Show" filter (null = all types)
   function renderColorFirstOptions(cat, gridId, descriptionHtml) {
     // Every fabric laid out as its own flat color tile, like a paint palette:
@@ -9363,11 +9364,29 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       const lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
       return " \u00b7 you make " + moneyText(lo) + (hi - lo >= 1 ? "\u2013" + moneyText(hi) : "");
     };
+    // Calm fabric page (Daniel 2026-12-16: "too much going on"): only the
+    // first price group is open. Each other group is one row to tap, unless
+    // it holds the chosen fabric, a type filter is on, or it was opened.
+    const firstTier = tiles.length ? tiles[0].tier : null;
+    const tierShut = (tier) => !PRICES_HIDDEN && !fabricTypeFilter && tier !== firstTier && !fabricTiersOpen[tier] &&
+      !tiles.some((x) => x.tier === tier && x.opt.name === order[activeTab]);
     tiles.forEach((t) => {
       if (t.tier !== lastTier && !PRICES_HIDDEN) {
         lastTier = t.tier;
-        divider("opt-section-divider", priceText(t.tier) + (qaShowMyCost && adminCosts ? tierProfitText(t.tier) : ""));
+        if (tierShut(t.tier)) {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "fabric-tier-row";
+          const n = tiles.filter((x) => x.tier === t.tier).length;
+          row.innerHTML = "<span>" + priceText(t.tier) + "</span><small>" + n + " fabrics</small><b aria-hidden=\"true\">+</b>";
+          const tier = t.tier;
+          row.onclick = () => { fabricTiersOpen[tier] = true; renderOptions(); };
+          grid.appendChild(row);
+        } else {
+          divider("opt-section-divider", priceText(t.tier) + (qaShowMyCost && adminCosts ? tierProfitText(t.tier) : ""));
+        }
       }
+      if (tierShut(t.tier)) return;
       const u = Lmax > Lmin ? (t.L - Lmin) / (Lmax - Lmin) : 0;
       const L = 0.17 + 0.79 * Math.pow(u, 0.75);
       const C = Math.min(0.09, t.chroma * Math.pow(L / Math.max(t.L, 0.05), 0.7));
@@ -9506,7 +9525,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // A category can carry an optional one-line "description" (see e.g.
     // facing in catalog.js) explaining a term customers may not know on
     // sight -- shown above the usual selection hint when present.
-    let descriptionHtml = cat.description ? '<p class="cat-description">' + cat.description + "</p>" : "";
+    const stepHelp = cat.description || (typeof STEP_HELP !== "undefined" && STEP_HELP[cat.label]) || "";
+    let descriptionHtml = stepHelp ? '<p class="cat-description">' + stepHelp + "</p>" : "";
     // Fabric step: the tiles are only color approximations -- the real cloth
     // shows when a tile is tapped (zoom with Confirm). Say so plainly
     // (Daniel, 2026-11-08: "make it clear ... select the fabric to see it").
@@ -11484,6 +11504,9 @@ function refreshMeasHub() {}
       }
     }
     if (barFill) barFill.style.width = (done / Math.max(ms.length, 1)) * 100 + "%";
+    // Nothing typed yet = nothing to clear (2026-12-16 simplify pass).
+    const clearLink = document.getElementById("resetMeasurementsBtn");
+    if (clearLink) clearLink.hidden = !done;
     startBtn.innerHTML = !done && measuredBy ? "Enter my measurements &rarr;" : !done ? "Get started &rarr;" : all ? "Review measurements" : "Continue measuring &rarr;";
     startBtn.classList.toggle("meas-hub-quiet", all);
     if (otherWayBtn) otherWayBtn.hidden = !(measuredBy && !all);

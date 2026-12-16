@@ -3777,3 +3777,49 @@ const VEST_PRESETS = (function () {
 ["frontbutton", "bottom", "collar", "lapelbuttonhole", "chestpocket", "lowerpocket", "backstyle", "buckle", "pickStitch"].forEach((k) => {
   VEST_CATALOG[k].options.forEach((o) => { if (!o.specName) o.specName = o.name; });
 });
+
+// Plain one-line explanation for a step that has no "description" of its own
+// (Daniel 2026-12-16: "even a 14 year old can figure it all out"). Keyed by
+// the step's label; shown under the question by main.js.
+const STEP_HELP = {
+  "Front Buttons": "How your jacket closes. Single breasted with 2 buttons is the classic.",
+  "Lapel Style": "The lapel is the folded collar on your chest. Notch is the classic.",
+  "Lapel Width": "How wide the lapel is. Standard suits almost everyone.",
+  "Lapel Buttonhole": "The small buttonhole on the lapel. It is just for looks.",
+  "Lapel Buttonhole Style": "How the lapel buttonhole is sewn.",
+  "Lapel Buttonhole Color": "The thread color of the lapel buttonhole. Matching the fabric is the classic.",
+  "Front & Sleeve Buttonhole Color": "The thread color of the other buttonholes.",
+  "Which Buttonholes Get the Color": "Choose which buttonholes use your thread color.",
+  "Shoulder Style": "How the sleeve joins the shoulder. Regular is the classic.",
+  "Chest Pocket": "The small pocket on your chest, where a pocket square goes.",
+  "Lower Pockets": "The two pockets at your hips.",
+  "Button Stitching": "The pattern of the thread that holds each button on.",
+  "Thread Color": "The color of the thread that holds your buttons on.",
+  "Inside Pockets": "Pockets inside the jacket for your phone, wallet or pen.",
+  "Monogram Placement": "Your name or initials sewn in. Pick where, or skip it.",
+  "Monogram Thread Color": "The thread color of your monogram.",
+  "Back Vents": "Slits at the back of the jacket that help you move and sit.",
+  "Sleeve Buttonholes": "Working buttonholes really open. Decorative ones are just for looks.",
+  "Sleeve Buttons": "How many buttons on each sleeve, and how close together.",
+  "Buttons": "The buttons on your suit. Best match picks one that goes with your fabric.",
+  "Lining Fabric": "The cloth inside your jacket. Matching the suit is the classic.",
+  "Waistband Height": "How tall the band at the top of the pants is.",
+  "Waistband Closure Tab": "The tab that closes the pants above the zipper.",
+  "Waistband Adjusters": "Side tabs that tighten the waist, so you can skip a belt.",
+  "Front Pleat": "Folds at the front of the pants. Flat is slimmer. Pleats give more room.",
+  "Belt Loops": "Loops for a belt. Skip them if you chose side adjusters.",
+  "Front Pockets": "The pockets your hands go in.",
+  "Back Pockets": "The pockets on the seat of the pants.",
+  "Watch Pocket": "A tiny extra pocket at the waist.",
+  "Pant Bottoms": "How the pants end at your shoes. Plain is the classic. A cuff is a folded band.",
+  "Vest Buttons": "How many buttons close the vest.",
+  "Vest Bottom": "The shape of the bottom edge of the vest.",
+  "Vest Lapel": "A vest can have a lapel like a jacket, or none.",
+  "Vest Lapel Buttonhole": "The small buttonhole on the vest lapel. It is just for looks.",
+  "Vest Chest Pocket": "A small pocket on the chest of the vest.",
+  "Vest Lower Pockets": "The pockets at the waist of the vest.",
+  "Vest Buckle": "The buckle on the strap at the back.",
+  "Vest Button Type": "The buttons on your vest.",
+  "Vest Button Stitching": "The pattern of the thread that holds each button on.",
+  "Vest Pick Stitching": "Small stitches just inside the edges. A classic handmade detail.",
+};
