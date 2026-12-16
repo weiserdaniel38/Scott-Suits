@@ -2904,6 +2904,9 @@ html.meas-wiz-lock,html.meas-wiz-lock body{overflow:hidden;}
 .meas-wiz-field .measure-unit-pick select{font-size:16px;padding:22px 0;}
 .meas-wiz-field .measure-field-error{font-size:14px;margin:4px 0 0;}
 .meas-wiz-conv{font-size:14px;color:var(--ivory-dim);margin:10px 2px 0;}
+/* Measure-yourself how-to clips (2026-12-16). */
+.meas-wiz-video{display:block;width:100%;aspect-ratio:16/9;max-height:34vh;object-fit:contain;background:#1b1b1b;border-radius:14px;margin:0 0 18px;}
+.meas-wiz-need{margin:6px 0 16px;padding-left:20px;color:var(--ivory);font-size:16px;line-height:1.7;}
 .meas-wiz-page .size-estimate-panel{padding:0;}
 .meas-wiz-page .size-estimate-grid{grid-template-columns:1fr 1fr;gap:12px;}
 .meas-wiz-page .size-estimate-grid .measure-field label{font-size:13px;}
