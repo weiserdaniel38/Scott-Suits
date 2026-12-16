@@ -10635,24 +10635,84 @@ var MEAS_VIDEOS = {
   crotch: "crotch", leg_length: "pants-length", cuff: "cuff",
   vest_chest: "chest", vest_stomach: "stomach", vest_length: "jacket-length",
 };
+// Sound stays on for the next clips once the customer turns it on.
+// Websites can't read the phone's volume buttons (iPhone gives them to the
+// system), so the clip has a big "Tap for sound" button instead.
+var measVideoSound = false;
 function measVideoEl(id) {
   const name = MEAS_VIDEOS[id];
   if (!name) return null;
+  const wrap = document.createElement("div");
+  wrap.className = "meas-wiz-vidwrap";
   const v = document.createElement("video");
   v.className = "meas-wiz-video";
-  v.src = "./assets/measure-video/" + name + ".mp4?v=1";
-  v.poster = "./assets/measure-video/" + name + ".jpg?v=1";
-  v.muted = true;
-  v.defaultMuted = true;
+  v.src = "./assets/measure-video/" + name + ".mp4?v=2";
+  v.poster = "./assets/measure-video/" + name + ".jpg?v=2";
+  v.muted = !measVideoSound;
+  v.defaultMuted = !measVideoSound;
   v.loop = true;
   v.autoplay = true;
   v.controls = true;
   v.preload = "auto";
+  v.disablePictureInPicture = true;
+  v.disableRemotePlayback = true;
   v.setAttribute("playsinline", "");
-  v.setAttribute("muted", "");
+  if (!measVideoSound) v.setAttribute("muted", "");
+  v.setAttribute("controlslist", "nodownload noremoteplayback noplaybackrate");
   v.setAttribute("aria-label", "How to measure");
-  return v;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "meas-wiz-sound";
+  const sync = () => {
+    btn.textContent = v.muted ? "Tap for sound" : "Sound off";
+    btn.classList.toggle("on", !v.muted);
+  };
+  btn.addEventListener("click", () => {
+    v.muted = !v.muted;
+    if (!v.muted) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  });
+  v.addEventListener("volumechange", () => {
+    measVideoSound = !v.muted && v.volume > 0;
+    sync();
+  });
+  sync();
+  // With sound already on, start it now (this runs from the Next tap). If
+  // the browser refuses sound, play muted.
+  if (measVideoSound) {
+    setTimeout(() => {
+      const pr = v.play();
+      if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); });
+    }, 0);
+  }
+  wrap.append(v, btn);
+  return wrap;
 }
+// Stops and unloads every how-to clip (leaving a page, closing the wizard,
+// leaving the site) and clears the media session, as stopSound() does for
+// the body scan.
+function stopMeasVideos(root) {
+  (root || document).querySelectorAll("video.meas-wiz-video").forEach((v) => {
+    try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
+  });
+  try {
+    if (navigator.mediaSession) {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = "none";
+    }
+  } catch (e) {}
+}
+window.addEventListener("pagehide", () => stopMeasVideos());
+// Minimized / other app / tab switched (Daniel 2026-12-16): pause the clip;
+// it plays again when the page is back on screen.
+document.addEventListener("visibilitychange", () => {
+  const vids = document.querySelectorAll("video.meas-wiz-video");
+  if (document.hidden) {
+    vids.forEach((v) => { try { v.pause(); } catch (e) {} });
+    try { if (navigator.mediaSession) navigator.mediaSession.playbackState = "none"; } catch (e) {}
+  } else if (measWizOpen) {
+    vids.forEach((v) => { if (v.getAttribute("src")) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } });
+  }
+});
 var measWizOpen = false;
 // Scott's Suits WhatsApp Business number (Daniel's screenshot, 2026-11-17).
 const HOME_VISIT_WHATSAPP = "17472219834";
@@ -10863,6 +10923,7 @@ function refreshMeasHub() {}
   function render() {
     returnBorrowed();
     restorePanels();
+    stopMeasVideos(page);
     page.innerHTML = "";
     page.classList.remove("in");
     void page.offsetWidth;
@@ -11332,6 +11393,7 @@ function refreshMeasHub() {}
   function close() {
     returnBorrowed();
     restorePanels();
+    stopMeasVideos(wiz);
     tailorChooseSync = null;
     measWizOpen = false;
     wiz.classList.remove("open");
