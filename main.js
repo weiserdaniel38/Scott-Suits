@@ -1628,11 +1628,22 @@ let adminClientDesign = (function () {
     return null;
   }
 })();
-// The admin is working on someone else's suit (editing an order, or
-// designing for a client): nothing touches the admin's own cart, wishlist
-// or saved measurements.
+// The suit the admin is remaking (All Orders > a suit > "Remake suit"), or
+// null: { orderId, suitNumber, factoryNo, name, client: { id, email, name,
+// measurements } | null, savedDraft, savedPhotos }. See startAdminRemake().
+const ADMIN_REMAKE_KEY = "scottSuitsAdminRemake";
+let adminRemakeState = (function () {
+  try {
+    return JSON.parse(sessionStorage.getItem(ADMIN_REMAKE_KEY) || "null");
+  } catch (e) {
+    return null;
+  }
+})();
+// The admin is working on someone else's suit (editing an order, remaking
+// one, or designing for a client): nothing touches the admin's own cart,
+// wishlist or saved measurements.
 function adminActingForOther() {
-  return !!(adminEditState || adminClientDesign);
+  return !!(adminEditState || adminClientDesign || adminRemakeState);
 }
 
 // Admin status is asked from the database (is_admin) every time the sign-in
@@ -4554,7 +4565,13 @@ function adminFabricList(o) {
     editBtn.className = "admin-ship-factory admin-suit-edit";
     editBtn.textContent = "Edit suit";
     editBtn.addEventListener("click", () => startAdminOrderEdit(o, editBtn, s.suit_number || 1));
-    actions.append(editBtn, adminOriginalButton(o, s, suitBox), adminRedrawButton(o, s, suitBox), adminSuitFactoryButton(o, s, suitBox, stateEl));
+    // Same design again with the client's measurements now (startAdminRemake).
+    const remakeBtn = document.createElement("button");
+    remakeBtn.type = "button";
+    remakeBtn.className = "admin-ship-factory admin-suit-remake";
+    remakeBtn.textContent = "Remake suit";
+    remakeBtn.addEventListener("click", () => startAdminRemake(o, s.suit_number || 1, remakeBtn));
+    actions.append(editBtn, remakeBtn, adminOriginalButton(o, s, suitBox), adminRedrawButton(o, s, suitBox), adminSuitFactoryButton(o, s, suitBox, stateEl));
     infoCol.append(lines, actions);
     box.appendChild(suitBox);
     const parts = [];
@@ -5619,6 +5636,10 @@ async function startAdminOrderEdit(o, btn, suitNumber) {
     alert("You're already editing " + (adminEditState.name || "an order") + "'s order. Save or cancel that first (the bar at the top of the designer).");
     return;
   }
+  if (adminRemakeState) {
+    alert("You're remaking " + adminRemakeState.name + "'s suit. Place it or cancel first (the bar at the top of the designer).");
+    return;
+  }
   // No question first: the admin's own cart and design are put aside while
   // editing and come back on save or cancel, so nothing is lost (Daniel,
   // 2026-11-16: "it always thinks I'm in the middle of a suit").
@@ -5812,6 +5833,260 @@ function endAdminOrderEdit() {
 })();
 
 // ---------------------------------------------------------------------------
+// Admin: Remake suit (Daniel, 2026-12-17: "Save all measurements when I have
+// to remake a suit for a client ... remake his previous suit with new
+// updated measurements"). "Remake suit" on a suit card in All Orders:
+// - the same design as that suit (every choice, fabric, monogram, lining),
+// - the client's measurements as saved on their account NOW (Measure a
+//   Client / My Account); a number they have no saved value for keeps the
+//   old order's,
+// - placed as a new no-payment order ($0) with the old order's contact and
+//   shipping details, moved onto the client's account (their Past Orders)
+//   with the old suit's picture, and the measurements it was made with are
+//   saved back on their account. The old order is never changed.
+// The admin's own cart and design are put aside and come back afterwards.
+// ---------------------------------------------------------------------------
+function remakeMeasurements(row, type, client) {
+  const rowMode = row.measure_type === "body" ? "body" : "finished";
+  const prof = client && client.measurements;
+  const hasProf = !!prof && MEASUREMENTS.some((m) => Number(prof[m.id]) > 0);
+  const profMode = hasProf ? (prof.measure_type === "body" ? "body" : "finished") : null;
+  const base = {};
+  // The old order's numbers fill any gap when the saved set is the same kind.
+  if (!hasProf || profMode === rowMode) {
+    MEASUREMENTS.forEach((m) => {
+      const v = parseFloat(row[m.id]);
+      if (v > 0) base[m.id] = v;
+    });
+    base.measure_type = rowMode;
+    if (row.jacket_fit) base.jacket_fit = row.jacket_fit;
+    if (row.pants_fit) base.pants_fit = row.pants_fit;
+  }
+  if (hasProf) {
+    MEASUREMENTS.forEach((m) => {
+      const v = Number(prof[m.id]);
+      if (v > 0) base[m.id] = v;
+    });
+    base.measure_type = profMode;
+    if (prof.jacket_fit) base.jacket_fit = prof.jacket_fit;
+    if (prof.pants_fit) base.pants_fit = prof.pants_fit;
+  }
+  const full = measurementsForTypeFrom(withVestFromJacket(base), type);
+  const measurements = full || base;
+  const mode = measurements.measure_type === "body" ? "body" : "finished";
+  const changes = [];
+  if (row.measure_type !== MEASUREMENTS_PENDING && mode !== rowMode) {
+    changes.push(mode === "body" ? "Now body measurements (the old order had finished sizes)" : "Now finished sizes (the old order had body measurements)");
+  }
+  MEASUREMENTS.forEach((m) => {
+    if (!(measurements[m.id] > 0) || (m.part !== "body" && (m.mode || "finished") !== mode)) return;
+    const was = parseFloat(row[m.id]);
+    const now = Number(measurements[m.id]);
+    if (was === now) return;
+    const show = (v) => (m.id === "height" ? heightText(v) : String(v));
+    changes.push(measurePartLabel(m) + " " + (was > 0 ? show(was) + " \u2192 " : "") + show(now));
+  });
+  return { measurements, complete: !!full, fromProfile: hasProf, changes };
+}
+
+async function startAdminRemake(o, suitNumber, btn) {
+  if (!currentIsAdmin) return;
+  if (adminEditState || adminClientDesign || adminRemakeState) {
+    alert("Finish what you're doing first (save or cancel with the bar at the top of the designer).");
+    return;
+  }
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Loading...";
+  try {
+    const { data, error } = await getSupabase().rpc("admin_order_rows", { p_order_id: o.order_id });
+    if (error) throw error;
+    const row = (data || []).find((r) => (Number(r.suit_number) || 1) === suitNumber);
+    if (!row) throw new Error("that suit wasn't found");
+    let client = null;
+    try {
+      client = (await mcCall({ action: "remake_client", order_id: o.order_id, suit_number: suitNumber })).client || null;
+    } catch (e) {
+      throw new Error("couldn't load the client's saved measurements (" + e.message + ")");
+    }
+    const type = suitTypeFromRow(row.suit_type);
+    const name = row.customer_name || (client && client.name) || "the client";
+    const plan = remakeMeasurements(row, type, client);
+    const fabric = row.fabric ? adminFabricOption(row.fabric) : null;
+    const what = adminSuitTypeLabel(row.suit_type) + (fabric && fabric.name ? " \u00b7 " + fabric.name : "") + (row.factory_order_no ? " \u00b7 " + row.factory_order_no : "");
+    const lines = [
+      "Remake " + name + "\u2019s suit?",
+      what,
+      "",
+      "Same design. A new order with no payment ($0), the same contact and shipping details" + (client ? ", on " + (client.email || "their account") : "") + ".",
+      "",
+    ];
+    if (!client) lines.push("No account found for " + (row.customer_email || "this client") + ", so the old order's measurements are used. Change them on the Measurements page if needed.");
+    else if (!plan.fromProfile) lines.push("No measurements saved on their account yet, so the old order's are used.");
+    else if (plan.changes.length) lines.push("Measurements that change from the old order:", ...plan.changes.slice(0, 25).map((c) => "\u2022 " + c));
+    else lines.push("Their saved measurements are the SAME as on the old order. Update them in Measure a Client first if the fit needs fixing.");
+    if (!plan.complete) lines.push("", "Some measurements are missing or out of range: you'll fix them on the Measurements page.");
+    if (!window.confirm(lines.join("\n"))) return;
+
+    saveDraft();
+    let draft = null;
+    let photos = null;
+    try {
+      draft = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      photos = sessionStorage.getItem(DRAFT_STORAGE_KEY + "_photos");
+    } catch (e) {
+      // nothing to put back later
+    }
+    const item = await cartItemFromOrderRow(row);
+    item.measurements = plan.measurements;
+    const review = (item.needsReview || []).filter((x) => x !== "Measurements");
+    if (!plan.complete) review.push("Measurements");
+    if (review.length) item.needsReview = review;
+    else delete item.needsReview;
+    resetDesignerForNewSuit();
+    designPreview = null;
+    cartItems = [item];
+    customerNameInput.value = row.customer_name || "";
+    customerPhoneInput.value = formatUSPhoneNumber(row.customer_phone || "");
+    customerEmailInput.value = row.customer_email || "";
+    shippingAddress1Input.value = row.shipping_address_line1 || "";
+    shippingAddress2Input.value = row.shipping_address_line2 || "";
+    shippingCityInput.value = row.shipping_city || "";
+    shippingStateInput.value = row.shipping_state || "";
+    shippingZipInput.value = row.shipping_zip || "";
+    shippingCountryInput.value = row.shipping_country || "";
+    setFulfillmentChoice(row.fulfillment === "pickup" ? "pickup" : "ship");
+    setAlterationChoice(row.alteration_protection ? "yes" : "no");
+    adminRemakeState = {
+      orderId: o.order_id,
+      suitNumber,
+      factoryNo: row.factory_order_no || "",
+      name,
+      client: client ? { id: client.id, email: client.email || "", name: client.name || "", measurements: client.measurements || null } : null,
+      savedDraft: draft,
+      savedPhotos: photos,
+    };
+    try {
+      sessionStorage.setItem(ADMIN_REMAKE_KEY, JSON.stringify(adminRemakeState));
+    } catch (e) {
+      // remake mode just won't survive a reload
+    }
+    if (closeAccountOverlay) closeAccountOverlay();
+    markDesignStarted();
+    renderCartBar();
+    updateAdminRemakeUI();
+    updateOrderSummaryUI();
+    if (item.needsReview) {
+      loadCartItemIntoDesigner(0, item.needsReview.length === 1 && item.needsReview[0] === "Measurements");
+      saveDraft();
+      alert("This suit has " + item.needsReview.join(", ") + " to fix (a choice that isn't offered anymore, or a missing or out-of-range measurement). Fix it, then press Place remake order on the bar at the top.");
+    } else {
+      saveDraft();
+      goToCheckout();
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Couldn\u2019t start the remake: " + (err.message || err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+function updateAdminRemakeUI() {
+  document.body.classList.toggle("admin-remaking", !!adminRemakeState);
+  const bar = document.getElementById("adminRemakeBar");
+  if (bar) bar.hidden = !adminRemakeState;
+  const who = document.getElementById("adminRemakeWho");
+  if (who && adminRemakeState) who.textContent = "Remaking " + adminRemakeState.name + "\u2019s suit" + (adminRemakeState.factoryNo ? " " + adminRemakeState.factoryNo : "");
+}
+
+async function placeAdminRemake() {
+  if (!adminRemakeState) return;
+  // The suit open in the designer goes in as it is now.
+  if (pendingCommitIndex !== null && cartItems[pendingCommitIndex]) {
+    const missing = []
+      .concat(hasJacketStep() ? jacketDesigner.missingLabels() : [])
+      .concat(isJacketOnlyType(currentSuitType) ? [] : pantsDesigner.missingLabels());
+    if (missing.length) {
+      alert("The suit still needs: " + missing.join(", "));
+      return;
+    }
+    if (!commitCurrentSuitToCart()) return;
+  }
+  const input = collectAndValidateOrderInput(() => placeAdminRemake());
+  if (!input) return;
+  const barBtn = document.getElementById("adminRemakePlaceBtn");
+  if (barBtn) barBtn.disabled = true;
+  try {
+    const remake = adminRemakeState;
+    const ok = await finalizeOrder(input, { remake });
+    if (ok) endAdminRemake(remake);
+  } finally {
+    if (barBtn) barBtn.disabled = false;
+  }
+}
+
+// Right after the remake is saved: onto the client's account with the old
+// picture, and its measurements saved as theirs. Problems are only noted.
+async function finishRemakeOnServer(orderId, remake) {
+  const notes = [];
+  try {
+    await mcCall({ action: "remake_finish", order_id: orderId, from_order_id: remake.orderId, from_suit_number: remake.suitNumber, user_id: remake.client ? remake.client.id : "" });
+  } catch (e) {
+    notes.push("It stayed on your own account (" + e.message + ").");
+  }
+  const meas = cartItems[0] && cartItems[0].measurements;
+  if (remake.client && meas && meas.measure_type !== MEASUREMENTS_PENDING) {
+    try {
+      const values = { measure_type: meas.measure_type };
+      ["jacket_fit", "pants_fit"].forEach((k) => meas[k] && (values[k] = meas[k]));
+      MEASUREMENTS.forEach((m) => {
+        if (Number(meas[m.id]) > 0) values[m.id] = Number(meas[m.id]);
+      });
+      await mcCall({ action: "save_client", user_id: remake.client.id, measurements: values });
+    } catch (e) {
+      notes.push("Their saved measurements weren't updated (" + e.message + ").");
+    }
+  }
+  remake.notes = notes;
+}
+
+// Puts the admin's own cart and design back and reopens All Orders.
+function endAdminRemake(placed) {
+  const state = adminRemakeState;
+  try {
+    sessionStorage.removeItem(ADMIN_REMAKE_KEY);
+    if (state && state.savedDraft) sessionStorage.setItem(DRAFT_STORAGE_KEY, state.savedDraft);
+    else sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    if (state && state.savedPhotos) sessionStorage.setItem(DRAFT_STORAGE_KEY + "_photos", state.savedPhotos);
+    else sessionStorage.removeItem(DRAFT_STORAGE_KEY + "_photos");
+  } catch (e) {
+    // ignore
+  }
+  adminRemakeState = null;
+  if (placed) {
+    alert(
+      "Remake placed for " + placed.name + ". It's a new order in All Orders" + (placed.client ? " and in their Past Orders" : "") +
+      ", with every measurement saved. Send it to the factory from its suit card when ready." +
+      (placed.notes && placed.notes.length ? "\n\n" + placed.notes.join("\n") : "")
+    );
+  }
+  window.location.href = window.location.pathname + "?admin=orders";
+}
+
+(function () {
+  const placeBtn = document.getElementById("adminRemakePlaceBtn");
+  const cancelBtn = document.getElementById("adminRemakeCancelBtn");
+  if (placeBtn) placeBtn.addEventListener("click", () => placeAdminRemake());
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", () => {
+      if (window.confirm("Stop this remake? Nothing is ordered.")) endAdminRemake(null);
+    });
+  }
+})();
+
+// ---------------------------------------------------------------------------
 // Admin: Design a Suit for a Client (Daniel, 2026-11-18: "add design a suit
 // for client to admin page"). Daniel picks a client in My Account, and the
 // normal designer opens for that client with a bar at the top:
@@ -5834,7 +6109,7 @@ function clientDesignNoCheckout() {
 }
 function startClientDesign(c) {
   if (!currentIsAdmin || !c || !c.id) return;
-  if (adminEditState) {
+  if (adminEditState || adminRemakeState) {
     alert("You're editing " + (adminEditState.name || "an order") + "'s order. Save or cancel that first.");
     return;
   }
@@ -6648,6 +6923,10 @@ if (useSavedMeasurementsBtn) {
 var savedFillDeclined = false; // "Measure again" / "Clear measurements" on this suit
 var savedFillBusy = false; // filling rebuilds the fields, which re-renders this page
 function savedProfileMeasurements() {
+  if (adminRemakeState) {
+    const c = adminRemakeState.client && adminRemakeState.client.measurements;
+    return c && MEASUREMENTS.some((m) => c[m.id] > 0) ? withVestFromJacket(c) : null;
+  }
   if (adminClientDesign) {
     const c = adminClientDesign.measurements;
     return c && MEASUREMENTS.some((m) => c[m.id] > 0) ? withVestFromJacket(c) : null;
@@ -6659,7 +6938,11 @@ function savedProfileMeasurements() {
 // The saved set as a cart suit's measurements, only when it covers every
 // measurement this suit type needs (within range); else null.
 function savedMeasurementsFor(type) {
-  const saved = savedProfileMeasurements();
+  return measurementsForTypeFrom(savedProfileMeasurements(), type);
+}
+// A saved set (profile measurements) as a suit's measurements, when it
+// covers every measurement this suit type needs (within range); else null.
+function measurementsForTypeFrom(saved, type) {
   if (!saved) return null;
   const mode = saved.measure_type === "body" ? "body" : "finished";
   const needed = MEASUREMENTS.filter(
@@ -12994,11 +13277,21 @@ function updateOrderSummaryUI() {
   const shipping = shipped ? shippingUsd() : 0;
   const protection = protectionTotalUsd();
   // Promo code: taken off the suits + protection, never shipping or tax.
-  const discount = PROMO_ENABLED && !adminEditState ? promoDiscountUsd(suits + protection) : 0;
+  const discount = PROMO_ENABLED && !adminEditState && !adminRemakeState ? promoDiscountUsd(suits + protection) : 0;
   // Paid in person (cash or Zelle code): no card, no shipping or tax here.
   const paidOutside = PROMO_ENABLED && !adminEditState && !!(appliedPromo && appliedPromo.paid_outside);
   const total = suits + protection - discount + (paidOutside ? 0 : shipping);
   refreshAlterationText();
+  if (adminRemakeState) {
+    submitBtn.textContent = "Place remake order";
+    if (orderTotalNote) {
+      orderTotalNote.textContent = "Remake of " + adminRemakeState.name + "\u2019s suit" + (adminRemakeState.factoryNo ? " " + adminRemakeState.factoryNo : "") + ". No payment, $0. It is saved as a new order " + (adminRemakeState.client ? "on their account " : "") + "with every measurement shown here.";
+      orderTotalNote.hidden = false;
+    }
+    const persPriceEl = document.getElementById("persPrice");
+    if (persPriceEl) persPriceEl.textContent = "";
+    return;
+  }
   if (adminEditState) {
     submitBtn.textContent = "Save changes to order";
     if (orderTotalNote) {
@@ -14063,7 +14356,7 @@ function measureCheckBeforePay(retry) {
   try {
     if (sessionStorage.getItem("scott_mcheck_pay") === sig) return true;
   } catch (e) { /* ask again */ }
-  const sendWord = typeof PRICES_HIDDEN !== "undefined" && PRICES_HIDDEN ? "send" : "pay";
+  const sendWord = adminRemakeState ? "place it" : typeof PRICES_HIDDEN !== "undefined" && PRICES_HIDDEN ? "send" : "pay";
   const done = () => {
     // The numbers as they are now count as checked for this visit.
     let now = "";
@@ -14100,7 +14393,7 @@ function measureCheckBeforePay(retry) {
           // Signed in: the account's saved measurements get the fix too, so
           // the next suit doesn't pull the old number.
           const prof = currentProfile && currentProfile.measurements;
-          if (currentUser && !adminEditState && !orderMeasureTarget && prof && (prof.measure_type || "finished") === (m.measure_type || "finished")) {
+          if (currentUser && !adminActingForOther() && !orderMeasureTarget && prof && (prof.measure_type || "finished") === (m.measure_type || "finished")) {
             saveProfileMeasurements(changed);
           }
         }
@@ -15037,7 +15330,8 @@ function missingOrderColumn(error) {
 }
 
 async function finalizeOrder(input, opts) {
-  const adminNoPayment = !!(opts && opts.adminNoPayment);
+  const remake = (opts && opts.remake) || null;
+  const adminNoPayment = !!(opts && opts.adminNoPayment) || !!remake;
   // Stripe on: save the order as "awaiting payment", then send the customer
   // to Stripe. The email and "order received" note wait until Stripe sends
   // them back paid (see handleStripeReturn). The QA bar's skip button and
@@ -15077,6 +15371,11 @@ async function finalizeOrder(input, opts) {
     row.alteration_protection_usd = input.alterationProtection ? protectionPriceUsd() : 0;
     if (adminNoPayment) row.admin_no_payment = true;
     else if (payWithStripe) row.payment_status = "awaiting_payment";
+    // A remake is on the shop: no price, no Alteration Protection charge.
+    if (remake) {
+      row.item_price_usd = 0;
+      row.alteration_protection_usd = 0;
+    }
     // The code only; the stripe-checkout function works out the discount.
     if (payWithStripe && appliedPromo) row.promo_code = appliedPromo.code;
     return row;
@@ -15094,7 +15393,8 @@ async function finalizeOrder(input, opts) {
     : input.alterationProtection
     ? "ALTERATION PROTECTION: YES -- " + usd(protectionPriceUsd() * rows.length) + (rows.length > 1 ? " (" + usd(protectionPriceUsd()) + " x " + rows.length + ")" : "") + ", three free alterations" + (rows.length > 1 ? " each" : "")
     : "ALTERATION PROTECTION: NO -- customer declined (alterations at their cost, no responsibility for bad measurements)";
-  const emailMessage = (adminNoPayment ? "ADMIN ORDER -- PLACED WITHOUT PAYMENT\n\n" : "") +
+  const emailMessage = (remake ? "REMAKE of " + remake.name + "'s suit" + (remake.factoryNo ? " " + remake.factoryNo : "") + " with updated measurements -- no payment\n\n" : "") +
+    (adminNoPayment && !remake ? "ADMIN ORDER -- PLACED WITHOUT PAYMENT\n\n" : "") +
     (SITE_BRAND.id !== "scott" ? SITE_BRAND.name.toUpperCase() + " ORDER" + (SITE_BRAND.payments === false ? " -- REQUEST, NO PAYMENT" : "") + "\n\n" : "") + contactBlock + "\n\n" + protectionLine + "\n\n" + fullMessage;
 
   submitBtn.disabled = true;
@@ -15136,8 +15436,12 @@ async function finalizeOrder(input, opts) {
     updateOrderSummaryUI();
   }
 
+  // Remake: the new order moves onto the client's account and takes the old
+  // suit's picture; their saved measurements become the ones just ordered.
+  if (remake) await finishRemakeOnServer(orderId, remake);
+
   const subject =
-    (adminNoPayment ? "[ADMIN, NO PAYMENT] " : "") +
+    (remake ? "[REMAKE" + (remake.factoryNo ? " of " + remake.factoryNo : "") + ", NO PAYMENT] " : adminNoPayment ? "[ADMIN, NO PAYMENT] " : "") +
     "New " + SITE_BRAND.name + " order \u2014 " +
     customerName +
     (cartItems.length > 1 ? " (" + cartItems.length + " suits)" : "");
@@ -15356,6 +15660,7 @@ function handlePayPalReturn() {
 
 submitBtn.addEventListener("click", async () => {
   if (adminEditState) return saveAdminOrderEdit();
+  if (adminRemakeState) return placeAdminRemake();
   const input = collectAndValidateOrderInput(() => submitBtn.click());
   if (!input) return;
 
@@ -15378,6 +15683,7 @@ if (adminNoPayBtn) {
   adminNoPayBtn.addEventListener("click", async () => {
     if (!currentIsAdmin || adminEditState) return;
     if (adminClientDesign) return clientDesignNoCheckout();
+    if (adminRemakeState) return placeAdminRemake();
     const input = collectAndValidateOrderInput(() => adminNoPayBtn.click());
     if (!input) return;
     adminNoPayBtn.disabled = true;
@@ -15935,6 +16241,7 @@ handlePayPalReturn();
 handleStripeReturn();
 updateAdminEditUI();
 updateClientDesignUI();
+updateAdminRemakeUI();
 updateNavActionButtons();
 updateProcessBar();
 

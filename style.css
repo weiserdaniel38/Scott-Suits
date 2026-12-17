@@ -1811,6 +1811,12 @@ html[data-brand="scott"] body:has(#previewSection.active) .process{background:rg
 body.admin-editing-order #adminOrderWrap,
 body.admin-editing-order #alterationBlock,
 body.admin-editing-order #addAnotherSuitBtn{display:none !important;}
+/* Remaking a suit: one suit, no price choices or promo codes. */
+body.admin-remaking #adminOrderWrap,
+body.admin-remaking #alterationBlock,
+body.admin-remaking #promoBlock,
+body.admin-remaking #saveToWishlistBtn,
+body.admin-remaking #addAnotherSuitBtn{display:none !important;}
 /* Designing for a client: no checkout or wishlist of the admin's own. */
 body.admin-designing-client #adminOrderWrap,
 body.admin-designing-client #saveToWishlistBtn{display:none !important;}
