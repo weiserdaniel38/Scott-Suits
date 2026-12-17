@@ -41,6 +41,20 @@
 //       cart (profiles.cart.items, the same cart their own devices sync).
 //       -> { ok, count }
 //
+// Remake a suit (Daniel, 2026-12-17: "remake his previous suit with new
+// updated measurements"). Shop admin only; All Orders > a suit > Remake suit.
+//   { action: "remake_client", order_id, suit_number }
+//       -> { ok, client: { id, email, name, measurements } | null }
+//       The client the suit belongs to (the order's account, or the account
+//       with the order's email when the admin placed it), with their saved
+//       measurements as they are NOW. null = no account.
+//   { action: "remake_finish", order_id, from_order_id, from_suit_number, user_id }
+//       Right after the admin places the remake (an admin no-payment order,
+//       saved under the admin's own account): moves it onto the client's
+//       account (user_id, may be empty to leave it) so it shows in their
+//       Past Orders, and copies the old suit's picture onto it (no redraw).
+//       -> { ok }
+//
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -162,6 +176,77 @@ export function cleanClientMeasurements(m: Record<string, unknown>): { values?: 
     if (m[k] && FITS.includes(String(m[k]))) values[k] = String(m[k]);
   }
   return { values };
+}
+
+async function remakeAction(input: Record<string, unknown>, adminId: string) {
+  if (input.action === "remake_client") {
+    const orderId = String(input.order_id || "");
+    const suitNumber = Number(input.suit_number) || 1;
+    if (!orderId) return { error: "order_id missing" };
+    const { data: row, error } = await supabase.from("orders")
+      .select("user_id, customer_email").eq("order_id", orderId).eq("suit_number", suitNumber).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) return { error: "That suit couldn't be found." };
+    let id = "";
+    if (row.user_id) {
+      const { data: isAdmin } = await supabase.from("admins").select("user_id").eq("user_id", row.user_id).maybeSingle();
+      if (!isAdmin) id = row.user_id;
+    }
+    const email = String(row.customer_email || "").trim().toLowerCase();
+    let user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null = null;
+    if (id) {
+      const { data } = await supabase.auth.admin.getUserById(id);
+      user = data?.user || null;
+    } else if (email) {
+      user = (await allUsers()).find((u) => String(u.email || "").toLowerCase() === email) || null;
+    }
+    if (!user) return { ok: true, client: null };
+    const { data: p } = await supabase.from("profiles").select("full_name, measurements").eq("id", user.id).maybeSingle();
+    return {
+      ok: true,
+      client: {
+        id: user.id,
+        email: String(user.email || ""),
+        name: clientName(user.user_metadata, p?.full_name),
+        measurements: (p?.measurements as Record<string, unknown>) || null,
+      },
+    };
+  }
+
+  if (input.action === "remake_finish") {
+    const orderId = String(input.order_id || "");
+    const fromId = String(input.from_order_id || "");
+    const fromN = Number(input.from_suit_number) || 1;
+    const userId = String(input.user_id || "");
+    if (!orderId || !fromId) return { error: "order_id missing" };
+    if (userId && !/^[0-9a-f-]{36}$/i.test(userId)) return { error: "bad user_id" };
+    // Only the remake the admin just placed: their own no-payment order.
+    const since = Date.now() - 6 * 3600 * 1000;
+    const { data: rows, error } = await supabase.from("orders")
+      .select("id, user_id, admin_no_payment, created_at").eq("order_id", orderId);
+    if (error) throw new Error(error.message);
+    if (!rows || !rows.length) return { error: "The new order couldn't be found." };
+    if (rows.some((r) => r.user_id !== adminId || !r.admin_no_payment || new Date(r.created_at).getTime() < since)) {
+      return { error: "Only a remake you just placed can be moved." };
+    }
+    const { data: from } = await supabase.from("orders")
+      .select("image_url, image_status").eq("order_id", fromId).eq("suit_number", fromN).maybeSingle();
+    const update: Record<string, unknown> = {};
+    if (userId) {
+      const { data: u, error: uErr } = await supabase.auth.admin.getUserById(userId);
+      if (uErr || !u?.user) return { error: "That client couldn't be found." };
+      update.user_id = userId;
+    }
+    if (from?.image_url) {
+      update.image_url = from.image_url;
+      update.image_status = from.image_status || "done";
+    }
+    if (!Object.keys(update).length) return { ok: true };
+    const { error: upErr } = await supabase.from("orders").update(update).eq("order_id", orderId);
+    if (upErr) throw new Error(upErr.message);
+    return { ok: true };
+  }
+  return { error: "unknown action" };
 }
 
 async function clientAction(input: Record<string, unknown>) {
@@ -304,6 +389,11 @@ Deno.serve(async (req) => {
     if (input.action === "find_clients" || input.action === "save_client" || input.action === "create_client" || input.action === "client_cart") {
       if (!who.admin) return json({ error: "only the shop admin can use this" }, 403);
       return json(await clientAction(input));
+    }
+
+    if (input.action === "remake_client" || input.action === "remake_finish") {
+      if (!who.admin) return json({ error: "only the shop admin can use this" }, 403);
+      return json(await remakeAction(input, who.id));
     }
 
     return json({ error: "unknown action" }, 400);
