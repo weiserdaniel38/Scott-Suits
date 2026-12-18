@@ -1772,17 +1772,34 @@
   // own patch of its page straight over the base (same two-half map format).
   // Frame: PSTAND_W x PSTAND_H photo units for both views.
   const PSTAND_W = 489, PSTAND_H = 1410;
-  const PANTS_FV_SHADE = "./assets/pants-front-shade.webp?v=20261210x2";
-  const PANTS_BV_SHADE = "./assets/pants-back-shade.webp?v=20261210x2";
-  const PANTS_FV_OPTS = "./assets/pants-front-options.webp?v=20261210b";
-  const PANTS_BV_OPTS = "./assets/pants-back-options.webp?v=20261209";
-  const PANTS_FV_CELLS = {"f-band-centered": [{"s": [0, 0, 98, 90], "d": [196, 94]}], "f-tallband": [{"s": [98, 0, 437, 123], "d": [30, 101]}], "f-tab-round": [{"s": [535, 0, 260, 114], "d": [112, 100]}], "f-tab-round-nobh": [{"s": [0, 123, 248, 113], "d": [124, 101]}], "f-tab-longround": [{"s": [248, 123, 262, 117], "d": [120, 101]}], "f-tab-arrow": [{"s": [510, 123, 256, 115], "d": [122, 101]}], "f-tab-arrow-nobh": [{"s": [0, 240, 256, 115], "d": [122, 101]}], "f-tab-square": [{"s": [256, 240, 252, 116], "d": [120, 101]}], "f-tab-square-nobh": [{"s": [508, 240, 252, 116], "d": [120, 101]}], "f-tab-longsquare": [{"s": [0, 356, 262, 115], "d": [120, 101]}], "f-adj-sidebuttons": [{"s": [262, 356, 424, 112], "d": [36, 101]}], "f-adj-arrowbelt": [{"s": [0, 471, 430, 112], "d": [30, 101]}], "f-adj-sidebuckle": [{"s": [430, 471, 433, 112], "d": [28, 101]}], "f-loops": [{"s": [0, 583, 278, 114], "d": [109, 101]}], "f-loops-x": [{"s": [278, 583, 106, 119], "d": [88, 101]}, {"s": [384, 583, 112, 115], "d": [298, 102]}, {"s": [496, 583, 60, 55], "d": [221, 159]}], "f-pleat-single": [{"s": [556, 583, 109, 203], "d": [311, 180]}, {"s": [665, 583, 85, 187], "d": [89, 188]}], "f-pleat-double": [{"s": [750, 583, 108, 222], "d": [321, 164]}, {"s": [858, 583, 102, 193], "d": [72, 178]}], "f-fpocket-besom": [{"s": [0, 805, 103, 229], "d": [4, 149]}, {"s": [103, 805, 105, 231], "d": [384, 150]}], "f-fpocket-onseam": [{"s": [208, 805, 104, 218], "d": [4, 149]}, {"s": [312, 805, 59, 64], "d": [394, 149]}, {"s": [371, 805, 65, 136], "d": [423, 231]}], "f-fpocket-moon": [{"s": [436, 805, 179, 216], "d": [4, 149]}, {"s": [615, 805, 135, 220], "d": [354, 150]}], "f-watch-rightsewn": [{"s": [750, 805, 151, 78], "d": [42, 162]}], "f-watch-peach": [{"s": [0, 1036, 155, 113], "d": [38, 161]}], "f-watch-topright": [{"s": [155, 1036, 99, 74], "d": [43, 99]}], "f-pickstitch": [{"s": [254, 1036, 103, 207], "d": [5, 150]}, {"s": [357, 1036, 102, 209], "d": [386, 150]}], "f-cuff-35": [{"s": [459, 1036, 92, 66], "d": [72, 1279]}, {"s": [551, 1036, 91, 66], "d": [328, 1279]}], "f-cuff-40": [{"s": [642, 1036, 92, 89], "d": [72, 1256]}, {"s": [734, 1036, 91, 89], "d": [328, 1256]}], "f-cuff-50": [{"s": [825, 1036, 92, 101], "d": [72, 1244]}, {"s": [0, 1245, 91, 101], "d": [328, 1244]}], "f-zip-inside": [{"s": [91, 1245, 92, 124], "d": [72, 1221]}, {"s": [183, 1245, 91, 124], "d": [328, 1221]}], "f-zip-outside": [{"s": [274, 1245, 92, 124], "d": [72, 1221]}, {"s": [366, 1245, 91, 124], "d": [328, 1221]}]};
+  const PANTS_FV_SHADE = "./assets/pants-front-shade.webp?v=20261218b";
+  const PANTS_BV_SHADE = "./assets/pants-back-shade.webp?v=20261218b";
+  const PANTS_FV_OPTS = "./assets/pants-front-options.webp?v=20261218b";
+  const PANTS_BV_OPTS = "./assets/pants-back-options.webp?v=20261218b";
+  // The buttons and buckles as the photos show them (real pixels, 2x).
+  const PANTS_FV_TRUE_IMG = "./assets/pants-front-true.webp?v=20261218b";
+  const PANTS_BV_TRUE_IMG = "./assets/pants-back-true.webp?v=20261218b";
+  const PANTS_TRUE_K = 2;
+  const PANTS_FV_CELLS = {"f-band-centered": [{"s": [0, 0, 98, 90], "d": [196, 94]}], "f-tallband": [{"s": [98, 0, 437, 123], "d": [30, 101]}], "f-tab-round": [{"s": [535, 0, 260, 114], "d": [112, 100]}], "f-tab-round-nobh": [{"s": [0, 123, 248, 113], "d": [124, 101]}], "f-tab-longround": [{"s": [248, 123, 262, 117], "d": [120, 101]}], "f-tab-arrow": [{"s": [510, 123, 256, 115], "d": [122, 101]}], "f-tab-arrow-nobh": [{"s": [0, 240, 256, 115], "d": [122, 101]}], "f-tab-square": [{"s": [256, 240, 252, 116], "d": [120, 101]}], "f-tab-square-nobh": [{"s": [508, 240, 252, 116], "d": [120, 101]}], "f-tab-longsquare": [{"s": [0, 356, 262, 115], "d": [120, 101]}], "f-adj-sidebuttons": [{"s": [262, 356, 424, 112], "d": [36, 101]}], "f-adj-arrowbelt": [{"s": [0, 471, 430, 112], "d": [30, 101]}], "f-adj-sidebuckle": [{"s": [430, 471, 433, 112], "d": [28, 101]}], "f-loops": [{"s": [863, 471, 72, 112], "d": [315, 101]}, {"s": [0, 583, 73, 111], "d": [109, 104]}], "f-loops-x": [{"s": [73, 583, 106, 119], "d": [88, 101]}, {"s": [179, 583, 112, 115], "d": [298, 102]}, {"s": [291, 583, 60, 55], "d": [221, 159]}], "f-pleat-single": [{"s": [351, 583, 109, 203], "d": [311, 180]}, {"s": [460, 583, 85, 187], "d": [89, 188]}], "f-pleat-double": [{"s": [545, 583, 108, 222], "d": [321, 164]}, {"s": [653, 583, 102, 193], "d": [72, 178]}], "f-fpocket-besom": [{"s": [755, 583, 103, 229], "d": [4, 149]}, {"s": [858, 583, 105, 231], "d": [384, 150]}], "f-fpocket-onseam": [{"s": [0, 814, 104, 218], "d": [4, 149]}, {"s": [104, 814, 59, 64], "d": [394, 149]}, {"s": [163, 814, 65, 136], "d": [423, 231]}], "f-fpocket-moon": [{"s": [228, 814, 179, 216], "d": [4, 149]}, {"s": [407, 814, 135, 220], "d": [354, 150]}], "f-watch-rightsewn": [{"s": [542, 814, 151, 78], "d": [42, 162]}], "f-watch-peach": [{"s": [693, 814, 155, 113], "d": [38, 161]}], "f-watch-topright": [{"s": [848, 814, 99, 74], "d": [43, 99]}], "f-pickstitch": [{"s": [0, 1034, 103, 207], "d": [5, 150]}, {"s": [103, 1034, 102, 209], "d": [386, 150]}], "f-cuff-35": [{"s": [205, 1034, 92, 66], "d": [72, 1279]}, {"s": [297, 1034, 91, 66], "d": [328, 1279]}], "f-cuff-40": [{"s": [388, 1034, 92, 89], "d": [72, 1256]}, {"s": [480, 1034, 91, 89], "d": [328, 1256]}], "f-cuff-50": [{"s": [571, 1034, 92, 101], "d": [72, 1244]}, {"s": [663, 1034, 91, 101], "d": [328, 1244]}], "f-zip-inside": [{"s": [754, 1034, 92, 124], "d": [72, 1221]}, {"s": [846, 1034, 91, 124], "d": [328, 1221]}], "f-zip-outside": [{"s": [0, 1243, 92, 124], "d": [72, 1221]}, {"s": [92, 1243, 91, 124], "d": [328, 1221]}]};
   const PANTS_BV_CELLS = {"b-bp-both-buttons": [{"s": [0, 0, 180, 102], "d": [40, 198]}, {"s": [180, 0, 168, 100], "d": [287, 200]}], "b-bp-leftbutton": [{"s": [348, 0, 180, 101], "d": [40, 199]}, {"s": [528, 0, 168, 93], "d": [287, 200]}], "b-bp-nobuttons": [{"s": [696, 0, 180, 77], "d": [40, 199]}, {"s": [0, 102, 168, 93], "d": [287, 200]}], "b-bp-right-button": [{"s": [168, 102, 168, 104], "d": [287, 200]}], "b-bp-right-nobutton": [{"s": [336, 102, 168, 93], "d": [287, 200]}], "b-bp-rhombus": [{"s": [504, 102, 192, 133], "d": [34, 186]}, {"s": [696, 102, 183, 124], "d": [273, 198]}], "b-bp-peach": [{"s": [0, 235, 193, 131], "d": [34, 186]}, {"s": [193, 235, 179, 121], "d": [273, 198]}]};
+  const PANTS_FV_TRUE = {"f-tab-square": [{"s": [0, 0, 27, 27], "d": [205, 140], "t": "b"}], "f-adj-arrowbelt": [{"s": [27, 0, 31, 32], "d": [63, 132], "t": "m"}, {"s": [58, 0, 31, 32], "d": [395, 132], "t": "m"}], "f-adj-sidebuckle": [{"s": [89, 0, 17, 39], "d": [52, 132], "t": "m"}, {"s": [106, 0, 15, 33], "d": [420, 132], "t": "m"}], "f-zip-inside": [{"s": [121, 0, 26, 97], "d": [309, 1243], "t": "m"}, {"s": [147, 0, 26, 95], "d": [155, 1245], "t": "m"}], "f-zip-outside": [{"s": [173, 0, 23, 59], "d": [59, 1280], "t": "m"}, {"s": [196, 0, 26, 51], "d": [405, 1288], "t": "m"}]};
+  const PANTS_BV_TRUE = {};
+  // Where each page has a button: [x, y, radius] in photo units. The same
+  // real button is put on every one (PANTS_BUTTON: its page in the true
+  // sheet, its centre inside its cell, its radius).
+  const PANTS_BUTTON = { page: "f-tab-square", ox: 13.4, oy: 13.6, r: 10.9 };
+  const PANTS_BUTTON_SPOTS = {
+    "f-tab-round": [[218, 153.2, 10]], "f-tab-longround": [[191, 154.4, 10.6]], "f-tab-arrow": [[218, 152.4, 9.8]],
+    "f-tab-square": [[218.4, 153.6, 10.3]], "f-tab-longsquare": [[190.4, 154, 9.9]],
+    "f-adj-sidebuttons": [[86, 147.6, 6.3], [406.6, 146.2, 6.3]], "f-adj-sidebuckle": [[84.4, 149.8, 5.5], [404.4, 150, 5.5]],
+    "f-watch-peach": [[112, 224.4, 8.6]],
+    "b-bp-both-buttons": [[120, 255, 8.8], [369, 255, 8.8]], "b-bp-leftbutton": [[120, 255, 8.8]],
+    "b-bp-right-button": [[381, 256.2, 8.8]], "b-bp-rhombus": [[120.6, 253.2, 8.6], [375.4, 251.8, 8.6]],
+    "b-bp-peach": [[120, 248.8, 8.2], [376, 248.4, 8.2]] };
   // Which sheet cells each pants answer paints (keyed by the stored option
   // name). The base photo already IS: solid 4 cm band, no tab, no loops,
   // slant front pockets, plain hem (front); no pockets, no loops (back).
   const PANTS_FV_PICKS = {
-    waistLineHeight: { "5.0 cm": "f-tallband" },
     waistbandExtension: {
       "Round Shape 5cm": "f-tab-round", "Round Shape 5cm (No Button/Hole)": "f-tab-round-nobh",
       "Long Round Shape": "f-tab-longround",
@@ -1815,88 +1832,158 @@
   const PSTAND_VIEW_H = 1150, PSTAND_SCALE = PSTAND_VIEW_H / PSTAND_H;
   // The picture box around them (margins above and below).
   const PSTAND_VH = PSTAND_VIEW_H + 56;
+  // The base map with the picked options' patches laid on it, both halves
+  // (shadow above, light below), kept for the last few sets of picks.
+  // A tall waistband (5 cm against the standard 4) is the same band made
+  // taller: everything above a line just under the band's top edge moves up
+  // by PANTS_TALL_RISE, and the band's own cloth fills the gap, so loops and
+  // tabs grow with it (Daniel 2026-12-18: "Tall waistband ... not a tall
+  // waistband at all it should reflect accurately").
+  const PANTS_TALL_RISE = 12;
+  const PANTS_SHEET_W = 980;
+  const standMaps = [];
+  function pantsBandTop(x, back) {
+    if (back) { const e = Math.max(0, (Math.abs(x - 247) - 110) / 70); return 119 + 12 * e * e; }
+    const u = Math.max(-1.05, Math.min(1.05, (x - 245) / 185));
+    return 129 - 5 * u * u;
+  }
+  function standingMap(shade, sheet, back, names, tall, backLoops) {
+    if (!names.length && !tall && !backLoops) return shade;
+    const key = shade.src + "|" + names.join(",") + (tall ? "|tall" : "") + "|" + (backLoops || "");
+    const hit = standMaps.find((e) => e.key === key);
+    if (hit) return hit.canvas;
+    const mw = shade.naturalWidth, mh = shade.naturalHeight / 2, q = mw / PSTAND_W;
+    const sq = sheet.naturalWidth / PANTS_SHEET_W, sh = sheet.naturalHeight / 2;
+    const m = mk(mw, mh * 2), g = m.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(shade, 0, 0);
+    const cells = back ? PANTS_BV_CELLS : PANTS_FV_CELLS;
+    [0, 1].forEach((half) => {
+      g.save();
+      g.beginPath(); g.rect(0, half * mh, mw, mh); g.clip();
+      names.forEach((name) => cells[name].forEach((cell) => {
+        const s = cell.s;
+        g.drawImage(sheet, s[0] * sq, s[1] * sq + half * sh, s[2] * sq, s[3] * sq,
+          cell.d[0] * q, cell.d[1] * q + half * mh, s[2] * q, s[3] * q);
+      }));
+      g.restore();
+    });
+    if (tall) {
+      const src = mk(mw, mh * 2);
+      src.getContext("2d").drawImage(m, 0, 0);
+      const rise = Math.round(PANTS_TALL_RISE * q), step = 2;
+      g.imageSmoothingEnabled = false;
+      for (let x = 0; x < mw; x += step) {
+        const y0 = Math.round((pantsBandTop((x + step / 2) / q, back) + (back ? 7 : 9)) * q);
+        [0, mh].forEach((off) => {
+          g.clearRect(x, off, step, y0);
+          g.drawImage(src, x, off + rise, step, y0 - rise, x, off, step, y0 - rise);
+          g.drawImage(src, x, off + y0, step, 1, x, off + y0 - rise, step, rise);
+        });
+      }
+    }
+    if (backLoops) {
+      // Each loop: its shadow on the band, then the band's own cloth put
+      // back inside it, and a fine edge. Only ever on the cloth (atop).
+      const before = mk(mw, mh * 2);
+      before.getContext("2d").drawImage(m, 0, 0);
+      const x = backLoops === "X Loops";
+      const y1 = PANTS_BV_BAND.seam + 5;
+      [0, mh].forEach((off) => {
+        PANTS_BV_BAND.loopsX.forEach((cx) => {
+          const y0 = pantsBandTop(cx, true) + 0.5 - (tall ? PANTS_TALL_RISE : 0);
+          (x ? [[-6.5, 6.5], [6.5, -6.5]] : [[0, 0]]).forEach((o) => {
+            const hw = x ? 3 : 6.5;
+            const strap = new Path2D();
+            strap.moveTo(cx + o[0] - hw, y0); strap.lineTo(cx + o[1] - hw, y1);
+            strap.lineTo(cx + o[1] + hw, y1); strap.lineTo(cx + o[0] + hw, y0); strap.closePath();
+            g.save();
+            g.beginPath(); g.rect(0, off, mw, mh); g.clip();
+            g.translate(0, off); g.scale(q, q);
+            g.globalCompositeOperation = "source-atop";
+            g.save();
+            g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 2.2 * q; g.shadowOffsetX = 0.5 * q; g.shadowOffsetY = 1.2 * q;
+            g.fillStyle = "#000"; g.fill(strap);
+            g.restore();
+            g.save(); g.clip(strap);
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.drawImage(before, 0, off, mw, mh, 0, off, mw, mh);
+            g.restore();
+            g.strokeStyle = "rgba(0,0,0,0.42)"; g.lineWidth = 0.7; g.stroke(strap);
+            g.restore();
+          });
+        });
+      });
+    }
+    m.src = key; m.naturalWidth = mw; m.naturalHeight = mh * 2;
+    standMaps.unshift({ key: key, canvas: m });
+    if (standMaps.length > 4) standMaps.pop();
+    return m;
+  }
   function drawStandingPants(g, v, a, back) {
     const pa = pantsAnswers(v);
     const fab = opt("fabric", pa.fabric) || opt("fabric", PREVIEW_DEFAULTS.fabric);
     const fp = fabricPaint(fab);
     const shade = img(back ? PANTS_BV_SHADE : PANTS_FV_SHADE);
     const sheet = img(back ? PANTS_BV_OPTS : PANTS_FV_OPTS);
-    if (!fp.ready || !shade || !sheet) return false;
+    const truthF = img(PANTS_FV_TRUE_IMG);
+    const truth = back ? img(PANTS_BV_TRUE_IMG) : truthF;
+    if (!fp.ready || !shade || !sheet || !truth || !truthF) return false;
     g.fillStyle = "#ECE6DF"; g.fillRect(0, 0, VBW, PSTAND_VH);
     const st = fp.strength, hex = fp.hex;
     const s = PSTAND_SCALE, k = s * RES;
     const W = Math.round(PSTAND_W * k), H = Math.round(PSTAND_H * k);
     const pc = mk(W, H);
     const c = pc.getContext("2d");
-    c.drawImage(litPiece(shade, fp, W, H), 0, 0);
-    // The picked options' patches, each cut from its own page.
+    // The picked options' patches go onto the base MAP (light and shadow
+    // only), and the whole map is filled with the cloth once: the weave and
+    // its stripes run unbroken through every pocket, tab and loop, the way
+    // one length of cloth does (Daniel 2026-12-18: "looks like just slapped
+    // on ... not natural like a real suit").
     const cells = back ? PANTS_BV_CELLS : PANTS_FV_CELLS;
     const picks = back ? PANTS_BV_PICKS : PANTS_FV_PICKS;
-    const sw = sheet.naturalWidth, sh = sheet.naturalHeight / 2;
-    const SW = Math.round(sw * k), SH = Math.round(sh * k);
-    let litSheet = null, litSheetHi = null;
+    const names = [];
     Object.keys(picks).forEach((key) => {
       const name = picks[key][String(pa[key] || "")];
-      if (!name || !cells[name]) return;
-      if (!litSheet) {
-        // The whole sheet lit once with the pants fabric, shadow and light
-        // halves applied the way litPiece applies the base map's.
-        litSheet = mk(SW, SH);
-        const tg = litSheet.getContext("2d");
-        clothFill(tg, fp, SW, SH);
-        // The glints: highlight-half times its own alpha (onto black, so a
-        // feathered edge never adds a pale glow), times the lifted cloth.
-        const hc = mk(SW, SH), hg = hc.getContext("2d");
-        hg.fillStyle = "#000"; hg.fillRect(0, 0, SW, SH);
-        hg.drawImage(sheet, 0, sh, sw, sh, 0, 0, SW, SH);
-        const lc = mk(SW, SH), lg = lc.getContext("2d");
-        clothFill(lg, fp, SW, SH);
-        liftHighlightPaint(lg, fp.hex, SW, SH);
-        hg.globalCompositeOperation = "multiply";
-        hg.drawImage(lc, 0, 0);
-        tg.globalCompositeOperation = "multiply"; tg.globalAlpha = st.a;
-        tg.drawImage(sheet, 0, 0, sw, sh, 0, 0, SW, SH);
-        tg.globalCompositeOperation = "lighter"; tg.globalAlpha = st.b;
-        tg.drawImage(hc, 0, 0);
-        tg.globalAlpha = 1; tg.globalCompositeOperation = "destination-in";
-        tg.drawImage(sheet, 0, 0, sw, sh, 0, 0, SW, SH);
-      }
-      cells[name].forEach((cell) => {
-        const q = cell.s;
-        c.drawImage(litSheet, Math.round(q[0] * k), Math.round(q[1] * k), Math.round(q[2] * k), Math.round(q[3] * k),
-          Math.round(cell.d[0] * k), Math.round(cell.d[1] * k), Math.round(q[2] * k), Math.round(q[3] * k));
-      });
+      if (name && cells[name]) names.push(name);
     });
+    const tall = String(pa.waistLineHeight || "") === "5.0 cm";
+    c.imageSmoothingQuality = "high";
+    // (The back photo has no belt loops: the picked ones are drawn into the
+    // map, so they are the same lit cloth as the band they sit on.)
+    const backLoops = back && /^(Belt Loops|X Loops)$/.test(String(pa.beltLoops || "")) ? String(pa.beltLoops) : "";
+    c.drawImage(litPiece(standingMap(shade, sheet, back, names, tall, backLoops), fp, W, H), 0, 0);
     c.scale(k, k);
     c.globalCompositeOperation = "source-over";
+    // What is not cloth keeps its own look: the buttons and the metal
+    // buckles are the photo's own pixels, never filled with the fabric
+    // ("Seems fabric overlay is on the button too").
+    const trueCells = back ? PANTS_BV_TRUE : PANTS_FV_TRUE;
+    names.forEach((name) => (trueCells[name] || []).forEach((t) => {
+      if (t.t !== "m") return;
+      c.drawImage(truth, t.s[0] * PANTS_TRUE_K, t.s[1] * PANTS_TRUE_K, t.s[2] * PANTS_TRUE_K, t.s[3] * PANTS_TRUE_K,
+        t.d[0], t.d[1], t.s[2], t.s[3]);
+    }));
+    // Every button is the same real button (the square tab photo's
+    // four-hole button), sitting on the cloth with a small shadow and a
+    // touch of the cloth's own colour so it belongs to the pair.
+    const stamp = (PANTS_FV_TRUE[PANTS_BUTTON.page] || []).find((t) => t.t === "b");
+    if (stamp) names.forEach((name) => (PANTS_BUTTON_SPOTS[name] || []).forEach((b) => {
+      const r = b[2] + 0.6, sc = r / PANTS_BUTTON.r;
+      c.save();
+      c.shadowColor = "rgba(0,0,0,0.5)"; c.shadowBlur = 2.4 * k; c.shadowOffsetY = 1.1 * k;
+      c.drawImage(truthF, stamp.s[0] * PANTS_TRUE_K, stamp.s[1] * PANTS_TRUE_K, stamp.s[2] * PANTS_TRUE_K, stamp.s[3] * PANTS_TRUE_K,
+        b[0] - PANTS_BUTTON.ox * sc, b[1] - PANTS_BUTTON.oy * sc, stamp.s[2] * sc, stamp.s[3] * sc);
+      c.restore();
+      c.save();
+      c.beginPath(); c.arc(b[0], b[1], r - 0.3, 0, Math.PI * 2); c.clip();
+      c.globalCompositeOperation = "color"; c.globalAlpha = 0.4;
+      c.fillStyle = hex; c.fillRect(b[0] - r, b[1] - r, 2 * r, 2 * r);
+      c.restore();
+    }));
     const dk = (al) => "rgba(0,0,0," + (al * st.a).toFixed(3) + ")";
     const lt = (al) => "rgba(255,255,255," + (al * st.b).toFixed(3) + ")";
     if (back) {
-      // The back photo has no belt loops: the picked loops are drawn (the
-      // front pages carry theirs).
-      const loops = String(pa.beltLoops || "");
-      if (loops === "Belt Loops" || loops === "X Loops") {
-        const y0 = PANTS_BV_BAND.top - 2, y1 = PANTS_BV_BAND.seam + 5;
-        PANTS_BV_BAND.loopsX.forEach((cx) => {
-          const straps = loops === "X Loops" ? [[-6.5, 6.5], [6.5, -6.5]] : [[0, 0]];
-          straps.forEach((q) => {
-            const hw = loops === "X Loops" ? 3 : 7;
-            const strap = new Path2D();
-            strap.moveTo(cx + q[0] - hw, y0); strap.lineTo(cx + q[1] - hw, y1);
-            strap.lineTo(cx + q[1] + hw, y1); strap.lineTo(cx + q[0] + hw, y0); strap.closePath();
-            c.save();
-            c.shadowColor = "rgba(0,0,0,0.5)"; c.shadowBlur = 2.5 * k; c.shadowOffsetY = 1.2 * k;
-            c.fillStyle = hex; c.fill(strap);
-            c.restore();
-            c.save(); c.clip(strap);
-            const m = c.getTransform(); c.setTransform(1, 0, 0, 1, 0, 0);
-            c.fillStyle = paintStyle(c, fp); c.fillRect(0, 0, W, H);
-            c.setTransform(m); c.restore();
-            c.fillStyle = dk(0.08); c.fill(strap);
-            c.strokeStyle = dk(0.4); c.lineWidth = 0.8; c.stroke(strap);
-          });
-        });
-      }
       // The pants monogram, stitched under the wearer's left back pocket
       // (the viewer's left in a back view), in the picked font and thread.
       pantsMonogramText(c, 123, 290, 13);
