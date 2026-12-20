@@ -36,6 +36,11 @@
     back: [19.73, 0.798], sleeve: [36.33, 0.374], leg: [-15.39, 1.645],
     bicepR: 0.358, wristR: 0.25, crotchR: 0.666, waistUnderStomach: 6.75,
   };
+  // Store size -> our finished cm (calibrated on Daniel's own answers vs
+  // his proven suit, 2026-12-20: a +7 jacket guess came out 9 cm big and
+  // a +4 pants guess 5.5 cm small; store sizes run about a size large and
+  // pants waist labels small).
+  const FQ_SIZES = { jacket: 1, pants: 8 };
   // Average cm off when each number was guessed for a client the model
   // had not seen (height + weight only). Drives Good / Fair / Rough.
   const FQ_TEST = { shoulder: 1.7, sleeve_length: 1.7, wrist: 2.2, chest: 5.2, stomach: 5.7, back_jacket: 1.8, bicep: 1.7, hips: 4.8, waist: 5.8, leg_length: 2.5, crotch: 4.7, thigh: 4.6, knee: 3.9, cuff: 3.4 };
@@ -105,7 +110,7 @@
     // T-shirt size (Proper Cloth asks it first): body chest in inches.
     const tee = { S: 36, M: 39, L: 42, XL: 45, XXL: 48, "3XL": 51 }[a.tee];
     // T-shirts are cut loose, so the T-shirt size only nudges the guess.
-    o.chest = J ? J * 2.54 + 7 : tee ? 0.75 * lin("chest", s) + 0.25 * (tee * 2.54 + 6) : lin("chest", s);
+    o.chest = J ? J * 2.54 + FQ_SIZES.jacket : tee ? 0.75 * lin("chest", s) + 0.25 * (tee * 2.54 + 6) : lin("chest", s);
     if (J) conf("chest", 1.4);
     o.shoulder = J ? (lin("shoulder", s) + 0.43 * o.chest) / 2 : lin("shoulder", s);
     o.shoulder += { narrow: -1.5, broad: 1.5 }[a.shoulders] || 0;
@@ -113,7 +118,7 @@
 
     const bellyChest = { flat: -12, slight: -8, round: -4, big: 1 }[a.belly];
     const bellyWaist = { flat: 3, slight: 6, round: 9, big: 12 }[a.belly];
-    const waistKnown = P ? P * 2.54 + 4 : null;
+    const waistKnown = P ? P * 2.54 + FQ_SIZES.pants : null;
     const st = [];
     if (bellyChest != null) st.push(o.chest + bellyChest);
     else if (J) st.push(o.chest - 7);
@@ -134,7 +139,10 @@
     else if (a.belly && J) conf("waist", 3.5);
 
     const seatOver = { flat: 6, avg: 11, full: 15 }[a.seat];
-    o.hips = waistKnown ? waistKnown + (seatOver != null ? seatOver : 11) : lin("hips", s) + ({ flat: -4, full: 4 }[a.seat] || 0);
+    // Hips: half from height/weight, half from the pants size + seat picture
+    // (Daniel's own check 2026-12-20: waist-only came out 9.5 cm small).
+    const hipsBase = lin("hips", s) + ({ flat: -4, full: 4 }[a.seat] || 0);
+    o.hips = waistKnown ? (hipsBase + waistKnown + (seatOver != null ? seatOver : 11)) / 2 : hipsBase;
     if (waistKnown && a.seat) conf("hips", 1.5);
     else if (waistKnown) conf("hips", 3.8);
     else if (a.seat) conf("hips", 3.5);
@@ -152,13 +160,13 @@
     o.front_jacket = o.back_jacket + 1.5 + (a.belly === "big" ? 1 : 0) + ({ forward: -1, back: 1 }[a.posture] || 0);
 
     if (selfSleeve) { o.sleeve_length = selfSleeve - 4; conf("sleeve_length", 1); }
-    else if (SS) { o.sleeve_length = SS * 2.54 - o.shoulder / 2 - 1.5; conf("sleeve_length", 1.2); }
+    else if (SS) { o.sleeve_length = SS * 2.54 - o.shoulder / 2 - 1; conf("sleeve_length", 1.2); }
     else o.sleeve_length = lin("sleeve", H) + ({ S: -1.5, L: 1.5 }[len] || 0);
 
     if (selfOut) { o.leg_length = selfOut - 2; conf("leg_length", 1); }
     else if (I) { o.leg_length = I * 2.54 + 26; conf("leg_length", 1.5); }
     else o.leg_length = lin("leg", H);
-    o.leg_length += { above: -3, none: -1.5, full: 2 }[a.breakLen] || 0;
+    o.leg_length += { above: -2, none: -0.5, full: 2 }[a.breakLen] || 0;
 
     // Fit and fabric (finished numbers are for crisp worsted, slim).
     const kj = { vslim: -0.5, classic: 1 }[a.jacketFit] || 0;
