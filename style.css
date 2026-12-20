@@ -4024,3 +4024,4 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
 .fq-rough{color:#c27a6f;}
 .fq-saved{grid-column:1/-1;font-size:12px;color:var(--ivory-dim);}
 .fq-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
+.fq-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
