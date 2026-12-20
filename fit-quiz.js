@@ -261,6 +261,16 @@
     }
     const row = (t, k, list) => '<p class="account-section-note">' + t + "</p>" + chips(k, list);
 
+    // Every comparison is saved with the client (Daniel, 2026-12-20), once
+    // per set of answers, so the estimate can be tuned on real answers.
+    let lastLog = "";
+    function logCompare(e, cm) {
+      const c = picked || (opts.compareClient ? opts.compareClient() : null);
+      const sig = JSON.stringify([A, c && c.id]);
+      if (sig === lastLog || typeof mcCall !== "function") return;
+      lastLog = sig;
+      mcCall({ action: "save_fit_quiz", answers: A, estimate: e.values, saved: cm, client_id: c ? c.id : "", client_name: c ? c.name || c.email : "" }).catch(() => { lastLog = ""; });
+    }
     function resultHtml() {
       const e = estimate(A);
       if (!e) return '<p class="account-section-note">Add height and weight first.</p>';
@@ -288,6 +298,7 @@
         return '<div class="fq-row"><span>' + l + "</span><b>" + v + ' cm</b><em class="fq-' + e.sure[k] + '">' + label[e.sure[k]] + "</em></div>";
       }).join("");
       const avg = off.length ? r5(off.reduce((x, y) => x + y, 0) / off.length) : null;
+      if (side) logCompare(e, cm);
       return "<h4>Estimated finished measurements</h4>" +
         '<p class="account-section-note">Finished suit sizes. Good = usually within 2 cm, Fair = 2 to 4, Rough = more. Check Rough ones in person.</p>' +
         (side ? '<p class="account-section-note">All in cm. Estimate color shows how sure it is; Diff color: green within 2, gold 2 to 4, red more.</p>' : "") +
@@ -398,6 +409,7 @@
               key: "client",
               useLabel: "Fill in these numbers",
               compareTo: () => (typeof mcClient !== "undefined" && mcClient ? mcClient.measurements : null),
+              compareClient: () => (typeof mcClient !== "undefined" ? mcClient : null),
               onUse: (e) => {
                 if (typeof mcClient === "undefined" || !mcClient) return;
                 const values = Object.assign({}, e.values, { height: e.height, weight: e.weight });
