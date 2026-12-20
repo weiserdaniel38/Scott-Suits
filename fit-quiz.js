@@ -236,6 +236,10 @@
       if (d && d.A) { A = d.A; step = clamp(d.step | 0, 0, STEPS.length - 1); }
     } catch (_) { /* ignore */ }
     const uid = "fq" + Math.random().toString(36).slice(2, 7);
+    // "Compare to a client" on the estimate (Daniel, 2026-12-20): any
+    // account's saved numbers beside the estimate. Not kept on refresh.
+    let picked = null;
+    const list = { input: uid + "search", box: uid + "results", msg: uid + "cmsg", seq: 0, pick: (c) => { picked = c; render(); } };
     root.classList.add("fq-root");
     root.innerHTML = '<div class="fq-head" data-r="step"></div><div class="fq-body brand-keep" data-r="body"></div>' +
       '<p class="account-status-msg" data-r="msg" role="status" hidden></p>' +
@@ -260,7 +264,7 @@
     function resultHtml() {
       const e = estimate(A);
       if (!e) return '<p class="account-section-note">Add height and weight first.</p>';
-      const cm = opts.compareTo ? opts.compareTo() : null;
+      const cm = picked ? picked.measurements : opts.compareTo ? opts.compareTo() : null;
       const label = { good: "Good", fair: "Fair", rough: "Rough" };
       const off = [];
       const rows = OUT.map(([k, l]) => {
@@ -277,11 +281,15 @@
       const avg = off.length ? r5(off.reduce((x, y) => x + y, 0) / off.length) : null;
       return "<h4>Estimated finished measurements</h4>" +
         '<p class="account-section-note">Finished suit sizes. Good = usually within 2 cm, Fair = 2 to 4, Rough = more. Check Rough ones in person.</p>' +
-        (avg != null ? '<p class="account-section-note">Average ' + avg + " cm from their saved numbers.</p>" : "") +
+        (picked ? '<p class="account-section-note"><b>' + esc(picked.name || picked.email) + "</b> · " + (avg != null ? "average " + avg + " cm from their saved numbers" : "no saved numbers yet") + "</p>"
+          : avg != null ? '<p class="account-section-note">Average ' + avg + " cm from their saved numbers.</p>" : "") +
         '<div class="fq-table">' + rows + "</div>" +
         (e.notes.length ? '<p class="account-section-note">' + e.notes.map(esc).join(" · ") + "</p>" : "") +
         '<div class="fq-actions"><button type="button" class="btn-primary" data-r="use">' + (opts.useLabel || "Use these numbers") + "</button>" +
-        '<button type="button" class="btn-ghost" data-r="restart">Start over</button></div>';
+        (typeof mcSearch === "function" ? '<button type="button" class="btn-ghost" data-r="compare">' + (picked ? "Compare to another client" : "Compare to a client") + "</button>" : "") +
+        '<button type="button" class="btn-ghost" data-r="restart">Start over</button></div>' +
+        '<div data-r="find" hidden><div class="measure-field fs-field"><label for="' + list.input + '">Client name or email</label><div class="measure-input-wrap"><input type="search" id="' + list.input + '" data-r="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div></div>' +
+        '<div id="' + list.box + '" class="mc-results brand-keep" aria-live="polite"></div><p class="account-status-msg" id="' + list.msg + '" hidden></p></div>';
     }
 
     function render() {
@@ -326,6 +334,10 @@
     root.addEventListener("input", (ev) => {
       const k = ev.target && ev.target.dataset && ev.target.dataset.k;
       if (k) { A[k] = ev.target.value; save(); }
+      if (ev.target && ev.target.dataset && ev.target.dataset.r === "search") {
+        clearTimeout(list.timer);
+        list.timer = setTimeout(() => mcSearch(false, list), 300);
+      }
     });
     root.addEventListener("click", (ev) => {
       const b = ev.target.closest("button");
@@ -345,7 +357,11 @@
       } else if (r === "back") {
         step = Math.max(0, step - 1); save(); render();
       } else if (r === "restart") {
-        A = {}; step = 0; save(); render();
+        A = {}; step = 0; picked = null; save(); render();
+      } else if (r === "compare") {
+        const f = R("find");
+        f.hidden = !f.hidden;
+        if (!f.hidden) { mcSearch(false, list); document.getElementById(list.input).focus(); }
       } else if (r === "use") {
         const e = estimate(A);
         if (e && opts.onUse) opts.onUse(e);
