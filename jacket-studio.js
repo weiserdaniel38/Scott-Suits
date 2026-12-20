@@ -3144,14 +3144,35 @@
   let drag = null;
   const pointers = new Map();
   let pinch = null;
+  let lastTap = null;
   canvasBox.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".studio-marker") || e.target.closest(".studio-zoom")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
       const ps = Array.from(pointers.values());
-      pinch = { d: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), s: zoom.s };
+      // Zoom toward the spot between the two fingers, and follow them.
+      measure();
+      const r = canvasBox.getBoundingClientRect();
+      const mx = (ps[0].x + ps[1].x) / 2 - r.left - fit.w / 2, my = (ps[0].y + ps[1].y) / 2 - r.top - fit.h / 2;
+      const k0 = fit.k * zoom.s;
+      pinch = { d: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), s: zoom.s, px: zoom.cx + mx / k0, py: zoom.cy + my / k0 };
       drag = null;
+      lastTap = null;
       return;
+    }
+    // Double tap in the big picture: zoom in on that spot, again to zoom out.
+    if (bigOpen) {
+      const now = performance.now();
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        lastTap = null;
+        e.preventDefault();
+        if (zoom.s > 1.2) return resetZoom();
+        measure();
+        const r = canvasBox.getBoundingClientRect();
+        const k0 = fit.k * zoom.s;
+        return zoomTo(zoom.cx + (e.clientX - r.left - fit.w / 2) / k0, zoom.cy + (e.clientY - r.top - fit.h / 2) / k0, 2.5);
+      }
+      lastTap = { t: now, x: e.clientX, y: e.clientY };
     }
     if (zoom.s <= 1.01) return;
     drag = { x: e.clientX, y: e.clientY, z: Object.assign({}, zoom), id: e.pointerId };
@@ -3161,7 +3182,11 @@
     if (pinch && pointers.size === 2) {
       const ps = Array.from(pointers.values());
       const d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y);
-      zoom = clampZoom({ s: pinch.s * d / Math.max(1, pinch.d), cx: zoom.cx, cy: zoom.cy });
+      const r = canvasBox.getBoundingClientRect();
+      const mx = (ps[0].x + ps[1].x) / 2 - r.left - fit.w / 2, my = (ps[0].y + ps[1].y) / 2 - r.top - fit.h / 2;
+      const s1 = Math.max(1, Math.min(MAX_ZOOM, pinch.s * d / Math.max(1, pinch.d)));
+      const k1 = fit.k * s1;
+      zoom = clampZoom({ s: s1, cx: pinch.px - mx / k1, cy: pinch.py - my / k1 });
       applyZoom();
       return;
     }
@@ -3344,7 +3369,7 @@
   big.setAttribute("aria-label", "Your jacket so far");
   big.innerHTML = '<div class="suit-peek-card">' +
     '<div class="suit-peek-head"><div><div class="suit-peek-eyebrow">Your jacket so far</div>' +
-    '<p class="suit-peek-sub">Updates as you choose. Anything not picked yet shows a classic look.</p>' +
+    '<p class="suit-peek-sub">Updates as you choose. Pinch or double tap to zoom in.</p>' +
     "</div>" +
     '<button type="button" class="suit-peek-close" aria-label="Close">&times;</button></div>' +
     '<div class="suit-peek-stage"></div></div>';
