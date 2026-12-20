@@ -45,14 +45,18 @@
   const FQ_TEST = { shoulder: 1.7, sleeve_length: 1.7, wrist: 2.2, chest: 5.2, stomach: 5.7, back_jacket: 1.8, bicep: 1.7, hips: 4.8, waist: 5.8, leg_length: 2.5, crotch: 4.7, thigh: 4.6, knee: 3.9, cuff: 3.4 };
 
   const SHAPES = {
-    belly: { title: "Belly", note: "From the side, standing relaxed.", opts: [["flat", "Flat"], ["slight", "Slight"], ["round", "Round"], ["big", "Full"]] },
-    seat: { title: "Seat", note: "From the side.", opts: [["flat", "Flat"], ["avg", "Average"], ["full", "Full"]] },
+    // Third item = a short plain hint under the picture (Daniel, 2026-12-20:
+    // "make it more easy to understand").
+    belly: { title: "Belly", note: "Look from the side, standing relaxed. Compare the belly with the chest.", opts: [["flat", "Flat", "Well behind the chest"], ["slight", "Slight", "A little behind the chest"], ["round", "Round", "About even with the chest"], ["big", "Full", "Past the chest"]] },
+    seat: { title: "Seat", note: "Look from the side. How much does the seat stick out?", opts: [["flat", "Flat", "Straight down"], ["avg", "Average", "A small curve"], ["full", "Full", "Sticks out"]] },
     thighs: { title: "Thighs", note: "From the front.", opts: [["slim", "Slim"], ["avg", "Average"], ["full", "Full or muscular"]] },
     shoulders: { title: "Shoulders", note: "From the front, compared with the hips.", opts: [["narrow", "Narrow"], ["avg", "Average"], ["broad", "Broad"]] },
     arms: { title: "Upper arms", note: "From the front.", opts: [["slim", "Slim"], ["avg", "Average"], ["full", "Full or muscular"]] },
     posture: { title: "Posture", note: "From the side.", opts: [["forward", "Leans forward"], ["straight", "Straight"], ["back", "Stands back"]] },
+    breakLen: { title: "Pants length at the shoe", note: "How the pants bottom meets the shoe.", opts: [["above", "Above shoe", "Sock shows"], ["none", "No break", "Just touches the shoe"], ["slight", "Slight break", "One small fold"], ["full", "Full break", "A deep fold"]] },
+    rise: { title: "Where the pants sit", note: "Where the waistband sits, compared with the belly button.", opts: [["low", "Low", "Below the hips"], ["mid", "Medium", "Just below the belly button"], ["high", "High", "At the belly button"]] },
   };
-  const STEPS = ["basics", "sizes", "self", "belly", "seat", "thighs", "shoulders", "arms", "posture", "fit", "result"];
+  const STEPS = ["basics", "sizes", "self", "belly", "seat", "thighs", "shoulders", "arms", "posture", "breakLen", "rise", "fit", "result"];
   const KEY = "scottSuitsFitQuiz";
   const OUT = [
     ["chest", "Chest"], ["stomach", "Stomach"], ["shoulder", "Shoulder"], ["sleeve_length", "Sleeve Length"],
@@ -220,6 +224,22 @@
       return svg('<circle cx="' + (40 + t) + '" cy="13" r="8"/><path d="M' + (40 + t * 0.9) + " 21 C" + (36 + t * 0.6) + " 40 " + (37 + t * 0.2) + ' 60 40 72 L40 104"/>' +
         '<path d="M' + (46 + t * 0.9) + " 24 C" + (52 + t * 0.4) + ' 40 49 60 46 72 L46 104" opacity="0.45"/>');
     }
+    if (group === "breakLen") {
+      // Lower leg and shoe; the hem sits higher or folds more.
+      const hem = { above: 70, none: 80, slight: 82, full: 84 }[val];
+      const folds = { slight: 1, full: 2 }[val] || 0;
+      let f = "";
+      for (let i = 0; i < folds; i++) f += '<path d="M27 ' + (hem - 8 - i * 7) + " q13 " + (5 + i) + ' 26 0"/>';
+      return svg('<path d="M28 4 L27 ' + hem + '"/><path d="M52 4 L53 ' + hem + '"/><path d="M27 ' + hem + " L53 " + hem + '"/>' + f +
+        (val === "above" ? '<path d="M33 ' + (hem + 1) + ' L33 84 M47 ' + (hem + 1) + ' L47 84" opacity="0.5"/>' : "") +
+        '<path d="M24 86 C24 82 30 82 32 83 L52 83 C58 83 66 88 70 92 C72 95 70 98 66 98 L24 98 Z"/>');
+    }
+    if (group === "rise") {
+      // Front of the hips with the belly button; the waistband line moves.
+      const y = { low: 66, mid: 52, high: 42 }[val];
+      return svg('<path d="M22 10 C20 30 20 50 18 70 L22 104"/><path d="M58 10 C60 30 60 50 62 70 L58 104"/><circle cx="40" cy="42" r="1.8"/>' +
+        '<path d="M19 ' + y + " L61 " + y + '" stroke-width="5" opacity="0.55"/><path d="M40 ' + (y + 3) + ' L40 104" opacity="0.45"/>');
+    }
     return "";
   }
 
@@ -339,15 +359,13 @@
       } else if (SHAPES[name]) {
         const g = SHAPES[name];
         h = "<h4>" + g.title + '</h4><p class="account-section-note">' + g.note + " Tap the closest.</p>" +
-          '<div class="fq-pics" style="grid-template-columns:repeat(' + g.opts.length + ',1fr)">' + g.opts.map(([v, l]) =>
-            '<button type="button" class="fq-pic' + (A[name] === v ? " active" : "") + '" data-chip="' + name + '" data-v="' + v + '">' + picture(name, v) + "<span>" + l + "</span></button>").join("") + "</div>" +
+          '<div class="fq-pics" style="grid-template-columns:repeat(' + g.opts.length + ',1fr)">' + g.opts.map(([v, l, hint]) =>
+            '<button type="button" class="fq-pic' + (A[name] === v ? " active" : "") + '" data-chip="' + name + '" data-v="' + v + '">' + picture(name, v) + "<span>" + l + "</span>" + (hint ? "<small>" + hint + "</small>" : "") + "</button>").join("") + "</div>" +
           (name === "shoulders" ? row("Shoulder slope", "slope", [["sloping", "Sloping"], ["avg", "Average"], ["square", "Square"]]) : "");
       } else if (name === "fit") {
         h = "<h4>How they like it</h4>" +
           row("Jacket fit", "jacketFit", [["vslim", "Very slim"], ["slim", "Slim"], ["classic", "Classic"]]) +
           row("Pants fit", "pantsFit", [["vslim", "Very slim"], ["slim", "Slim"], ["straight", "Slim straight"], ["classic", "Classic"]]) +
-          row("Pants break", "breakLen", [["above", "Above shoe"], ["none", "No break"], ["slight", "Slight"], ["full", "Full"]]) +
-          row("Pants rise", "rise", [["low", "Low"], ["mid", "Medium"], ["high", "High"]]) +
           row("Fabric", "fabric", [["crisp", "Crisp worsted"], ["soft", "Soft flannel or cashmere"]]);
       } else {
         h = resultHtml();

@@ -4033,3 +4033,4 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
 .fq-side .fq-est-rough{color:#c27a6f;}
 .fq-dim{color:var(--ivory-dim);font-weight:400;}
 .fq-root [hidden]{display:none !important;}
+.fq-pic small{font-size:11px;line-height:1.3;color:var(--ivory-dim);text-align:center;text-transform:none;letter-spacing:0;}
