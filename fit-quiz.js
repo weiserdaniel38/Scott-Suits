@@ -192,57 +192,12 @@
     return { values: out, sure, notes, height: r5(H), weight: Math.round(W) };
   }
 
-  // ---- pictures (simple line drawings, admin only) ----
-  const svg = (inner) => '<svg viewBox="0 0 80 110" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</svg>";
-  const head = '<circle cx="40" cy="13" r="8"/>';
+  // ---- pictures: Daniel's redrawn line art (2026-12-20), one file per
+  // option in assets/fit-quiz/<group>-<value>.webp. The file is a mask, so
+  // the drawing takes the card's text color (brass when picked).
   function picture(group, val) {
-    if (group === "belly") {
-      const b = { flat: 0, slight: 5, round: 10, big: 16 }[val];
-      return svg('<circle cx="38" cy="13" r="8"/><path d="M38 21v6"/><path d="M30 27 C27 45 28 60 30 72 L31 104"/><path d="M44 27 C47 35 46 40 45 44 C' + (45 + b) + " 48 " + (47 + b) + " 62 " + (44 + b * 0.4) + ' 72 L45 104"/>');
-    }
-    if (group === "seat") {
-      const b = { flat: 0, avg: 5, full: 10 }[val];
-      return svg('<circle cx="42" cy="13" r="8"/><path d="M42 21v6"/><path d="M50 27 C52 45 50 60 49 72 L48 104"/><path d="M36 27 C33 40 34 50 35 56 C' + (34 - b) + " 62 " + (33 - b) + " 72 " + (35 - b * 0.3) + ' 78 L36 104"/>');
-    }
-    if (group === "thighs") {
-      const w = { slim: 0, avg: 3, full: 6 }[val];
-      return svg(head + '<path d="M28 23h24"/><path d="M27 23 L25 58"/><path d="M53 23 L55 58"/>' +
-        '<path d="M25 58 C' + (24 - w) + " 70 " + (26 - w * 0.6) + ' 80 28 104"/><path d="M40 62 C' + (40 - w * 0.2) + ' 80 37 90 36 104"/>' +
-        '<path d="M55 58 C' + (56 + w) + " 70 " + (54 + w * 0.6) + ' 80 52 104"/><path d="M40 62 C' + (40 + w * 0.2) + ' 80 43 90 44 104"/>');
-    }
-    if (group === "shoulders") {
-      const w = { narrow: -5, avg: 0, broad: 6 }[val];
-      return svg(head + '<path d="M40 21v4"/><path d="M' + (25 - w) + " 30 C" + (30 - w * 0.5) + " 25 " + (50 + w * 0.5) + " 25 " + (55 + w) + ' 30"/>' +
-        '<path d="M' + (25 - w) + ' 30 L28 70 L30 104"/><path d="M' + (55 + w) + ' 30 L52 70 L50 104"/>');
-    }
-    if (group === "arms") {
-      const w = { slim: 0, avg: 2.5, full: 5 }[val];
-      return svg(head + '<path d="M26 28 C30 25 50 25 54 28"/><path d="M28 30 L30 70 L31 104"/><path d="M52 30 L50 70 L49 104"/>' +
-        '<path d="M24 29 C' + (16 - w) + " 40 " + (17 - w) + ' 52 19 62 L17 82"/><path d="M27 34 C' + (24 - w * 0.3) + ' 46 24 56 24 64 L22 82"/>' +
-        '<path d="M56 29 C' + (64 + w) + " 40 " + (63 + w) + ' 52 61 62 L63 82"/><path d="M53 34 C' + (56 + w * 0.3) + ' 46 56 56 56 64 L58 82"/>');
-    }
-    if (group === "posture") {
-      const t = { forward: 7, straight: 0, back: -5 }[val];
-      return svg('<circle cx="' + (40 + t) + '" cy="13" r="8"/><path d="M' + (40 + t * 0.9) + " 21 C" + (36 + t * 0.6) + " 40 " + (37 + t * 0.2) + ' 60 40 72 L40 104"/>' +
-        '<path d="M' + (46 + t * 0.9) + " 24 C" + (52 + t * 0.4) + ' 40 49 60 46 72 L46 104" opacity="0.45"/>');
-    }
-    if (group === "breakLen") {
-      // Lower leg and shoe; the hem sits higher or folds more.
-      const hem = { above: 70, none: 80, slight: 82, full: 84 }[val];
-      const folds = { slight: 1, full: 2 }[val] || 0;
-      let f = "";
-      for (let i = 0; i < folds; i++) f += '<path d="M27 ' + (hem - 8 - i * 7) + " q13 " + (5 + i) + ' 26 0"/>';
-      return svg('<path d="M28 4 L27 ' + hem + '"/><path d="M52 4 L53 ' + hem + '"/><path d="M27 ' + hem + " L53 " + hem + '"/>' + f +
-        (val === "above" ? '<path d="M33 ' + (hem + 1) + ' L33 84 M47 ' + (hem + 1) + ' L47 84" opacity="0.5"/>' : "") +
-        '<path d="M24 86 C24 82 30 82 32 83 L52 83 C58 83 66 88 70 92 C72 95 70 98 66 98 L24 98 Z"/>');
-    }
-    if (group === "rise") {
-      // Front of the hips with the belly button; the waistband line moves.
-      const y = { low: 66, mid: 52, high: 42 }[val];
-      return svg('<path d="M22 10 C20 30 20 50 18 70 L22 104"/><path d="M58 10 C60 30 60 50 62 70 L58 104"/><circle cx="40" cy="42" r="1.8"/>' +
-        '<path d="M19 ' + y + " L61 " + y + '" stroke-width="5" opacity="0.55"/><path d="M40 ' + (y + 3) + ' L40 104" opacity="0.45"/>');
-    }
-    return "";
+    const url = "assets/fit-quiz/" + group + "-" + val + ".webp";
+    return '<span class="fq-art" aria-hidden="true" style="-webkit-mask-image:url(' + url + ');mask-image:url(' + url + ')"></span>';
   }
 
   // ---- rendering: one quiz per container ----
