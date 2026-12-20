@@ -267,20 +267,30 @@
       const cm = picked ? picked.measurements : opts.compareTo ? opts.compareTo() : null;
       const label = { good: "Good", fair: "Fair", rough: "Rough" };
       const off = [];
-      const rows = OUT.map(([k, l]) => {
+      const savedOf = (k) => (cm && cm[k] != null && cm[k] !== "" && +cm[k] > 0 ? +cm[k] : null);
+      // Side by side (Daniel, 2026-12-20): when there are saved numbers,
+      // columns Estimate | Client | Difference instead of one list.
+      const side = OUT.some(([k]) => savedOf(k) != null);
+      const who = picked ? (picked.name || picked.email).split(/[\s@]/)[0] : "Saved";
+      const band = (d) => (Math.abs(d) <= 2 ? "good" : Math.abs(d) <= 4 ? "fair" : "rough");
+      const rows = (side ? '<div class="fq-row fq-side fq-th"><span></span><span>Estimate</span><span>' + esc(who) + "</span><span>Diff</span></div>" : "") + OUT.map(([k, l]) => {
         const v = e.values[k];
-        const sv = cm && cm[k] != null && cm[k] !== "" && +cm[k] > 0 ? +cm[k] : null;
-        let cmp = "";
-        if (sv != null) {
-          const d = r5(v - sv);
-          off.push(Math.abs(d));
-          cmp = '<span class="fq-saved">saved ' + sv + " (" + (d > 0 ? "+" : "") + d + ")</span>";
+        const sv = savedOf(k);
+        if (side) {
+          let diff = '<span class="fq-dim">—</span>';
+          if (sv != null) {
+            const d = r5(v - sv);
+            off.push(Math.abs(d));
+            diff = '<em class="fq-' + band(d) + '">' + (d > 0 ? "+" : "") + d + "</em>";
+          }
+          return '<div class="fq-row fq-side"><span>' + l + '</span><b class="fq-est-' + e.sure[k] + '">' + v + "</b><b>" + (sv != null ? sv : '<span class="fq-dim">—</span>') + "</b>" + diff + "</div>";
         }
-        return '<div class="fq-row"><span>' + l + "</span><b>" + v + ' cm</b><em class="fq-' + e.sure[k] + '">' + label[e.sure[k]] + "</em>" + cmp + "</div>";
+        return '<div class="fq-row"><span>' + l + "</span><b>" + v + ' cm</b><em class="fq-' + e.sure[k] + '">' + label[e.sure[k]] + "</em></div>";
       }).join("");
       const avg = off.length ? r5(off.reduce((x, y) => x + y, 0) / off.length) : null;
       return "<h4>Estimated finished measurements</h4>" +
         '<p class="account-section-note">Finished suit sizes. Good = usually within 2 cm, Fair = 2 to 4, Rough = more. Check Rough ones in person.</p>' +
+        (side ? '<p class="account-section-note">All in cm. Estimate color shows how sure it is; Diff color: green within 2, gold 2 to 4, red more.</p>' : "") +
         (picked ? '<p class="account-section-note"><b>' + esc(picked.name || picked.email) + "</b> · " + (avg != null ? "average " + avg + " cm from their saved numbers" : "no saved numbers yet") + "</p>"
           : avg != null ? '<p class="account-section-note">Average ' + avg + " cm from their saved numbers.</p>" : "") +
         '<div class="fq-table">' + rows + "</div>" +

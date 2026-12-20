@@ -4025,3 +4025,11 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
 .fq-saved{grid-column:1/-1;font-size:12px;color:var(--ivory-dim);}
 .fq-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
 .fq-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fq-row.fq-side{grid-template-columns:minmax(0,1fr) 62px 62px 48px;align-items:center;}
+.fq-row.fq-side > :not(:first-child){text-align:right;}
+.fq-row.fq-th{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ivory-dim);text-transform:uppercase;padding-top:4px;}
+.fq-row em{font-variant-numeric:tabular-nums;}
+.fq-side .fq-est-fair{color:var(--brass);}
+.fq-side .fq-est-rough{color:#c27a6f;}
+.fq-dim{color:var(--ivory-dim);font-weight:400;}
+.fq-root [hidden]{display:none !important;}
