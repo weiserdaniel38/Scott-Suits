@@ -3785,8 +3785,13 @@ html[data-brand="scott"] .suit-peek-eyebrow{color:#74444D;}
 .studio-readonly .studio-main{display:block;}
 .suit-peek:not(.side) .suit-peek-icon{right:6px;top:6px;width:16px;height:16px;}
 .suit-peek:not(.side) .suit-peek-icon svg{width:9px;height:9px;}
+/* Zoom in the big picture on phones too (Daniel 2026-12-20 "Make it possible to zoom
+   into the full preview"): pinch, double tap, or the + and - buttons. The picture
+   owns every touch here (nothing behind it scrolls). */
+.suit-peek-stage .studio-canvas{touch-action:none;}
 @media (max-width: 900px){
-  .suit-peek-stage .studio-zoom{display:none;}
+  .suit-peek-stage .studio-zoom{display:flex;right:8px;bottom:8px;padding:3px;gap:0;}
+  .suit-peek-stage .studio-zoom button{width:34px;height:34px;}
 }
 html[data-brand="sw"] .suit-peek{background:var(--ink);border-color:rgba(var(--brass-rgb),0.35);box-shadow:0 6px 20px rgba(0,0,0,0.35);}
 html[data-brand="sw"] .suit-peek.side .suit-peek-label{color:var(--brass);}
