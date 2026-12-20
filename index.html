@@ -180,7 +180,7 @@
 <meta property="og:image:alt" content="Scott Suits logo with the words Custom-made suits, from anywhere, beside a stack of suit fabrics">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://scottssuits.com/assets/share-image.jpg?v=20261119cream2">
-<link rel="stylesheet" href="./style.css?v=20261220art">
+<link rel="stylesheet" href="./style.css?v=20261220mcself">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261119cmsuits"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
@@ -1252,6 +1252,16 @@
             </button>
             <div class="size-estimate-panel" id="mcQuiz" hidden></div>
           </div>
+          <!-- Measure yourself with the videos (Daniel 2026-12-20): measure a
+               suit the client owns, one step per page with the factory clip,
+               saved to this client's account. -->
+          <div class="size-estimate fq-box">
+            <button type="button" class="size-estimate-toggle" id="mcSelfBtn">
+              <span>Measuring a suit they own?</span>
+              <span class="size-estimate-toggle-cta">Measure yourself, step by step with videos</span>
+            </button>
+            <div class="size-estimate-panel mc-self" id="mcSelf" hidden></div>
+          </div>
           <div class="measure-grid" id="mcGrid"></div>
           <button type="button" class="btn-primary" id="mcSaveBtn">Save to client's account</button>
           <p class="account-status-msg" id="mcMsg" role="status" hidden></p>
@@ -1425,7 +1435,7 @@
 <script src="./catalog.js?v=20261216calm"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261030matte"></script>
-<script src="./main.js?v=20261220quizback"></script>
+<script src="./main.js?v=20261220mcself"></script>
 <script src="./fit-quiz.js?v=20261220art"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
