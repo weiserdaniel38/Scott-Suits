@@ -1748,6 +1748,7 @@ function loadBodyScan() {
 function applyAdminStatus(user, admin) {
   const changed = admin !== currentIsAdmin;
   currentIsAdmin = admin;
+  if (admin && typeof adminFreshMeasureFirst === "function") adminFreshMeasureFirst();
   if (admin && typeof reopenMeasureFirstForAdmin === "function") reopenMeasureFirstForAdmin();
   // The step progress bars draw locked steps when they render; redraw them
   // so a change in admin status shows straight away.
@@ -11035,6 +11036,31 @@ var openMeasureFirst = null; // set by initMeasureWizard
 // the "How would you like to be measured?" page.
 var MEASURE_FIRST_OPEN_KEY = "scottSuitsMeasureFirstOpen";
 var measureFirstReopened = false;
+// Admin measures a different client each time (Daniel, 2026-12-20: "when
+// I refresh the page, I should have no Review my measurements"): on the
+// admin account, a page load that isn't in the middle of a design starts
+// Get measured first empty, so the home button says "Get measured first"
+// and the measuring pages start on the options with nothing filled in.
+var adminMeasureFirstCleared = false;
+function adminFreshMeasureFirst() {
+  if (adminMeasureFirstCleared) return;
+  try {
+    if (hasStartedDesigning) { adminMeasureFirstCleared = true; return; }
+  } catch (e) {
+    return; // page still starting up; the next admin check runs this again
+  }
+  adminMeasureFirstCleared = true;
+  try { localStorage.removeItem(MEASURE_FIRST_KEY); } catch (e) { /* storage unavailable */ }
+  measureFirstPending = false;
+  measuredBy = null;
+  savedFillDeclined = true;
+  MEASUREMENTS.forEach((m) => {
+    const el = document.getElementById("m_" + m.id);
+    if (el) el.value = "";
+  });
+  if (typeof updateMeasureFirstBtn === "function") updateMeasureFirstBtn();
+  if (typeof refreshMeasHub === "function") refreshMeasHub();
+}
 function reopenMeasureFirstForAdmin() {
   if (measureFirstReopened || typeof openMeasureFirst !== "function") return;
   let wanted = false;
