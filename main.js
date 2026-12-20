@@ -1777,6 +1777,8 @@ function applyAdminStatus(user, admin) {
   if (picturesSection) picturesSection.hidden = !admin;
   const measureClientSection = document.getElementById("adminMeasureClientSection");
   if (measureClientSection) measureClientSection.hidden = !admin;
+  const fitQuizSection = document.getElementById("adminFitQuizSection");
+  if (fitQuizSection) fitQuizSection.hidden = !admin;
   const designClientSection = document.getElementById("adminDesignClientSection");
   if (designClientSection) designClientSection.hidden = !admin;
   // Phone body scan: admin-only test (Daniel 2026-12-14). Customers never

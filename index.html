@@ -180,7 +180,7 @@
 <meta property="og:image:alt" content="Scott Suits logo with the words Custom-made suits, from anywhere, beside a stack of suit fabrics">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://scottssuits.com/assets/share-image.jpg?v=20261119cream2">
-<link rel="stylesheet" href="./style.css?v=20261217remake">
+<link rel="stylesheet" href="./style.css?v=20261220fitquiz">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261119cmsuits"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
@@ -1238,6 +1238,18 @@
         <p class="account-status-msg" id="mcFindMsg" hidden></p>
       </details>
 
+      <!-- Shop admin only (Daniel, 2026-12-20): fit questionnaire that
+           estimates finished measurements from sizes, shape pictures and
+           the proven fits of delivered clients. See fit-quiz.js. -->
+      <details class="account-collapse" id="adminFitQuizSection" hidden>
+        <summary><h3>Fit Questionnaire</h3><span class="account-collapse-chevron" aria-hidden="true"></span></summary>
+        <p class="account-section-note">Only you see this (shop admin). Answer what you know about a client and get estimated suit measurements, based on the suits we've delivered that fit.</p>
+        <div class="fq-head"><span id="fqStep"></span></div>
+        <div id="fqBody" class="fq-body brand-keep"></div>
+        <p class="account-status-msg" id="fqMsg" role="status" hidden></p>
+        <div class="fq-nav"><button type="button" class="btn-ghost" id="fqBack">Back</button><button type="button" class="btn-primary" id="fqNext">Next</button></div>
+      </details>
+
       <!-- Shop admin only (Daniel, 2026-11-18): design a suit for a client.
            Pick the client, then the normal designer opens; the picture and
            Add to cart go to the client's account. See initDesignForClient()
@@ -1404,7 +1416,8 @@
 <script src="./catalog.js?v=20261216calm"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261030matte"></script>
-<script src="./main.js?v=20261217remake"></script>
+<script src="./main.js?v=20261220fitquiz"></script>
+<script src="./fit-quiz.js?v=20261220a"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
 <!-- Your Jacket peek: a small read-only picture of the jacket beside the

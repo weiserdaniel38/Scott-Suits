@@ -4002,3 +4002,25 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
   .designer .designer-grid{position:relative;}
   .designer:not(.stage-on) .wiz-review-link{display:none;}
 }
+
+/* Admin Fit Questionnaire (fit-quiz.js, 2026-12-20) */
+.fq-head{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ivory-dim);margin:6px 0 4px;}
+.fq-body h4{margin:4px 0 8px;font-size:18px;}
+.fq-body .measure-field{margin-bottom:10px;}
+.fq-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px;}
+.fq-pics{display:grid;gap:8px;margin:6px 0 12px;}
+.fq-pic{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;min-width:0;border:1px solid var(--line);border-radius:14px;background:rgba(var(--surface-rgb),0.6);color:var(--ivory);font:inherit;font-size:13px;cursor:pointer;}
+.fq-pic svg{width:100%;max-width:64px;height:88px;color:var(--ivory-dim);}
+.fq-pic.active{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset;}
+.fq-pic.active svg{color:var(--brass);}
+.fq-nav{display:flex;justify-content:space-between;gap:10px;margin-top:12px;}
+.fq-nav .btn-primary{margin-left:auto;}
+.fq-table{display:flex;flex-direction:column;border-top:1px solid var(--line);margin:8px 0;}
+.fq-row{display:grid;grid-template-columns:1fr auto 52px;align-items:baseline;gap:4px 10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px;}
+.fq-row b{font-variant-numeric:tabular-nums;}
+.fq-row em{font-style:normal;font-size:11px;font-weight:700;text-align:right;}
+.fq-good{color:#6fa87a;}
+.fq-fair{color:var(--brass);}
+.fq-rough{color:#c27a6f;}
+.fq-saved{grid-column:1/-1;font-size:12px;color:var(--ivory-dim);}
+.fq-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
