@@ -3889,6 +3889,185 @@ async function mcSearch(more, list) {
   });
 })();
 
+// Measure a Client > "Measure yourself" with the videos (Daniel 2026-12-20):
+// the same flat-lay steps as the customer's Measure yourself route, one
+// measurement per page with its factory clip, for the open client. Each
+// number goes into that client's finished-size grid and saves to their
+// account like typing there (autosave, limits, half-width doubling).
+var mcSelfOpen = false;
+(function initMeasureClientSelf() {
+  const btn = document.getElementById("mcSelfBtn");
+  const box = document.getElementById("mcSelf");
+  if (!btn || !box) return;
+  const PARTS = { both: ["jacket", "pants"], jacket: ["jacket"], pants: ["pants"] };
+  let steps = [];
+  let idx = -1;
+  const el = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html !== undefined) n.innerHTML = html;
+    return n;
+  };
+  const who = () => (mcClient && (mcClient.name || mcClient.email)) || "the client";
+  const gridBox = (m) => document.getElementById("cm_" + m.id);
+  function close(msg) {
+    stopMeasVideos(box);
+    box.innerHTML = "";
+    box.hidden = true;
+    btn.classList.remove("open");
+    mcSelfOpen = false;
+    idx = -1;
+    if (msg) mcSay("mcMsg", msg);
+  }
+  function start(parts) {
+    if (!mcClient) return;
+    // The videos measure a suit, so the client's grid switches to
+    // finished sizes (their body numbers stay saved on the account).
+    if (mcMode !== "finished") {
+      mcRenderGrid(Object.assign({}, mcClient.measurements || {}, mcCollect()), "finished");
+      mcKeepDraft();
+    }
+    steps = MEASUREMENTS.filter((m) => PARTS[parts].includes(m.part) && (m.mode || "finished") === "finished" && !m.factoryOptional && gridBox(m));
+    idx = 0;
+    render();
+  }
+  // Puts the page's number into the client's grid box; the grid's own
+  // listeners keep the draft and save it to the account.
+  function commit(m, input) {
+    const g = gridBox(m);
+    if (!g) return;
+    const v = input.value.trim();
+    if (v === "" || v === g.value) return;
+    g.value = v;
+    if (input.dataset.halfKeep) g.dataset.halfKeep = input.dataset.halfKeep;
+    g.dispatchEvent(new Event("input", { bubbles: true }));
+    g.dispatchEvent(new Event("change", { bubbles: true }));
+    if (g.measureCheck) g.measureCheck(true);
+  }
+  function intro() {
+    const page = el("div", "mc-self-page");
+    page.append(el("p", "meas-wiz-eyebrow", "Measure yourself"), el("h4", "meas-wiz-q", "Measure a suit that fits " + who().replace(/[<>&]/g, "")));
+    const need = el("ul", "meas-wiz-need");
+    ["A jacket and pants that fit them well", "A soft tape measure", "A table or flat floor"].forEach((t) => need.appendChild(el("li", "", t)));
+    page.append(need, el("p", "meas-wiz-hint", "Lay each piece flat and smooth. Every step has a short video. Numbers save to their account as you go."));
+    const picks = el("div", "mc-self-parts");
+    [["both", "Jacket and pants"], ["jacket", "Jacket only"], ["pants", "Pants only"]].forEach(([k, label], i) => {
+      const b = el("button", i ? "btn-ghost" : "btn-primary", label);
+      b.type = "button";
+      b.addEventListener("click", () => start(k));
+      picks.appendChild(b);
+    });
+    page.appendChild(picks);
+    return page;
+  }
+  function stepPage(m) {
+    const page = el("div", "mc-self-page");
+    const label = m.id === "back_jacket" ? "Jacket Length" : m.label;
+    const partName = m.part === "pants" ? "Pants" : "Jacket";
+    page.append(el("p", "meas-wiz-eyebrow", partName + " &middot; " + (idx + 1) + " of " + steps.length), el("h4", "meas-wiz-q", label));
+    const hint = m.hint || MEAS_WIZ_HINTS[m.id];
+    if (hint) page.appendChild(el("p", "meas-wiz-hint", String(hint).replace(/\.?$/, ".")));
+    const vid = measVideoEl(m.id);
+    if (vid) page.appendChild(vid);
+    const field = el("div", "mc-self-field");
+    const input = el("input", "tc-input");
+    input.type = "text";
+    input.inputMode = "decimal";
+    input.setAttribute("enterkeyhint", "next");
+    input.setAttribute("aria-label", label + " in cm");
+    const g = gridBox(m);
+    input.value = g ? g.value : "";
+    const warn = el("p", "tc-warn");
+    warn.hidden = true;
+    field.append(input, document.createTextNode(m.unit || "cm"), warn);
+    page.appendChild(field);
+    const get = (id) => {
+      if (id === m.id) return parseFloat(input.value);
+      return measureFieldGetter("cm_")(id);
+    };
+    let warned = null;
+    const check = () => {
+      const v = parseFloat(input.value);
+      const issue = isNaN(v) ? null : measureIssue(m, v, get);
+      warn.hidden = !issue;
+      if (issue) warn.textContent = issue.text;
+      warn.classList.toggle("tc-warn-hard", !!issue && issue.hard);
+      return issue;
+    };
+    input.addEventListener("input", () => {
+      const v = input.value.replace(",", ".").replace(/[^0-9.]/g, "");
+      if (v !== input.value) input.value = v;
+      warned = null;
+      if (!warn.hidden) check();
+    });
+    input.addEventListener("blur", () => {
+      measureAutoDouble(input, m, get, field, check);
+      check();
+    });
+    const nav = el("div", "mc-self-nav");
+    const back = el("button", "btn-ghost", "&larr; Back");
+    back.type = "button";
+    back.addEventListener("click", () => { commitIfOk(); idx--; render(); });
+    const skip = el("button", "mc-self-skip", "Skip");
+    skip.type = "button";
+    skip.addEventListener("click", () => { idx++; render(); });
+    const last = idx === steps.length - 1;
+    const next = el("button", "btn-primary", last ? "Done" : "Next &rarr;");
+    next.type = "button";
+    // Red numbers (outside the limits) never save; an amber note shows
+    // once and a second tap goes on.
+    function commitIfOk() {
+      if (input.value.trim() === "") return true;
+      const issue = check();
+      if (issue && issue.hard) return false;
+      commit(m, input);
+      return true;
+    }
+    next.addEventListener("click", () => {
+      measureAutoDouble(input, m, get, field, check);
+      const issue = input.value.trim() === "" ? null : check();
+      if (issue && issue.hard) { input.focus(); return; }
+      if (issue && warned !== input.value) { warned = input.value; return; }
+      commit(m, input);
+      idx++;
+      render();
+    });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); next.click(); } });
+    nav.append(back, skip, next);
+    page.appendChild(nav);
+    return page;
+  }
+  function render() {
+    stopMeasVideos(box);
+    box.innerHTML = "";
+    if (!mcClient) return close();
+    if (idx >= steps.length && steps.length) {
+      const filled = steps.filter((m) => { const g = gridBox(m); return g && g.value !== ""; }).length;
+      close(filled + " of " + steps.length + " measurements filled in for " + who() + ". They save to their account automatically.");
+      const grid = document.getElementById("mcGrid");
+      if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (idx < 0) idx = -1;
+    box.appendChild(idx < 0 ? intro() : stepPage(steps[idx]));
+    if (idx >= 0) {
+      const input = box.querySelector("input");
+      if (input && !input.value) input.focus({ preventScroll: true });
+    }
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  btn.addEventListener("click", () => {
+    if (!box.hidden) return close();
+    box.hidden = false;
+    btn.classList.add("open");
+    mcSelfOpen = true;
+    idx = -1;
+    render();
+  });
+  // A new client (or Change client) starts over.
+  document.getElementById("mcChangeBtn").addEventListener("click", () => close());
+})();
+
 // ---- Admin: promo codes (supabase/sql/34_promo_codes.sql) ----
 const promoAdminForm = document.getElementById("promoAdminForm");
 const promoAdminList = document.getElementById("promoAdminList");
@@ -10998,7 +11177,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     vids.forEach((v) => { try { v.pause(); } catch (e) {} });
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = "none"; } catch (e) {}
-  } else if (measWizOpen) {
+  } else if (measWizOpen || mcSelfOpen) {
     vids.forEach((v) => { if (v.getAttribute("src")) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } });
   }
 });

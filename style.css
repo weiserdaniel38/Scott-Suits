@@ -4034,3 +4034,15 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
 .fq-dim{color:var(--ivory-dim);font-weight:400;}
 .fq-root [hidden]{display:none !important;}
 .fq-pic small{font-size:11px;line-height:1.3;color:var(--ivory-dim);text-align:center;text-transform:none;letter-spacing:0;}
+
+/* Measure a Client > Measure yourself with videos (2026-12-20) */
+.mc-self-page{padding-top:4px;}
+.mc-self .meas-wiz-q{font-size:24px;margin-bottom:8px;}
+.mc-self .meas-wiz-hint{font-size:15px;margin-bottom:14px;}
+.mc-self-parts{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 0;}
+.mc-self-field{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px;font:500 15px 'Inter',sans-serif;color:var(--ivory-dim);}
+.mc-self-field input{width:120px;font-size:20px;padding:10px 12px;}
+.mc-self-field .measure-half-note,.mc-self-field .tc-warn{font-size:13.5px;}
+.mc-self-nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;}
+.mc-self-nav .btn-primary{margin-left:auto;}
+.mc-self-skip{background:none;border:0;padding:6px 4px;color:var(--ivory-dim);font:500 14px 'Inter',sans-serif;text-decoration:underline;cursor:pointer;}
