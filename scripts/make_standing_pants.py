@@ -406,6 +406,19 @@ TRACE.update({
 })
 
 
+# The base photos' own centre lines (Daniel 2026-12-19: "Fix crotch blurred
+# lines"): the front seam dissolves into the crotch shadow below the fly and
+# the back seat seam fades out halfway down. Both are drawn through to the
+# crotch, with the fly's J stitch; loose fold marks beside the inseam go.
+BASE_TRACE = {
+    'f-base': {'clear': [[241, 183, 256, 446], [256, 184, 297, 363], [224, 468, 246, 640], [250, 468, 294, 640]], 'lines': [
+        ('c', [(248.6, 184), (248.5, 220), (248.4, 260), (248.3, 300), (248.2, 345), (247.4, 372), (246.3, 400), (245.4, 425), (245, 441)]),
+        ('c', [(289.5, 188), (290.5, 230), (291, 290), (290, 315), (287, 330), (281, 342), (272, 350), (260, 355.5), (248.5, 358)])]},
+    'b-base': {'clear': [[243, 156, 258, 452]], 'lines': [
+        ('c', [(250.4, 157), (250.6, 200), (250.6, 250), (250.5, 330), (250.2, 390), (249.5, 425), (248.3, 449)])]},
+}
+
+
 
 def curve(pts, kind):
     """Dense points along a stroke: 'c' a smooth curve through the points,
@@ -432,9 +445,20 @@ def curve(pts, kind):
     return np.array(out)
 
 
-def trace_layer(name, L2):
+def crotch_lift(R, back):
+    """The photo's crotch shadow is a wide soft smudge (a grey blot on pale
+    cloth): eased to under half, so the seam reads as a line in light shade."""
+    h, w = R.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / K
+    cx, cy, rx, ry = (249, 405, 95, 135) if back else (245, 430, 80, 115)
+    m = np.clip(1.25 - np.hypot((xx - cx) / rx, (yy - cy) / ry), 0, 1)
+    m = np.clip(m * 2.0, 0, 1) * 0.55
+    return np.where(R < 1, R + (1 - R) * m, R)
+
+
+def trace_layer(name, L2, table=None):
     """(lines 0..1, clear 0..1, soft 0..1) at 2x for a traced page, else None."""
-    t = TRACE.get(name)
+    t = (table or TRACE).get(name)
     if not t: return None
     ss = 3
     shape2 = L2.shape
@@ -683,7 +707,13 @@ def build_view(base_name, pages, out_map, out_sheet, out_true):
     rgb_b2 = load2(base_name)
     Lb2 = rgb_b2.mean(2)
     alpha_b2 = cloth_alpha2(Lb2)
-    Rb2 = hd_map(Rb0, keepb, Lb2, alpha_b2, ref, 1.2)
+    Rb2, Sb2 = hd_map(Rb0, keepb, Lb2, alpha_b2, ref, 1.2, smooth=True)
+    back = base_name.startswith('b-')
+    Rb2, Sb2 = crotch_lift(Rb2, back), crotch_lift(Sb2, back)
+    bt = trace_layer(base_name, Lb2, BASE_TRACE)
+    if bt:
+        Rb2 = Rb2 * (1 - bt[1]) + Sb2 * bt[1]
+        Rb2 = np.minimum(Rb2, Sb2 * (1 - LINE_DEPTH * bt[0]))
     if base_name == 'f-base':
         Rb2 = heal_band(Rb2, K)
     save_map(out_map, Rb2, alpha_b2)
@@ -740,6 +770,12 @@ def build_view(base_name, pages, out_map, out_sheet, out_true):
         alpha_o2 = cloth_alpha2(rgb_o2.mean(2))
         # (Pick stitches are pale dashes; the dark gaps between them are not lines.)
         Ro2, So2 = hd_map(Ro0, keepo, rgb_o2.mean(2) * fac, alpha_o2, ref, 1.25, fill=name != 'f-pickstitch', smooth=True)
+        Ro2, So2 = crotch_lift(Ro2, back), crotch_lift(So2, back)
+        if bt:
+            # The same clean centre lines on every page, so a patch that
+            # reaches the middle never paints the photo's faded seam back.
+            Ro2 = Ro2 * (1 - bt[1]) + So2 * bt[1]
+            Ro2 = np.minimum(Ro2, So2 * (1 - LINE_DEPTH * bt[0]))
         tr = trace_layer(name, rgb_o2.mean(2))
         if tr:
             # The traced lines over the page's smooth light (see TRACE).
