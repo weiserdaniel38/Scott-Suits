@@ -2,7 +2,10 @@
 // detailed questions ... guess measurements based on measurements we
 // already know work", "body shape questions too", "only for admin").
 //
-// Shop admin only: My Account > Fit Questionnaire. One topic per screen:
+// Shop admin only, in the measuring sections (Daniel, 2026-12-20: "put it
+// in the measuring section"): My Account > Measure a Client (fills the
+// open client's grid) and the order flow's Measurements step (fills this
+// suit). One topic per screen:
 // height/weight/age, the sizes that already fit them, two optional
 // self-measurements, then body shape pictures (belly, seat, thighs,
 // shoulders, arms, posture) and fit/fabric. The result is a full set of
@@ -19,11 +22,11 @@
 // a client's numbers. Tested leave-one-out on those 8: see FQ_TEST below.
 // When more suits are delivered, refit the constants in FQ_MODEL.
 //
-// "Compare or fill in a client" shows a client's saved numbers next to the
-// estimate (to check the questionnaire on clients we already know), and
-// "Fill into Measure a Client" opens their measurements with the estimate
-// filled in, unsaved until Daniel checks it and taps Save. Uses mcCall /
-// mcSearch / mcOpen / mcKeepDraft from main.js.
+// In Measure a Client the result shows the client's saved numbers next to
+// the estimate (to check it on clients we already know); "Fill in these
+// numbers" puts it in their grid, unsaved until Daniel taps Save. Uses
+// mcClient / mcRenderGrid / mcCollect / mcKeepDraft / setMeasureMode /
+// saveDraft / refreshMeasHub from main.js.
 (function () {
   "use strict";
 
@@ -54,9 +57,9 @@
     ["cuff", "Cuff"], ["leg_length", "Full Pants Length"],
   ];
 
-  let A = {}; // answers
-  let step = 0;
-  let client = null; // picked client to compare / fill in
+
+
+
 
   const num = (v) => {
     const n = parseFloat(String(v == null ? "" : v).replace(",", "."));
@@ -77,7 +80,9 @@
 
   // Answers -> finished measurements (cm) + how sure each one is.
   function estimate(a) {
-    const H = parseHeight(a.height);
+    // Height in two boxes, feet and inches (Daniel, 2026-12-20).
+    const ft = num(a.heightFt);
+    const H = ft ? clamp(ft, 4, 7) * 12 + (num(a.heightIn) || 0) : parseHeight(a.height);
     const W = num(a.weight);
     if (!H || !W) return null;
     const M = FQ_MODEL;
@@ -214,160 +219,204 @@
     return "";
   }
 
-  // ---- rendering ----
-  const $ = (id) => document.getElementById(id);
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ A, step })); } catch (_) { /* private mode */ }
-  }
-  function load() {
-    try {
-      const d = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (d && d.A) { A = d.A; step = clamp(d.step | 0, 0, STEPS.length - 1); }
-    } catch (_) { /* ignore */ }
-  }
-  function field(id, label, ph, opts) {
-    opts = opts || {};
-    return '<div class="measure-field fs-field"><label for="fq_' + id + '">' + label + "</label>" +
-      '<div class="measure-input-wrap"><input id="fq_' + id + '" data-k="' + id + '" ' + (opts.text ? 'type="text"' : 'type="text" inputmode="decimal"') +
-      ' placeholder="' + ph + '" autocomplete="off" value="' + String(A[id] == null ? "" : A[id]).replace(/"/g, "&quot;") + '">' +
-      (opts.unit ? '<span class="measure-unit">' + opts.unit + "</span>" : "") + "</div></div>";
-  }
-  function chips(key, list) {
-    return '<div class="fq-chips" role="group">' + list.map(([v, l]) =>
-      '<button type="button" class="studio-chip' + (A[key] === v ? " active" : "") + '" data-chip="' + key + '" data-v="' + v + '">' + l + "</button>").join("") + "</div>";
-  }
-
-  function render() {
-    const box = $("fqBody");
-    if (!box) return;
-    const name = STEPS[step];
-    $("fqStep").textContent = name === "result" ? "Estimate" : "Step " + (step + 1) + " of " + (STEPS.length - 1);
-    $("fqBack").hidden = step === 0;
-    $("fqNext").hidden = name === "result";
-    $("fqNext").textContent = STEPS[step + 1] === "result" ? "See estimate" : "Next";
-    let h = "";
-    if (name === "basics") {
-      h = "<h4>The basics</h4>" + field("height", "Height", "e.g. 5'10 or 70", { unit: "in" }) + field("weight", "Weight", "e.g. 180", { unit: "lb" }) + field("age", "Age", "Optional");
-    } else if (name === "sizes") {
-      h = '<h4>Sizes that fit them well</h4><p class="account-section-note">Store sizes they wear now and like. Skip any they don\'t know.</p>' +
-        '<p class="account-section-note">T-shirt size</p>' + chips("tee", [["S", "S"], ["M", "M"], ["L", "L"], ["XL", "XL"], ["XXL", "XXL"], ["3XL", "3XL"]]) +
-        field("jacket", "Suit jacket size", "e.g. 40", { unit: "in" }) + chips("jacketLen", [["S", "Short"], ["R", "Regular"], ["L", "Long"]]) +
-        field("pantWaist", "Pants waist size", "e.g. 34", { unit: "in" }) + field("inseam", "Pants inseam size", "e.g. 30", { unit: "in" }) +
-        field("shirtSleeve", "Dress shirt sleeve", "e.g. 34", { unit: "in" }) + field("brands", "Brands that fit well", "Optional, e.g. Suitsupply slim", { text: true });
-    } else if (name === "self") {
-      h = '<h4>Two quick measurements</h4><p class="account-section-note">Optional. These make sleeve and pants length close to exact.</p>' +
-        field("selfSleeve", "Sleeve: shoulder bone to middle knuckle, arm relaxed", "e.g. 66", { unit: "cm" }) +
-        field("selfOutseam", "Outseam: top of the pants, down the side, to the floor, no shoes", "e.g. 104", { unit: "cm" });
-    } else if (SHAPES[name]) {
-      const g = SHAPES[name];
-      h = "<h4>" + g.title + '</h4><p class="account-section-note">' + g.note + " Tap the closest.</p>" +
-        '<div class="fq-pics" style="grid-template-columns:repeat(' + g.opts.length + ',1fr)">' + g.opts.map(([v, l]) =>
-          '<button type="button" class="fq-pic' + (A[name] === v ? " active" : "") + '" data-chip="' + name + '" data-v="' + v + '">' + picture(name, v) + "<span>" + l + "</span></button>").join("") + "</div>" +
-        (name === "shoulders" ? '<p class="account-section-note">Shoulder slope</p>' + chips("slope", [["sloping", "Sloping"], ["avg", "Average"], ["square", "Square"]]) : "");
-    } else if (name === "fit") {
-      const row = (t, k, list) => '<p class="account-section-note">' + t + "</p>" + chips(k, list);
-      h = "<h4>How they like it</h4>" +
-        row("Jacket fit", "jacketFit", [["vslim", "Very slim"], ["slim", "Slim"], ["classic", "Classic"]]) +
-        row("Pants fit", "pantsFit", [["vslim", "Very slim"], ["slim", "Slim"], ["straight", "Slim straight"], ["classic", "Classic"]]) +
-        row("Pants break", "breakLen", [["above", "Above shoe"], ["none", "No break"], ["slight", "Slight"], ["full", "Full"]]) +
-        row("Pants rise", "rise", [["low", "Low"], ["mid", "Medium"], ["high", "High"]]) +
-        row("Fabric", "fabric", [["crisp", "Crisp worsted"], ["soft", "Soft flannel or cashmere"]]);
-    } else {
-      h = resultHtml();
-    }
-    box.innerHTML = h;
-    $("fqMsg").hidden = true;
-  }
-
-  function resultHtml() {
-    const e = estimate(A);
-    if (!e) return '<p class="account-section-note">Add height and weight first.</p>';
-    const cm = client && client.measurements ? client.measurements : null;
-    const label = { good: "Good", fair: "Fair", rough: "Rough" };
-    let rows = "";
-    let off = [];
-    OUT.forEach(([k, l]) => {
-      const v = e.values[k];
-      const sv = cm && cm[k] != null && cm[k] !== "" ? +cm[k] : null;
-      let cmp = "";
-      if (sv != null) {
-        const d = r5(v - sv);
-        off.push(Math.abs(d));
-        cmp = '<span class="fq-saved">saved ' + sv + " (" + (d > 0 ? "+" : "") + d + ")</span>";
-      }
-      rows += '<div class="fq-row"><span>' + l + "</span><b>" + v + ' cm</b><em class="fq-' + e.sure[k] + '">' + label[e.sure[k]] + "</em>" + cmp + "</div>";
-    });
-    const avg = off.length ? r5(off.reduce((x, y) => x + y, 0) / off.length) : null;
-    return "<h4>Estimated finished measurements</h4>" +
-      '<p class="account-section-note">Finished suit sizes. Good = usually within 2 cm, Fair = 2 to 4, Rough = more. Check Rough ones in person.</p>' +
-      (client ? '<p class="account-section-note"><b>' + esc(client.name || client.email) + "</b>" + (avg != null ? " · average " + avg + " cm from their saved numbers" : " · no saved numbers yet") + "</p>" : "") +
-      '<div class="fq-table">' + rows + "</div>" +
-      (e.notes.length ? '<p class="account-section-note">' + e.notes.map(esc).join(" · ") + "</p>" : "") +
-      '<div class="fq-actions">' +
-      (client ? '<button type="button" class="btn-primary" id="fqFill">Fill into Measure a Client</button>' : "") +
-      '<button type="button" class="btn-ghost" id="fqPick">' + (client ? "Change client" : "Compare or fill in a client") + "</button>" +
-      '<button type="button" class="btn-ghost" id="fqRestart">Start over</button></div>' +
-      '<div id="fqClientFind" hidden><div class="measure-field fs-field"><label for="fqSearch">Client name or email</label><div class="measure-input-wrap"><input type="search" id="fqSearch" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div><div id="fqResults" class="mc-results brand-keep" aria-live="polite"></div></div>';
-  }
+  // ---- rendering: one quiz per container ----
+  // mount(root, { key, compareTo(), useLabel, onUse(est) })
+  //   compareTo: returns saved measurements to show next to the estimate
+  //   onUse: called with the estimate when the admin taps useLabel
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  function fillClient() {
-    const e = estimate(A);
-    if (!e || !client || typeof mcOpen !== "function") return;
-    const values = Object.assign({}, e.values, { height: e.height, weight: e.weight, measure_type: "finished" });
-    mcOpen(Object.assign({}, client, { measurements: Object.assign({}, client.measurements || {}, values) }));
-    if (typeof mcKeepDraft === "function") mcKeepDraft();
-    mcSay("mcMsg", "Estimated numbers from the questionnaire are filled in. Check them, then tap Save.");
-    const sec = $("adminMeasureClientSection");
-    if (sec) { sec.open = true; sec.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  }
+  function mount(root, opts) {
+    if (!root || root.dataset.fqMounted) return;
+    root.dataset.fqMounted = "1";
+    const key = KEY + (opts.key ? "_" + opts.key : "");
+    let A = {};
+    let step = 0;
+    try {
+      const d = JSON.parse(localStorage.getItem(key) || "null");
+      if (d && d.A) { A = d.A; step = clamp(d.step | 0, 0, STEPS.length - 1); }
+    } catch (_) { /* ignore */ }
+    const uid = "fq" + Math.random().toString(36).slice(2, 7);
+    root.classList.add("fq-root");
+    root.innerHTML = '<div class="fq-head" data-r="step"></div><div class="fq-body brand-keep" data-r="body"></div>' +
+      '<p class="account-status-msg" data-r="msg" role="status" hidden></p>' +
+      '<div class="fq-nav"><button type="button" class="btn-ghost" data-r="back">Back</button><button type="button" class="btn-primary" data-r="next">Next</button></div>';
+    const R = (r) => root.querySelector('[data-r="' + r + '"]');
+    const say = (t) => { const m = R("msg"); m.textContent = t || ""; m.hidden = !t; };
+    const save = () => { try { localStorage.setItem(key, JSON.stringify({ A, step })); } catch (_) { /* private mode */ } };
 
-  const FQ_LIST = { input: "fqSearch", box: "fqResults", msg: "fqMsg", seq: 0, pick: (c) => { client = c; render(); } };
-  let searchTimer = null;
+    function field(id, label, ph, o) {
+      o = o || {};
+      return '<div class="measure-field fs-field"><label for="' + uid + id + '">' + label + "</label>" +
+        '<div class="measure-input-wrap"><input id="' + uid + id + '" data-k="' + id + '" type="text"' + (o.text ? "" : ' inputmode="decimal"') +
+        ' placeholder="' + ph + '" autocomplete="off" value="' + esc(A[id] == null ? "" : A[id]) + '">' +
+        (o.unit ? '<span class="measure-unit">' + o.unit + "</span>" : "") + "</div></div>";
+    }
+    function chips(k, list) {
+      return '<div class="fq-chips" role="group">' + list.map(([v, l]) =>
+        '<button type="button" class="studio-chip' + (A[k] === v ? " active" : "") + '" data-chip="' + k + '" data-v="' + v + '">' + l + "</button>").join("") + "</div>";
+    }
+    const row = (t, k, list) => '<p class="account-section-note">' + t + "</p>" + chips(k, list);
 
-  function init() {
-    const section = $("adminFitQuizSection");
-    if (!section) return;
-    load();
-    section.addEventListener("toggle", () => { if (section.open) render(); });
-    section.addEventListener("input", (ev) => {
+    function resultHtml() {
+      const e = estimate(A);
+      if (!e) return '<p class="account-section-note">Add height and weight first.</p>';
+      const cm = opts.compareTo ? opts.compareTo() : null;
+      const label = { good: "Good", fair: "Fair", rough: "Rough" };
+      const off = [];
+      const rows = OUT.map(([k, l]) => {
+        const v = e.values[k];
+        const sv = cm && cm[k] != null && cm[k] !== "" && +cm[k] > 0 ? +cm[k] : null;
+        let cmp = "";
+        if (sv != null) {
+          const d = r5(v - sv);
+          off.push(Math.abs(d));
+          cmp = '<span class="fq-saved">saved ' + sv + " (" + (d > 0 ? "+" : "") + d + ")</span>";
+        }
+        return '<div class="fq-row"><span>' + l + "</span><b>" + v + ' cm</b><em class="fq-' + e.sure[k] + '">' + label[e.sure[k]] + "</em>" + cmp + "</div>";
+      }).join("");
+      const avg = off.length ? r5(off.reduce((x, y) => x + y, 0) / off.length) : null;
+      return "<h4>Estimated finished measurements</h4>" +
+        '<p class="account-section-note">Finished suit sizes. Good = usually within 2 cm, Fair = 2 to 4, Rough = more. Check Rough ones in person.</p>' +
+        (avg != null ? '<p class="account-section-note">Average ' + avg + " cm from their saved numbers.</p>" : "") +
+        '<div class="fq-table">' + rows + "</div>" +
+        (e.notes.length ? '<p class="account-section-note">' + e.notes.map(esc).join(" · ") + "</p>" : "") +
+        '<div class="fq-actions"><button type="button" class="btn-primary" data-r="use">' + (opts.useLabel || "Use these numbers") + "</button>" +
+        '<button type="button" class="btn-ghost" data-r="restart">Start over</button></div>';
+    }
+
+    function render() {
+      const name = STEPS[step];
+      R("step").textContent = name === "result" ? "Estimate" : "Step " + (step + 1) + " of " + (STEPS.length - 1);
+      R("back").hidden = step === 0;
+      R("next").hidden = name === "result";
+      R("next").textContent = STEPS[step + 1] === "result" ? "See estimate" : "Next";
+      let h = "";
+      if (name === "basics") {
+        h = "<h4>The basics</h4>" + '<div class="fq-pair">' + field("heightFt", "Height", "5", { unit: "ft" }) + field("heightIn", "&nbsp;", "10", { unit: "in" }) + "</div>" + field("weight", "Weight", "e.g. 180", { unit: "lb" }) + field("age", "Age", "Optional");
+      } else if (name === "sizes") {
+        h = '<h4>Sizes that fit them well</h4><p class="account-section-note">Store sizes they wear now and like. Skip any they don\'t know.</p>' +
+          row("T-shirt size", "tee", [["S", "S"], ["M", "M"], ["L", "L"], ["XL", "XL"], ["XXL", "XXL"], ["3XL", "3XL"]]) +
+          field("jacket", "Suit jacket size", "e.g. 40", { unit: "in" }) + chips("jacketLen", [["S", "Short"], ["R", "Regular"], ["L", "Long"]]) +
+          field("pantWaist", "Pants waist size", "e.g. 34", { unit: "in" }) + field("inseam", "Pants inseam size", "e.g. 30", { unit: "in" }) +
+          field("shirtSleeve", "Dress shirt sleeve", "e.g. 34", { unit: "in" }) + field("brands", "Brands that fit well", "Optional, e.g. Suitsupply slim", { text: true });
+      } else if (name === "self") {
+        h = '<h4>Two quick measurements</h4><p class="account-section-note">Optional. These make sleeve and pants length close to exact.</p>' +
+          field("selfSleeve", "Sleeve: shoulder bone to middle knuckle, arm relaxed", "e.g. 66", { unit: "cm" }) +
+          field("selfOutseam", "Outseam: top of the pants, down the side, to the floor, no shoes", "e.g. 104", { unit: "cm" });
+      } else if (SHAPES[name]) {
+        const g = SHAPES[name];
+        h = "<h4>" + g.title + '</h4><p class="account-section-note">' + g.note + " Tap the closest.</p>" +
+          '<div class="fq-pics" style="grid-template-columns:repeat(' + g.opts.length + ',1fr)">' + g.opts.map(([v, l]) =>
+            '<button type="button" class="fq-pic' + (A[name] === v ? " active" : "") + '" data-chip="' + name + '" data-v="' + v + '">' + picture(name, v) + "<span>" + l + "</span></button>").join("") + "</div>" +
+          (name === "shoulders" ? row("Shoulder slope", "slope", [["sloping", "Sloping"], ["avg", "Average"], ["square", "Square"]]) : "");
+      } else if (name === "fit") {
+        h = "<h4>How they like it</h4>" +
+          row("Jacket fit", "jacketFit", [["vslim", "Very slim"], ["slim", "Slim"], ["classic", "Classic"]]) +
+          row("Pants fit", "pantsFit", [["vslim", "Very slim"], ["slim", "Slim"], ["straight", "Slim straight"], ["classic", "Classic"]]) +
+          row("Pants break", "breakLen", [["above", "Above shoe"], ["none", "No break"], ["slight", "Slight"], ["full", "Full"]]) +
+          row("Pants rise", "rise", [["low", "Low"], ["mid", "Medium"], ["high", "High"]]) +
+          row("Fabric", "fabric", [["crisp", "Crisp worsted"], ["soft", "Soft flannel or cashmere"]]);
+      } else {
+        h = resultHtml();
+      }
+      R("body").innerHTML = h;
+      say("");
+    }
+
+    root.addEventListener("input", (ev) => {
       const k = ev.target && ev.target.dataset && ev.target.dataset.k;
       if (k) { A[k] = ev.target.value; save(); }
-      if (ev.target && ev.target.id === "fqSearch") {
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => mcSearch(false, FQ_LIST), 300);
-      }
     });
-    section.addEventListener("click", (ev) => {
+    root.addEventListener("click", (ev) => {
       const b = ev.target.closest("button");
-      if (!b || !section.contains(b)) return;
+      if (!b || !root.contains(b)) return;
       if (b.dataset.chip) {
         const k = b.dataset.chip;
         A[k] = A[k] === b.dataset.v ? "" : b.dataset.v;
-        save();
-        const picStep = !!SHAPES[k];
-        render();
-        if (picStep && A[k] && step < STEPS.length - 1) { step++; save(); render(); }
+        // A shape picture moves on by itself; chips stay put.
+        if (SHAPES[k] && A[k] && step < STEPS.length - 1) step++;
+        save(); render();
         return;
       }
-      if (b.id === "fqNext") {
-        if (STEPS[step] === "basics" && !estimate(A)) {
-          mcSay("fqMsg", "Height and weight are needed. Height like 5'10 or 70.");
-          return;
-        }
+      const r = b.dataset.r;
+      if (r === "next") {
+        if (STEPS[step] === "basics" && !estimate(A)) { say("Height (feet and inches) and weight are needed."); return; }
         step = Math.min(STEPS.length - 1, step + 1); save(); render();
-      } else if (b.id === "fqBack") {
+      } else if (r === "back") {
         step = Math.max(0, step - 1); save(); render();
-      } else if (b.id === "fqRestart") {
-        A = {}; step = 0; client = null; save(); render();
-      } else if (b.id === "fqPick") {
-        const f = $("fqClientFind");
-        f.hidden = !f.hidden;
-        if (!f.hidden) { mcSearch(false, FQ_LIST); $("fqSearch").focus(); }
-      } else if (b.id === "fqFill") {
-        fillClient();
+      } else if (r === "restart") {
+        A = {}; step = 0; save(); render();
+      } else if (r === "use") {
+        const e = estimate(A);
+        if (e && opts.onUse) opts.onUse(e);
       }
     });
+    render();
+    return { render };
+  }
+
+  // ---- where it lives (admin only; main.js shows/hides the boxes) ----
+  function init() {
+    // 1) My Account > Measure a Client: estimate for the open client, shown
+    //    next to their saved numbers, filled into the grid unsaved.
+    const mcBtn = document.getElementById("mcQuizBtn");
+    const mcBox = document.getElementById("mcQuiz");
+    if (mcBtn && mcBox) {
+      let quiz = null;
+      mcBtn.addEventListener("click", () => {
+        mcBox.hidden = !mcBox.hidden;
+        mcBtn.classList.toggle("open", !mcBox.hidden);
+        if (!mcBox.hidden) {
+          if (!quiz) {
+            quiz = mount(mcBox, {
+              key: "client",
+              useLabel: "Fill in these numbers",
+              compareTo: () => (typeof mcClient !== "undefined" && mcClient ? mcClient.measurements : null),
+              onUse: (e) => {
+                if (typeof mcClient === "undefined" || !mcClient) return;
+                const values = Object.assign({}, e.values, { height: e.height, weight: e.weight });
+                mcRenderGrid(Object.assign({}, mcClient.measurements || {}, mcCollect(), values), "finished");
+                mcKeepDraft();
+                mcSay("mcMsg", "Estimated numbers are filled in. Check them, then tap Save.");
+                mcBox.hidden = true;
+                mcBtn.classList.remove("open");
+                document.getElementById("mcGrid").scrollIntoView({ behavior: "smooth", block: "start" });
+              },
+            });
+          } else quiz.render();
+        }
+      });
+    }
+    // 2) Order flow > Measurements step: fills this suit's measurements.
+    const ordBtn = document.getElementById("fitQuizToggleBtn");
+    const ordBox = document.getElementById("fitQuizPanel");
+    if (ordBtn && ordBox) {
+      let quiz = null;
+      ordBtn.addEventListener("click", () => {
+        ordBox.hidden = !ordBox.hidden;
+        ordBtn.classList.toggle("open", !ordBox.hidden);
+        if (!ordBox.hidden && !quiz) {
+          quiz = mount(ordBox, {
+            key: "order",
+            useLabel: "Use these measurements",
+            onUse: (e) => {
+              if (typeof setMeasureMode === "function") setMeasureMode("finished");
+              const values = Object.assign({}, e.values, { height: e.height, weight: e.weight });
+              MEASUREMENTS.forEach((m) => {
+                const el = document.getElementById("m_" + m.id);
+                if (el && values[m.id] !== undefined) el.value = values[m.id];
+              });
+              if (typeof saveDraft === "function") saveDraft();
+              if (typeof refreshMeasHub === "function") refreshMeasHub();
+              ordBox.hidden = true;
+              ordBtn.classList.remove("open");
+              const note = document.getElementById("fitQuizDone");
+              if (note) note.hidden = false;
+            },
+          });
+        } else if (quiz && !ordBox.hidden) quiz.render();
+      });
+    }
   }
   window.fitQuizEstimate = estimate; // for checks in the console
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
