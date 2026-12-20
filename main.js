@@ -11244,6 +11244,7 @@ function refreshMeasHub() {}
     if (!measWizOpen) return;
     wiz.dataset.route = "finished";
     wiz.dataset.branch = "know";
+    wiz.dataset.fromQuiz = "1";
     buildPages();
     idx = pages.indexOf("review");
     if (idx < 0) idx = 0;
@@ -11302,6 +11303,7 @@ function refreshMeasHub() {}
       nextBtn.hidden = true;
     };
     const pickRoute = (route) => () => {
+      delete wiz.dataset.fromQuiz;
       wiz.dataset.route = route;
       if (route !== "pro") measuredBy = null;
       const mode = route === "body" ? "body" : "finished";
@@ -11313,6 +11315,7 @@ function refreshMeasHub() {}
       go(1);
     };
     const pickBranch = (branch) => () => {
+      delete wiz.dataset.fromQuiz;
       if (wiz.dataset.branch !== branch) wiz.dataset.route = "";
       wiz.dataset.branch = branch;
       buildPages();
@@ -11649,6 +11652,17 @@ function refreshMeasHub() {}
 
   function go(step, force) {
     const key = pages[idx];
+    // Back from Review after the fit questionnaire returns to its estimate,
+    // not the last measurement page and its video (Daniel, 2026-12-20).
+    if (step < 0 && key === "review" && wiz.dataset.fromQuiz === "1") {
+      delete wiz.dataset.fromQuiz;
+      wiz.dataset.route = "";
+      wiz.dataset.branch = "fitquiz";
+      buildPages();
+      idx = pages.indexOf("fitquiz");
+      render();
+      return;
+    }
     if (step > 0 && key === "saved") {
       close();
       startDesigning();
