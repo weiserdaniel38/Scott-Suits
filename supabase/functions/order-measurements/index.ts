@@ -55,6 +55,10 @@
 //       Past Orders, and copies the old suit's picture onto it (no redraw).
 //       -> { ok }
 //
+// Fit questionnaire (Daniel, 2026-12-20). Shop admin only.
+//   { action: "save_fit_quiz", answers, estimate, saved, client_id, client_name }
+//       Logs one questionnaire compared to a client (table fit_quiz_log).
+//
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -386,6 +390,24 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    // Fit questionnaire log (Daniel, 2026-12-20): the answers, the estimate
+    // and the compared client's saved numbers, for tuning the estimate.
+    if (input.action === "save_fit_quiz") {
+      if (!who.admin) return json({ error: "only the shop admin can use this" }, 403);
+      const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
+      const answers = obj(input.answers);
+      if (!answers || JSON.stringify(input).length > 20000) return json({ error: "bad answers" }, 400);
+      const cid = String(input.client_id || "");
+      const { error } = await supabase.from("fit_quiz_log").insert({
+        client_id: /^[0-9a-f-]{36}$/i.test(cid) ? cid : null,
+        client_name: String(input.client_name || "").slice(0, 200) || null,
+        answers,
+        estimate: obj(input.estimate),
+        saved: obj(input.saved),
+      });
+      if (error) throw new Error(error.message);
+      return json({ ok: true });
+    }
     if (input.action === "find_clients" || input.action === "save_client" || input.action === "create_client" || input.action === "client_cart") {
       if (!who.admin) return json({ error: "only the shop admin can use this" }, 403);
       return json(await clientAction(input));
