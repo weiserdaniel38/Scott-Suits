@@ -34,7 +34,7 @@
   const FQ_MODEL = {
     chest: [8.19, 63.45], stomach: [-52.07, 96.71], hips: [-4.01, 68.55], shoulder: [13.02, 21.27],
     back: [19.73, 0.798], sleeve: [36.33, 0.374], leg: [-15.39, 1.645],
-    bicepR: 0.358, wristR: 0.25, crotchR: 0.666, waistUnderStomach: 6.75,
+    bicepR: 0.37, wristR: 0.25, crotchR: 0.65, waistUnderStomach: 6.75,
   };
   // Store size -> our finished cm. Checked on Daniel's own answers vs his
   // proven suit (2026-12-20, fit_quiz_log #1): our slim jacket chest ~ the
@@ -119,8 +119,10 @@
     o.shoulder += { narrow: -1.5, broad: 1.5 }[a.shoulders] || 0;
     if (J) conf("shoulder", 1.5);
 
-    const bellyChest = { flat: -12, slight: -8, round: -4, big: 1 }[a.belly];
-    const bellyWaist = { flat: 3, slight: 6, round: 9, big: 12 }[a.belly];
+    // Belly/seat scales re-set on Daniel's confirmed answers (2026-12-20:
+    // his belly IS flat and seat IS average, fit_quiz_log #4).
+    const bellyChest = { flat: -6, slight: -3, round: 0, big: 4 }[a.belly];
+    const bellyWaist = { flat: 7, slight: 9.5, round: 12, big: 15 }[a.belly];
     const waistKnown = P ? P * 2.54 + FQ_SIZES.pants : null;
     const st = [];
     if (bellyChest != null) st.push(o.chest + bellyChest);
@@ -141,8 +143,8 @@
     if (waistKnown) conf("waist", 0.9);
     else if (a.belly && J) conf("waist", 3.5);
 
-    const seatOver = { flat: 6, avg: 11, full: 15 }[a.seat];
-    o.hips = waistKnown ? waistKnown + (seatOver != null ? seatOver : 11) : lin("hips", s) + ({ flat: -4, full: 4 }[a.seat] || 0);
+    const seatOver = { flat: 8, avg: 14, full: 18 }[a.seat];
+    o.hips = waistKnown ? waistKnown + (seatOver != null ? seatOver : 14) : lin("hips", s) + ({ flat: -4, full: 4 }[a.seat] || 0);
     if (waistKnown && a.seat) conf("hips", 1.5);
     else if (waistKnown) conf("hips", 3.8);
     else if (a.seat) conf("hips", 3.5);
@@ -151,7 +153,7 @@
     o.knee = Math.max(0.42 * o.hips, 0.67 * o.thigh);
     o.crotch = M.crotchR * o.hips + ({ round: 1, big: 3 }[a.belly] || 0) + ({ low: -3, high: 3 }[a.rise] || 0);
     if (sure.hips !== "rough") { conf("thigh", a.thighs ? 2.5 : 3.5); conf("knee", 2.2); conf("crotch", 2.8); }
-    o.cuff = o.hips < 108 ? 33 : o.hips < 118 ? 34 : 36;
+    o.cuff = o.hips < 110 ? 33 : o.hips < 120 ? 34 : 36;
 
     o.bicep = Math.max(35, M.bicepR * o.chest) + ({ slim: -1, full: 3 }[a.arms] || 0);
     o.wrist = clamp(M.wristR * o.chest + (a.arms === "full" ? 0.5 : 0), 25, 31);
