@@ -187,7 +187,7 @@ def cloth_alpha2(L2, thresh=150):
     return np.clip((a - 0.5) * 2.6 + 0.5, 0, 1)
 
 
-def hd_map(R1, keep1, L2, alpha2, ref, detail):
+def hd_map(R1, keep1, L2, alpha2, ref, detail, fill=True, smooth=False):
     """The 1x smooth map doubled, plus the sharp page's own lines where the
     1x analysis found a line. Outside the cloth the map carries the nearest
     cloth value, so the smooth outline never shows backdrop."""
@@ -211,7 +211,260 @@ def hd_map(R1, keep1, L2, alpha2, ref, detail):
     S = S * t + carried * (1 - t)
     S = S * (1 - 0.16 * np.clip(1 - dist / 14.0, 0, 1))
     k2 = np.clip(gb(up(keep1), 1.5), 0, 1) * np.clip((dist - 2) / 3.0, 0, 1)
-    return S + d2 * k2 * detail / ref
+    out = S + d2 * k2 * detail / ref
+    # Every seam and edge drawn through at one depth (see line_fill).
+    if fill: out = np.minimum(out, S - line_fill(L2, dist) * LINE_DEPTH)
+    return (out, S) if smooth else out
+
+
+LINE_DEPTH = 0.55
+
+
+def ridge(L, s):
+    """How strongly each pixel sits on a thin dark line of width ~s."""
+    xx = ndimage.gaussian_filter(L, s, order=(0, 2))
+    yy = ndimage.gaussian_filter(L, s, order=(2, 0))
+    xy = ndimage.gaussian_filter(L, s, order=(1, 1))
+    return np.maximum((xx + yy) / 2 + np.sqrt(((xx - yy) / 2) ** 2 + xy ** 2), 0) * s * s
+
+
+def line_fill(L2, dist, hi=10.0, lo=2.5, least=70, mean=4.5):
+    """Daniel (2026-12-19): "make sure every single line is fully filled
+    out, no blurs in the middle of lines". The photos' seams and tab edges
+    fade in and out along their length, and the line mask of the 1x
+    analysis drops their faint stretches. Here each thin dark line of the
+    sharp page is followed as a whole (strong stretches carry their faint
+    ones, loose specks and cloth texture are dropped) and returned as a
+    0..1 line of even strength with the page's own shape and width."""
+    r = np.maximum(ridge(L2, 1.3), ridge(L2, 2.0)) * np.clip((dist - 4) / 3.0, 0, 1)
+    weak = ndimage.binary_closing(r > lo, np.ones((3, 3), bool))
+    lab, n = ndimage.label(weak, np.ones((3, 3)))
+    if not n: return np.zeros_like(r)
+    mx = ndimage.maximum(r, lab, range(1, n + 1))
+    mn = ndimage.mean(r, lab, range(1, n + 1))
+    ok = np.zeros(n + 1, bool)
+    for i, sl in enumerate(ndimage.find_objects(lab), 1):
+        ok[i] = mx[i - 1] > hi and mn[i - 1] > mean and max(sl[0].stop - sl[0].start, sl[1].stop - sl[1].start) >= least
+    prof = np.clip(r / np.maximum(gb(ndimage.maximum_filter(r, 7), 1.0), 1e-3), 0, 1) ** 1.5 * ok[lab]
+    return gb(prof, 0.5)
+
+
+# --- Traced lines (Daniel 2026-12-19: "make sure every single line is fully
+# filled out, no blurs in the middle of lines, like the closure tabs") -------
+# On the photos an edge is often only a soft highlight that fades along its
+# length (a tab's outline, a curved pocket mouth), and the enlarger turns a
+# soft pleat edge into a zigzag. Those options' lines are traced here once
+# from his pictures (photo units, read off the 4x pages) and drawn through
+# as one clean, even line; inside 'clear' the photo's own broken line detail
+# is dropped (its smooth light stays), so nothing fuzzy shows beside them.
+LINE_W = 2.7   # 2x pixels
+
+
+TOP_X = [70, 85, 100, 115, 130, 145, 160, 175, 190, 205, 250, 280, 295, 310, 325, 340, 355, 370, 385, 400, 415, 430]
+TOP_Y = [124.5, 123.5, 123.5, 124, 125, 126, 127, 127.5, 128, 129, 129, 129, 128.5, 128, 127, 126.5, 125.5, 125, 124, 123.5, 123.5, 126]
+SEAM_X = [70, 100, 130, 160, 190, 220, 235, 250, 280, 310, 340, 370, 400, 430]
+SEAM_Y = [169, 170, 171.5, 174.5, 176, 177.5, 178, 177.5, 176.5, 175, 173, 170.5, 169.5, 169]
+
+
+def band_top(x):
+    """The front waistband's top edge on the base photo (measured)."""
+    return float(np.interp(x, TOP_X, TOP_Y))
+
+
+def top_line(x0, x1, off):
+    """The right half-band's top edge: `off` under the band top at the tab,
+    easing up into the band's own edge at the hip."""
+    return ('c', [(x, band_top(x) + off + (1.0 - off) * max(0.0, (x - 300) / (x1 - 300.0))) for x in np.linspace(x0, x1, 12)])
+
+
+def seam_line(x0, x1):
+    return ('seam', (x0, x1))
+
+
+def follow_seam(L2, x0, x1):
+    """The page's own waist seam between two x: at each step the darkest
+    thin line near where the base has it, then smoothed."""
+    r = ridge(L2, 1.6)
+    xs = np.arange(x0, x1 + 0.01, 2.0)
+    ys = []
+    for x in xs:
+        y0 = float(np.interp(x, SEAM_X, SEAM_Y))
+        seg = r[int((y0 - 3.5) * K):int((y0 + 3.5) * K), int(x * K) - 1:int(x * K) + 2].mean(1)
+        ys.append(y0 - 3.5 + seg.argmax() / float(K) if seg.max() > 2.5 else y0)
+    ys = ndimage.gaussian_filter1d(ndimage.median_filter(np.array(ys), 5, mode='nearest'), 2.0, mode='nearest')
+    return list(zip(xs.tolist(), ys.tolist()))
+
+
+def tab(outline, top_off, hole=None, seam_to=None, clear_x0=None):
+    """A closure tab: its outline from the top corner round to the fly, the
+    right half-band's top edge running on to the hip, the seam running in
+    under it, the fly's first stitch and the buttonhole."""
+    x_top = outline[0][0]
+    lines = [('c', outline), top_line(x_top, 428, top_off), ('p', [(249.5, 177), (249.5, 183)])]
+    cx0 = clear_x0 if clear_x0 is not None else min(p[0] for p in outline) - 8
+    if seam_to: lines.append(seam_line(cx0 - 6, seam_to))
+    if hole: lines.append(('p', hole))
+    lines.append(seam_line(250, 346))
+    # (Left of the tab the photo leaves loose dashes under the band's top.)
+    return {'clear': [[cx0, 125, 253, 182], [250, 125, 440, 140], [cx0 - 48, 126, cx0 + 4, 142], [249, 171, 346, 184]], 'lines': lines}
+
+
+ROUND = [(211, 131.5), (203, 133.5), (197, 137.5), (193, 143.5), (191.5, 150), (193, 157.5), (197, 164.5),
+         (203, 170), (211, 173.5), (222, 175.6), (235, 176.6), (249.5, 177)]
+LONGROUND = [(200, 134.9), (190, 137.5), (181, 142.5), (175, 149.5), (172.5, 157), (174, 164.5), (179, 171),
+             (187, 175.5), (198, 177.6), (212, 178), (235, 177.6), (249.5, 177)]
+ARROW = [(214, 132.2), (181.5, 151.5), (213, 175.6), (219, 177), (249.5, 177.3)]
+SQUARE = [(196, 132.6), (193, 133.6), (192.5, 137), (192.5, 171), (193.5, 175), (197, 176.4), (249.5, 177.3)]
+LONGSQUARE = [(172, 131.2), (169.5, 132.2), (169, 136), (169, 172), (170, 175.5), (174, 176.6), (249.5, 177.3)]
+TRACE = {
+    'f-tab-round': tab(ROUND, 2.6, [(225, 152), (234, 152)], 222),
+    'f-tab-round-nobh': tab(ROUND, 2.6, None, 222),
+    'f-tab-longround': tab(LONGROUND, 5.9, [(207, 153), (222, 153)], 190),
+    'f-tab-arrow': {**tab(ARROW, 3.2, [(230, 152), (237, 152)], 211), 'kind': 'p'},
+    'f-tab-arrow-nobh': {**tab(ARROW, 3.2, None, 211), 'kind': 'p'},
+    'f-tab-square': {**tab(SQUARE, 3.6, [(230, 153.6), (241, 153.6)], 193.5), 'kind': 'p'},
+    'f-tab-square-nobh': {**tab(SQUARE, 3.6, None, 193.5), 'kind': 'p'},
+    'f-tab-longsquare': {**tab(LONGSQUARE, 2.2, [(201, 152.8), (213, 152.8)], 170), 'kind': 'p'},
+    'f-band-centered': {'clear': [[241, 131, 255, 176]], 'lines': [('p', [(247.5, 130.5), (247.5, 177)])]},
+    # Curved (moon) pocket mouths, from the waist seam out to the side.
+    'f-fpocket-moon': {'clear': [[44, 180, 122, 282], [370, 180, 450, 282]], 'lines': [
+        ('c', [(114.5, 177), (112, 188), (108, 200), (102.5, 213), (96, 225), (88, 237), (79, 248), (68, 258), (57, 266), (45, 272.5), (36, 276)]),
+        ('c', [(377.5, 177), (380, 188), (384, 200), (389, 212), (395, 224), (402, 236), (411, 247), (421, 257), (432, 265), (445, 272), (455, 276)])]},
+    # Side seam pockets: the opening runs just inside the side seam.
+    'f-fpocket-onseam': {'clear': [[40, 180, 92, 292], [398, 180, 455, 292]], 'lines': [
+        ('c', [(72.5, 177), (66, 200), (59, 222), (52, 245), (46.5, 262)]),
+        ('c', [(417.5, 177), (424, 200), (431, 222), (438, 245), (443.5, 262)])]},
+    # Pleats: the fold as one clean line that fades out where the pleat
+    # opens; the enlarger's zigzag along it is smoothed away ('soft').
+    'f-pleat-single': {'soft': [[108, 182, 150, 378], [342, 182, 384, 378]], 'lines': [
+        ('c', [(141, 178), (140, 205), (136, 230), (131, 255), (126, 280), (121, 300), (118, 330), (116.5, 352), (116, 372)], 'fade'),
+        ('c', [(350, 178), (351, 205), (355, 230), (359, 255), (362, 280), (366, 300), (369, 330), (371, 352), (372, 372)], 'fade')]},
+    'f-pleat-double': {'soft': [[88, 182, 152, 378], [342, 182, 412, 378]], 'lines': [
+        ('c', [(141, 178), (142, 200), (141, 215), (139, 235), (137, 250), (134, 270), (132, 290), (130, 310), (128, 330), (127, 352)], 'fade'),
+        ('c', [(110, 178), (107, 200), (102, 220), (99, 235), (97, 252)], 'fade'),
+        ('c', [(351, 178), (351, 200), (352, 220), (354, 240), (356, 260), (359, 280), (362, 300), (364, 320), (366, 346)], 'fade'),
+        ('c', [(384, 178), (387, 200), (390, 215), (394, 232), (398, 245), (401, 262)], 'fade')]},
+    # Cuffs: the turn-up's top edge straight across each leg.
+    'f-cuff-35': {'clear': [[56, 1303, 178, 1311], [308, 1303, 430, 1311]], 'lines': [('p', [(56, 1307), (178, 1307)]), ('p', [(308, 1306.5), (430, 1306.5)])]},
+    'f-cuff-40': {'clear': [[56, 1281.5, 178, 1289.5], [308, 1281.5, 430, 1289.5]], 'lines': [('p', [(56, 1285.5), (178, 1285.5)]), ('p', [(308, 1285.5), (430, 1285.5)])]},
+    'f-cuff-50': {'clear': [[56, 1274.5, 178, 1282.5], [308, 1274.5, 430, 1282.5]], 'lines': [('p', [(56, 1278.5), (178, 1278.5)]), ('p', [(308, 1278.5), (430, 1278.5)])]},
+    # Watch pocket in the waistband: a narrow welt.
+    'f-watch-topright': {'clear': [[66, 131, 132, 147]], 'lines': [
+        ('p', [(73, 137.8), (126, 138.8), (126, 141.8), (73, 140.8), (73, 137.8)])]},
+}
+
+# Back pockets. A double besom is three lines closed at both ends; a flap is
+# its top seam and its outline. The buttonhole is one short stitch line.
+BESOM_L = [('c', [(66.5, 238), (80, 234.5), (100, 231), (120, 228.5), (140, 227.3), (160, 227), (180, 227.5), (191.5, 228.3)]),
+           ('c', [(66, 243.5), (80, 241), (100, 237.5), (120, 235), (140, 233.5), (160, 233), (180, 233.5), (191.5, 234.3)]),
+           ('c', [(65, 248.5), (80, 246.5), (100, 243.5), (120, 241.2), (140, 239.8), (160, 239.2), (180, 239.5), (191.5, 240)]),
+           ('p', [(66.5, 238), (65, 248.5)]), ('p', [(191.5, 228.3), (191.5, 240)])]
+BESOM_R = [('c', [(309.5, 228), (330, 227), (350, 227.3), (370, 229), (390, 231.5), (410, 235), (425, 238.5), (432, 240.5)]),
+           ('c', [(309.5, 234), (330, 233), (350, 233.2), (370, 234.8), (390, 237.5), (410, 240.5), (433, 245.7)]),
+           ('c', [(309.5, 240), (330, 239), (350, 239.5), (370, 241), (390, 243.5), (410, 246.5), (425, 249.5), (434, 251)]),
+           ('p', [(309.5, 228), (309.5, 240)]), ('p', [(432, 240.5), (434, 251)])]
+BESOM_L_CLEAR = [[58, 221, 198, 254]]
+BESOM_R_CLEAR = [[303, 221, 440, 256]]
+HOLE_L = [('p', [(119.5, 264.5), (118.8, 276)])]
+TRACE.update({
+    'b-bp-nobuttons': {'clear': BESOM_L_CLEAR + BESOM_R_CLEAR, 'lines': BESOM_L + BESOM_R},
+    'b-bp-leftbutton': {'clear': BESOM_L_CLEAR + BESOM_R_CLEAR + [[106, 244, 134, 280]], 'lines': BESOM_L + BESOM_R + HOLE_L},
+    'b-bp-both-buttons': {'clear': BESOM_L_CLEAR + BESOM_R_CLEAR + [[106, 244, 134, 280], [355, 244, 383, 280]],
+                          'lines': BESOM_L + BESOM_R + HOLE_L + [('p', [(369.5, 264.5), (370.2, 276)])]},
+    'b-bp-right-button': {'clear': BESOM_R_CLEAR + [[367, 245, 395, 281]], 'lines': BESOM_R + [('p', [(381, 265.5), (381.5, 277)])]},
+    'b-bp-right-nobutton': {'clear': BESOM_R_CLEAR, 'lines': BESOM_R},
+    'b-bp-rhombus': {'clear': [[56, 219, 203, 275], [294, 219, 438, 275]], 'lines': [
+        ('p', [(67, 226.5), (100, 225.2), (140, 224.6), (180, 224.3), (197.5, 224.2)]),
+        ('p', [(67, 226.5), (62, 246), (119, 269.8), (190.5, 248), (197.5, 224.2)]),
+        ('p', [(120, 236), (120, 244)]),
+        ('p', [(299.5, 224.5), (340, 224.3), (380, 225.2), (430, 227.8)]),
+        ('p', [(299.5, 224.5), (305, 246.5), (376, 269.8), (432, 247), (430, 227.8)]),
+        ('p', [(375.5, 236), (375.5, 243.5)])]},
+    'b-bp-peach': {'clear': [[56, 220, 203, 271], [294, 219, 438, 271]], 'lines': [
+        ('p', [(68, 228.5), (110, 227.2), (150, 226.5), (198, 226)]),
+        ('c', [(68, 228.5), (63.5, 243), (66, 252), (75, 258), (90, 262), (120, 265), (150, 264), (175, 259.5), (190, 251), (196, 240), (198, 226)]),
+        ('p', [(121, 232), (121, 241)]),
+        ('p', [(299, 225), (340, 224.8), (380, 225.6), (430, 227.5)]),
+        ('c', [(299, 225), (301, 240), (306, 250), (318, 257.5), (340, 262), (370, 264), (400, 262.5), (420, 257), (430, 249), (433, 240), (430, 227.5)]),
+        ('p', [(375, 232), (375, 240)])]},
+})
+
+# Side adjusters: the strap or tab outline (the buckle itself is real metal
+# from the photo, see true_cells).
+TRACE.update({
+    'f-adj-arrowbelt': {'clear': [[50, 129, 130, 165], [344, 130, 440, 166]], 'lines': [
+        ('p', [(88, 139.5), (118, 139.5), (125, 149.8), (118, 160.5), (88, 160.2)]),
+        ('p', [(73, 134), (56.5, 144.5), (60.5, 157), (73, 157.5)]),
+        ('p', [(402, 139.5), (372, 139.5), (365, 150), (372, 160.6), (402, 161)]),
+        ('p', [(419, 135), (434, 145), (430, 157), (419, 158)])]},
+    'f-adj-sidebuckle': {'clear': [[58, 134, 102, 164], [388, 133, 432, 165]], 'lines': [
+        ('p', [(62, 139.5), (89, 143), (96.5, 150), (89, 157.5), (62, 160)]),
+        ('p', [(428, 137.5), (401, 141.5), (392.5, 150), (401, 158.5), (428, 161)])]},
+    'f-adj-sidebuttons': {'clear': [[60, 127, 108, 167.5], [383, 127, 432, 167.5]], 'lines': [
+        ('p', [(64, 131), (94, 131), (103, 148.5), (92.5, 165.5), (63, 166.5)]),
+        ('p', [(428, 131), (398, 131.5), (387, 149), (399, 166), (428, 167.5)])]},
+})
+
+
+
+def curve(pts, kind):
+    """Dense points along a stroke: 'c' a smooth curve through the points,
+    'p' straight runs with barely rounded corners."""
+    P = np.array(pts, np.float32)
+    if len(P) < 3 or kind == 'p':
+        out = [P[0]]
+        for a, b in zip(P[:-1], P[1:]):
+            n = max(2, int(np.hypot(*(b - a)) * 4))
+            out += [a + (b - a) * t for t in np.linspace(0, 1, n)[1:]]
+        D = np.array(out)
+        if len(P) > 2:
+            S = np.stack([ndimage.gaussian_filter1d(D[:, k], 2.5, mode='nearest') for k in (0, 1)], 1)
+            w = np.clip(np.minimum(np.arange(len(D)), np.arange(len(D))[::-1]) / 10.0, 0, 1)[:, None]
+            D = D * (1 - w) + S * w
+        return D
+    Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+    out = []
+    for i in range(1, len(Q) - 2):
+        p0, p1, p2, p3 = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]
+        for t in np.linspace(0, 1, 14, endpoint=False):
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(Q[-2])
+    return np.array(out)
+
+
+def trace_layer(name, L2):
+    """(lines 0..1, clear 0..1, soft 0..1) at 2x for a traced page, else None."""
+    t = TRACE.get(name)
+    if not t: return None
+    ss = 3
+    shape2 = L2.shape
+    im = Image.new('L', (shape2[1] * ss, shape2[0] * ss), 0)
+    d = ImageDraw.Draw(im)
+    w = int(round(LINE_W * ss))
+    r = LINE_W * ss / 2.0
+    for n, line in enumerate(t['lines']):
+        kind, pts = line[0], line[1]
+        if kind == 'c' and t.get('kind') == 'p' and n == 0: kind = 'p'
+        if kind == 'seam':
+            fs = follow_seam(L2, *pts)
+            kind, pts = 'c', fs[:-1:4] + [fs[-1]]
+        D = curve(pts, kind) * K * ss
+        if len(line) > 2:
+            # Fades out over its last half.
+            for q in range(0, len(D) - 1):
+                f = min(1.0, 2.0 * (1 - q / float(len(D) - 1)))
+                d.line([tuple(D[q]), tuple(D[q + 1])], fill=int(255 * f), width=w)
+        else:
+            d.line([tuple(q) for q in D], fill=255, width=w, joint='curve')
+            for q in (D[0], D[-1]): d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=255)
+    lines = np.asarray(im.resize((shape2[1], shape2[0]), Image.LANCZOS)).astype(np.float32) / 255
+    out = [lines]
+    for key in ('clear', 'soft'):
+        m = np.zeros(shape2, np.float32)
+        for x0, y0, x1, y1 in t.get(key, []):
+            m[int(y0 * K):int(y1 * K), int(x0 * K):int(x1 * K)] = 1
+        out.append(np.clip(gb(m, 3.0), 0, 1))
+    return out
 
 
 def blobs(mask, lo, hi):
@@ -269,7 +522,9 @@ def true_cells(name, Lo, Lb, alpha_o2, rgb2):
             x0, x1 = max(0, sl[1].start - 4), min(m.shape[1], sl[1].stop + 4)
             y0 -= y0 % K; x0 -= x0 % K; y1 += y1 % K; x1 += x1 % K
             a = np.clip(gb((m[y0:y1, x0:x1] & (lab[y0:y1, x0:x1] == i)).astype(np.float32), 0.9) * 2.2, 0, 1)
-            out.append(([x0 // K, y0 // K, x1 // K, y1 // K], np.dstack([rgb2[y0:y1, x0:x1], a * 255]), 'm'))
+            # Metal reads by its glints: the cut is sharpened a little.
+            px = Image.fromarray(np.clip(rgb2[y0:y1, x0:x1], 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(1.6, 140, 2))
+            out.append(([x0 // K, y0 // K, x1 // K, y1 // K], np.dstack([np.asarray(px).astype(np.float32), a * 255]), 'm'))
     return out
 
 
@@ -483,7 +738,14 @@ def build_view(base_name, pages, out_map, out_sheet, out_true):
         Ro0 = rim_fix(Ro0, alpha_o)
         rgb_o2 = load2(name)
         alpha_o2 = cloth_alpha2(rgb_o2.mean(2))
-        Ro2 = hd_map(Ro0, keepo, rgb_o2.mean(2) * fac, alpha_o2, ref, 1.25)
+        # (Pick stitches are pale dashes; the dark gaps between them are not lines.)
+        Ro2, So2 = hd_map(Ro0, keepo, rgb_o2.mean(2) * fac, alpha_o2, ref, 1.25, fill=name != 'f-pickstitch', smooth=True)
+        tr = trace_layer(name, rgb_o2.mean(2))
+        if tr:
+            # The traced lines over the page's smooth light (see TRACE).
+            Ro2 = Ro2 * (1 - tr[1]) + So2 * tr[1]
+            Ro2 = Ro2 * (1 - tr[2]) + ndimage.gaussian_filter(Ro2, (9, 1.2), mode='nearest') * tr[2]
+            Ro2 = np.minimum(Ro2, So2 * (1 - LINE_DEPTH * tr[0]))
         if name in HEAL_PAGES:
             Ro2 = heal_band(Ro2, K)
         if name.startswith('f-adj'):
@@ -505,6 +767,13 @@ def build_view(base_name, pages, out_map, out_sheet, out_true):
                 m = np.clip(blur(m, 3.0) * 1.25, 0, 1) * feather_rect(y1 - y0, x1 - x0, 5)
             A = alpha_o2[y0 * K:y1 * K, x0 * K:x1 * K] * np.clip(up(m), 0, 1)
             cl.append((b, Ro2[y0 * K:y1 * K, x0 * K:x1 * K], A))
+        if tr:
+            # One more patch: wherever a traced line or its cleared ground is.
+            tm = np.maximum(np.maximum(tr[1], tr[2]), np.clip(gb(tr[0], 2.0) * 6, 0, 1))
+            ys, xs = np.nonzero(tm > 0.02)
+            x0, y0, x1, y1 = xs.min() // K, ys.min() // K, xs.max() // K + 1, ys.max() // K + 1
+            cl.append(([int(x0), int(y0), int(x1), int(y1)], Ro2[y0 * K:y1 * K, x0 * K:x1 * K],
+                       alpha_o2[y0 * K:y1 * K, x0 * K:x1 * K] * tm[y0 * K:y1 * K, x0 * K:x1 * K]))
         cells[name] = cl
         sheets.append(name)
         tc = true_cells(name, Lo, Lb, alpha_o2, rgb_o2)
@@ -633,4 +902,5 @@ def main():
     print('const PANTS_BV_TRUE = ' + json.dumps(bb) + ';')
 
 
-main()
+if __name__ == '__main__':
+    main()

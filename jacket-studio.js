@@ -1772,16 +1772,16 @@
   // own patch of its page straight over the base (same two-half map format).
   // Frame: PSTAND_W x PSTAND_H photo units for both views.
   const PSTAND_W = 489, PSTAND_H = 1410;
-  const PANTS_FV_SHADE = "./assets/pants-front-shade.webp?v=20261218b";
-  const PANTS_BV_SHADE = "./assets/pants-back-shade.webp?v=20261218b";
-  const PANTS_FV_OPTS = "./assets/pants-front-options.webp?v=20261218b";
-  const PANTS_BV_OPTS = "./assets/pants-back-options.webp?v=20261218b";
+  const PANTS_FV_SHADE = "./assets/pants-front-shade.webp?v=20261220a";
+  const PANTS_BV_SHADE = "./assets/pants-back-shade.webp?v=20261220a";
+  const PANTS_FV_OPTS = "./assets/pants-front-options.webp?v=20261220a";
+  const PANTS_BV_OPTS = "./assets/pants-back-options.webp?v=20261220a";
   // The buttons and buckles as the photos show them (real pixels, 2x).
-  const PANTS_FV_TRUE_IMG = "./assets/pants-front-true.webp?v=20261218b";
-  const PANTS_BV_TRUE_IMG = "./assets/pants-back-true.webp?v=20261218b";
+  const PANTS_FV_TRUE_IMG = "./assets/pants-front-true.webp?v=20261220a";
+  const PANTS_BV_TRUE_IMG = "./assets/pants-back-true.webp?v=20261220a";
   const PANTS_TRUE_K = 2;
-  const PANTS_FV_CELLS = {"f-band-centered": [{"s": [0, 0, 98, 90], "d": [196, 94]}], "f-tallband": [{"s": [98, 0, 437, 123], "d": [30, 101]}], "f-tab-round": [{"s": [535, 0, 260, 114], "d": [112, 100]}], "f-tab-round-nobh": [{"s": [0, 123, 248, 113], "d": [124, 101]}], "f-tab-longround": [{"s": [248, 123, 262, 117], "d": [120, 101]}], "f-tab-arrow": [{"s": [510, 123, 256, 115], "d": [122, 101]}], "f-tab-arrow-nobh": [{"s": [0, 240, 256, 115], "d": [122, 101]}], "f-tab-square": [{"s": [256, 240, 252, 116], "d": [120, 101]}], "f-tab-square-nobh": [{"s": [508, 240, 252, 116], "d": [120, 101]}], "f-tab-longsquare": [{"s": [0, 356, 262, 115], "d": [120, 101]}], "f-adj-sidebuttons": [{"s": [262, 356, 424, 112], "d": [36, 101]}], "f-adj-arrowbelt": [{"s": [0, 471, 430, 112], "d": [30, 101]}], "f-adj-sidebuckle": [{"s": [430, 471, 433, 112], "d": [28, 101]}], "f-loops": [{"s": [863, 471, 72, 112], "d": [315, 101]}, {"s": [0, 583, 73, 111], "d": [109, 104]}], "f-loops-x": [{"s": [73, 583, 106, 119], "d": [88, 101]}, {"s": [179, 583, 112, 115], "d": [298, 102]}, {"s": [291, 583, 60, 55], "d": [221, 159]}], "f-pleat-single": [{"s": [351, 583, 109, 203], "d": [311, 180]}, {"s": [460, 583, 85, 187], "d": [89, 188]}], "f-pleat-double": [{"s": [545, 583, 108, 222], "d": [321, 164]}, {"s": [653, 583, 102, 193], "d": [72, 178]}], "f-fpocket-besom": [{"s": [755, 583, 103, 229], "d": [4, 149]}, {"s": [858, 583, 105, 231], "d": [384, 150]}], "f-fpocket-onseam": [{"s": [0, 814, 104, 218], "d": [4, 149]}, {"s": [104, 814, 59, 64], "d": [394, 149]}, {"s": [163, 814, 65, 136], "d": [423, 231]}], "f-fpocket-moon": [{"s": [228, 814, 179, 216], "d": [4, 149]}, {"s": [407, 814, 135, 220], "d": [354, 150]}], "f-watch-rightsewn": [{"s": [542, 814, 151, 78], "d": [42, 162]}], "f-watch-peach": [{"s": [693, 814, 155, 113], "d": [38, 161]}], "f-watch-topright": [{"s": [848, 814, 99, 74], "d": [43, 99]}], "f-pickstitch": [{"s": [0, 1034, 103, 207], "d": [5, 150]}, {"s": [103, 1034, 102, 209], "d": [386, 150]}], "f-cuff-35": [{"s": [205, 1034, 92, 66], "d": [72, 1279]}, {"s": [297, 1034, 91, 66], "d": [328, 1279]}], "f-cuff-40": [{"s": [388, 1034, 92, 89], "d": [72, 1256]}, {"s": [480, 1034, 91, 89], "d": [328, 1256]}], "f-cuff-50": [{"s": [571, 1034, 92, 101], "d": [72, 1244]}, {"s": [663, 1034, 91, 101], "d": [328, 1244]}], "f-zip-inside": [{"s": [754, 1034, 92, 124], "d": [72, 1221]}, {"s": [846, 1034, 91, 124], "d": [328, 1221]}], "f-zip-outside": [{"s": [0, 1243, 92, 124], "d": [72, 1221]}, {"s": [92, 1243, 91, 124], "d": [328, 1221]}]};
-  const PANTS_BV_CELLS = {"b-bp-both-buttons": [{"s": [0, 0, 180, 102], "d": [40, 198]}, {"s": [180, 0, 168, 100], "d": [287, 200]}], "b-bp-leftbutton": [{"s": [348, 0, 180, 101], "d": [40, 199]}, {"s": [528, 0, 168, 93], "d": [287, 200]}], "b-bp-nobuttons": [{"s": [696, 0, 180, 77], "d": [40, 199]}, {"s": [0, 102, 168, 93], "d": [287, 200]}], "b-bp-right-button": [{"s": [168, 102, 168, 104], "d": [287, 200]}], "b-bp-right-nobutton": [{"s": [336, 102, 168, 93], "d": [287, 200]}], "b-bp-rhombus": [{"s": [504, 102, 192, 133], "d": [34, 186]}, {"s": [696, 102, 183, 124], "d": [273, 198]}], "b-bp-peach": [{"s": [0, 235, 193, 131], "d": [34, 186]}, {"s": [193, 235, 179, 121], "d": [273, 198]}]};
+  const PANTS_FV_CELLS = {"f-band-centered": [{"s": [0, 0, 98, 90], "d": [196, 94]}, {"s": [98, 0, 20, 54], "d": [238, 127]}], "f-tallband": [{"s": [118, 0, 437, 123], "d": [30, 101]}], "f-tab-round": [{"s": [555, 0, 260, 114], "d": [112, 100]}, {"s": [0, 123, 311, 66], "d": [132, 121]}], "f-tab-round-nobh": [{"s": [311, 123, 248, 113], "d": [124, 101]}, {"s": [559, 123, 311, 66], "d": [132, 121]}], "f-tab-longround": [{"s": [0, 236, 262, 117], "d": [120, 101]}, {"s": [262, 236, 330, 65], "d": [113, 122]}], "f-tab-arrow": [{"s": [592, 236, 256, 115], "d": [122, 101]}, {"s": [0, 353, 321, 66], "d": [122, 121]}], "f-tab-arrow-nobh": [{"s": [321, 353, 256, 115], "d": [122, 101]}, {"s": [577, 353, 321, 66], "d": [122, 121]}], "f-tab-square": [{"s": [0, 468, 252, 116], "d": [120, 101]}, {"s": [252, 468, 310, 66], "d": [133, 121]}], "f-tab-square-nobh": [{"s": [562, 468, 252, 116], "d": [120, 101]}, {"s": [0, 584, 310, 66], "d": [133, 121]}], "f-tab-longsquare": [{"s": [310, 584, 262, 115], "d": [120, 101]}, {"s": [572, 584, 333, 66], "d": [110, 121]}], "f-adj-sidebuttons": [{"s": [0, 699, 424, 112], "d": [36, 101]}, {"s": [424, 699, 378, 47], "d": [57, 124]}], "f-adj-arrowbelt": [{"s": [0, 811, 430, 112], "d": [30, 101]}, {"s": [430, 811, 396, 43], "d": [47, 126]}], "f-adj-sidebuckle": [{"s": [0, 923, 433, 112], "d": [28, 101]}, {"s": [433, 923, 380, 38], "d": [55, 130]}], "f-loops": [{"s": [813, 923, 72, 112], "d": [315, 101]}, {"s": [885, 923, 73, 111], "d": [109, 104]}], "f-loops-x": [{"s": [0, 1035, 106, 119], "d": [88, 101]}, {"s": [106, 1035, 112, 115], "d": [298, 102]}, {"s": [218, 1035, 60, 55], "d": [221, 159]}], "f-pleat-single": [{"s": [278, 1035, 109, 203], "d": [311, 180]}, {"s": [387, 1035, 85, 187], "d": [89, 188]}, {"s": [472, 1035, 282, 206], "d": [105, 175]}], "f-pleat-double": [{"s": [754, 1035, 108, 222], "d": [321, 164]}, {"s": [862, 1035, 102, 193], "d": [72, 178]}, {"s": [0, 1257, 330, 206], "d": [85, 175]}], "f-fpocket-besom": [{"s": [330, 1257, 103, 229], "d": [4, 149]}, {"s": [433, 1257, 105, 231], "d": [384, 150]}], "f-fpocket-onseam": [{"s": [538, 1257, 104, 218], "d": [4, 149]}, {"s": [642, 1257, 59, 64], "d": [394, 149]}, {"s": [701, 1257, 65, 136], "d": [423, 231]}, {"s": [0, 1488, 421, 122], "d": [37, 173]}], "f-fpocket-moon": [{"s": [421, 1488, 179, 216], "d": [4, 149]}, {"s": [600, 1488, 135, 220], "d": [354, 150]}, {"s": [0, 1708, 427, 112], "d": [32, 173]}], "f-watch-rightsewn": [{"s": [427, 1708, 151, 78], "d": [42, 162]}], "f-watch-peach": [{"s": [578, 1708, 155, 113], "d": [38, 161]}], "f-watch-topright": [{"s": [733, 1708, 99, 74], "d": [43, 99]}, {"s": [832, 1708, 72, 22], "d": [63, 128]}], "f-pickstitch": [{"s": [0, 1821, 103, 207], "d": [5, 150]}, {"s": [103, 1821, 102, 209], "d": [386, 150]}], "f-cuff-35": [{"s": [205, 1821, 92, 66], "d": [72, 1279]}, {"s": [297, 1821, 91, 66], "d": [328, 1279]}, {"s": [388, 1821, 382, 14], "d": [52, 1300]}], "f-cuff-40": [{"s": [770, 1821, 92, 89], "d": [72, 1256]}, {"s": [862, 1821, 91, 89], "d": [328, 1256]}, {"s": [0, 2030, 382, 15], "d": [52, 1278]}], "f-cuff-50": [{"s": [382, 2030, 92, 101], "d": [72, 1244]}, {"s": [474, 2030, 91, 101], "d": [328, 1244]}, {"s": [565, 2030, 382, 15], "d": [52, 1271]}], "f-zip-inside": [{"s": [0, 2131, 92, 124], "d": [72, 1221]}, {"s": [92, 2131, 91, 124], "d": [328, 1221]}], "f-zip-outside": [{"s": [183, 2131, 92, 124], "d": [72, 1221]}, {"s": [275, 2131, 91, 124], "d": [328, 1221]}]};
+  const PANTS_BV_CELLS = {"b-bp-both-buttons": [{"s": [0, 0, 180, 102], "d": [40, 198]}, {"s": [180, 0, 168, 100], "d": [287, 200]}, {"s": [348, 0, 388, 65], "d": [55, 218]}], "b-bp-leftbutton": [{"s": [736, 0, 180, 101], "d": [40, 199]}, {"s": [0, 102, 168, 93], "d": [287, 200]}, {"s": [168, 102, 388, 65], "d": [55, 218]}], "b-bp-nobuttons": [{"s": [556, 102, 180, 77], "d": [40, 199]}, {"s": [736, 102, 168, 93], "d": [287, 200]}, {"s": [0, 195, 388, 41], "d": [55, 218]}], "b-bp-right-button": [{"s": [388, 195, 168, 104], "d": [287, 200]}, {"s": [556, 195, 143, 66], "d": [300, 218]}], "b-bp-right-nobutton": [{"s": [699, 195, 168, 93], "d": [287, 200]}, {"s": [0, 299, 143, 41], "d": [300, 218]}], "b-bp-rhombus": [{"s": [143, 299, 192, 133], "d": [34, 186]}, {"s": [335, 299, 183, 124], "d": [273, 198]}, {"s": [518, 299, 388, 62], "d": [53, 216]}], "b-bp-peach": [{"s": [0, 432, 193, 131], "d": [34, 186]}, {"s": [193, 432, 179, 121], "d": [273, 198]}, {"s": [372, 432, 388, 58], "d": [53, 216]}]};
   const PANTS_FV_TRUE = {"f-tab-square": [{"s": [0, 0, 27, 27], "d": [205, 140], "t": "b"}], "f-adj-arrowbelt": [{"s": [27, 0, 31, 32], "d": [63, 132], "t": "m"}, {"s": [58, 0, 31, 32], "d": [395, 132], "t": "m"}], "f-adj-sidebuckle": [{"s": [89, 0, 17, 39], "d": [52, 132], "t": "m"}, {"s": [106, 0, 15, 33], "d": [420, 132], "t": "m"}], "f-zip-inside": [{"s": [121, 0, 26, 97], "d": [309, 1243], "t": "m"}, {"s": [147, 0, 26, 95], "d": [155, 1245], "t": "m"}], "f-zip-outside": [{"s": [173, 0, 23, 59], "d": [59, 1280], "t": "m"}, {"s": [196, 0, 26, 51], "d": [405, 1288], "t": "m"}]};
   const PANTS_BV_TRUE = {};
   // Where each page has a button: [x, y, radius] in photo units. The same
@@ -1847,6 +1847,22 @@
     const u = Math.max(-1.05, Math.min(1.05, (x - 245) / 185));
     return 129 - 5 * u * u;
   }
+  const PANTS_SEAM_X = [70, 100, 130, 160, 190, 220, 235, 250, 280, 310, 340, 370, 400, 430];
+  const PANTS_SEAM_Y = [169, 170, 171.5, 174.5, 176, 177.5, 178, 177.5, 176.5, 175, 173, 170.5, 169.5, 169];
+  function pantsSeamY(x, back) {
+    if (back) return 153.5;
+    const X = PANTS_SEAM_X, Y = PANTS_SEAM_Y;
+    if (x <= X[0]) return Y[0];
+    for (let i = 1; i < X.length; i++) if (x <= X[i]) return Y[i - 1] + (Y[i] - Y[i - 1]) * (x - X[i - 1]) / (X[i] - X[i - 1]);
+    return Y[Y.length - 1];
+  }
+  // Where a point on the standard band sits on the tall one.
+  function pantsTallY(x, y, back) {
+    const t = pantsBandTop(x, back) + 1.5, sy = pantsSeamY(x, back) - 1;
+    if (y >= sy) return y;
+    if (y <= t) return y - PANTS_TALL_RISE;
+    return sy - (sy - y) * (sy - t + PANTS_TALL_RISE) / (sy - t);
+  }
   function standingMap(shade, sheet, back, names, tall, backLoops) {
     if (!names.length && !tall && !backLoops) return shade;
     const key = shade.src + "|" + names.join(",") + (tall ? "|tall" : "") + "|" + (backLoops || "");
@@ -1869,16 +1885,20 @@
       g.restore();
     });
     if (tall) {
+      // The band itself is stretched (top edge up by the rise, seam where
+      // it was), column by column, so every loop, tab and strap on it grows
+      // taller in one piece with no broken or doubled lines.
       const src = mk(mw, mh * 2);
       src.getContext("2d").drawImage(m, 0, 0);
-      const rise = Math.round(PANTS_TALL_RISE * q), step = 2;
-      g.imageSmoothingEnabled = false;
+      const rise = PANTS_TALL_RISE * q, step = 2;
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
       for (let x = 0; x < mw; x += step) {
-        const y0 = Math.round((pantsBandTop((x + step / 2) / q, back) + (back ? 7 : 9)) * q);
+        const ux = (x + step / 2) / q;
+        const t = (pantsBandTop(ux, back) + 1.5) * q, sy = (pantsSeamY(ux, back) - 1) * q;
         [0, mh].forEach((off) => {
-          g.clearRect(x, off, step, y0);
-          g.drawImage(src, x, off + rise, step, y0 - rise, x, off, step, y0 - rise);
-          g.drawImage(src, x, off + y0, step, 1, x, off + y0 - rise, step, rise);
+          g.clearRect(x, off, step, Math.floor(sy));
+          g.drawImage(src, x, off + rise, step, t - rise, x, off, step, t - rise);
+          g.drawImage(src, x, off + t, step, sy + 2 - t, x, off + t - rise, step, sy + 2 - t + rise);
         });
       }
     }
@@ -1961,14 +1981,16 @@
     const trueCells = back ? PANTS_BV_TRUE : PANTS_FV_TRUE;
     names.forEach((name) => (trueCells[name] || []).forEach((t) => {
       if (t.t !== "m") return;
+      const my = t.d[1] + t.s[3] / 2, dy = tall ? pantsTallY(t.d[0] + t.s[2] / 2, my, back) - my : 0;
       c.drawImage(truth, t.s[0] * PANTS_TRUE_K, t.s[1] * PANTS_TRUE_K, t.s[2] * PANTS_TRUE_K, t.s[3] * PANTS_TRUE_K,
-        t.d[0], t.d[1], t.s[2], t.s[3]);
+        t.d[0], t.d[1] + dy, t.s[2], t.s[3]);
     }));
     // Every button is the same real button (the square tab photo's
     // four-hole button), sitting on the cloth with a small shadow and a
     // touch of the cloth's own colour so it belongs to the pair.
     const stamp = (PANTS_FV_TRUE[PANTS_BUTTON.page] || []).find((t) => t.t === "b");
-    if (stamp) names.forEach((name) => (PANTS_BUTTON_SPOTS[name] || []).forEach((b) => {
+    if (stamp) names.forEach((name) => (PANTS_BUTTON_SPOTS[name] || []).forEach((b0) => {
+      const b = tall ? [b0[0], pantsTallY(b0[0], b0[1], back), b0[2]] : b0;
       const r = b[2] + 0.6, sc = r / PANTS_BUTTON.r;
       c.save();
       c.shadowColor = "rgba(0,0,0,0.5)"; c.shadowBlur = 2.4 * k; c.shadowOffsetY = 1.1 * k;
