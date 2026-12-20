@@ -387,34 +387,44 @@
         }
       });
     }
-    // 2) Order flow > Measurements step: fills this suit's measurements.
+    // 2) Order flow > Measurements: fills this suit's measurements. Shown
+    //    as a card on the step and as an admin option on the "How would
+    //    you like to be measured?" page of the measuring pages (main.js
+    //    borrows #fitQuizPanel there and listens for "fitquiz:applied").
     const ordBtn = document.getElementById("fitQuizToggleBtn");
     const ordBox = document.getElementById("fitQuizPanel");
     if (ordBtn && ordBox) {
       let quiz = null;
+      const ensure = () => {
+        if (quiz) { quiz.render(); return; }
+        quiz = mount(ordBox, {
+          key: "order",
+          useLabel: "Use these measurements",
+          onUse: (e) => {
+            if (typeof setMeasureMode === "function") setMeasureMode("finished");
+            const values = Object.assign({}, e.values, { height: e.height, weight: e.weight });
+            MEASUREMENTS.forEach((m) => {
+              const el = document.getElementById("m_" + m.id);
+              if (el && values[m.id] !== undefined) el.value = values[m.id];
+            });
+            if (typeof saveDraft === "function") saveDraft();
+            if (typeof measWizOpen !== "undefined" && measWizOpen) {
+              window.dispatchEvent(new Event("fitquiz:applied"));
+              return;
+            }
+            if (typeof refreshMeasHub === "function") refreshMeasHub();
+            ordBox.hidden = true;
+            ordBtn.classList.remove("open");
+            const note = document.getElementById("fitQuizDone");
+            if (note) note.hidden = false;
+          },
+        });
+      };
+      window.fitQuizEnsureOrder = ensure;
       ordBtn.addEventListener("click", () => {
         ordBox.hidden = !ordBox.hidden;
         ordBtn.classList.toggle("open", !ordBox.hidden);
-        if (!ordBox.hidden && !quiz) {
-          quiz = mount(ordBox, {
-            key: "order",
-            useLabel: "Use these measurements",
-            onUse: (e) => {
-              if (typeof setMeasureMode === "function") setMeasureMode("finished");
-              const values = Object.assign({}, e.values, { height: e.height, weight: e.weight });
-              MEASUREMENTS.forEach((m) => {
-                const el = document.getElementById("m_" + m.id);
-                if (el && values[m.id] !== undefined) el.value = values[m.id];
-              });
-              if (typeof saveDraft === "function") saveDraft();
-              if (typeof refreshMeasHub === "function") refreshMeasHub();
-              ordBox.hidden = true;
-              ordBtn.classList.remove("open");
-              const note = document.getElementById("fitQuizDone");
-              if (note) note.hidden = false;
-            },
-          });
-        } else if (quiz && !ordBox.hidden) quiz.render();
+        if (!ordBox.hidden) ensure();
       });
     }
   }

@@ -1748,6 +1748,7 @@ function loadBodyScan() {
 function applyAdminStatus(user, admin) {
   const changed = admin !== currentIsAdmin;
   currentIsAdmin = admin;
+  if (admin && typeof reopenMeasureFirstForAdmin === "function") reopenMeasureFirstForAdmin();
   // The step progress bars draw locked steps when they render; redraw them
   // so a change in admin status shows straight away.
   if (changed) {
@@ -11028,6 +11029,20 @@ var measuredBy = null;
 var measureFirst = false; // the wizard was opened from the home page
 var measureFirstPending = false; // measured first, not designing yet
 var openMeasureFirst = null; // set by initMeasureWizard
+// Admin only (Daniel, 2026-12-20: "Get measured first ... reload to all the
+// measuring options when refreshing the page"): while Get measured first is
+// open, this tab remembers it; a refresh on the admin account reopens it on
+// the "How would you like to be measured?" page.
+var MEASURE_FIRST_OPEN_KEY = "scottSuitsMeasureFirstOpen";
+var measureFirstReopened = false;
+function reopenMeasureFirstForAdmin() {
+  if (measureFirstReopened || typeof openMeasureFirst !== "function") return;
+  let wanted = false;
+  try { wanted = sessionStorage.getItem(MEASURE_FIRST_OPEN_KEY) === "1"; } catch (e) { /* storage unavailable */ }
+  if (!wanted) return;
+  measureFirstReopened = true;
+  setTimeout(() => openMeasureFirst(true), 0);
+}
 var tailorChooseSync = null;
 function refreshMeasHub() {}
 (function initMeasureWizard() {
@@ -11156,6 +11171,14 @@ function refreshMeasHub() {}
       tBox.appendChild(tailorPanel);
     }
     if (checklistEl && tailorPanel && checklistEl.parentNode !== tailorPanel) tailorPanel.appendChild(checklistEl);
+    const fqPanel = document.getElementById("fitQuizPanel");
+    const fqBox = document.getElementById("fitQuizBox");
+    if (fqPanel && fqBox && fqPanel.parentNode !== fqBox) {
+      fqPanel.hidden = true;
+      const toggle = document.getElementById("fitQuizToggleBtn");
+      if (toggle) toggle.classList.remove("open");
+      fqBox.insertBefore(fqPanel, document.getElementById("fitQuizDone"));
+    }
   }
 
   function returnBorrowed() {
@@ -11190,6 +11213,17 @@ function refreshMeasHub() {}
       if (btn) btn.click();
     }).catch(() => {});
   }
+  // Fit questionnaire "Use these measurements": go check them, like a scan.
+  window.addEventListener("fitquiz:applied", () => {
+    if (!measWizOpen) return;
+    wiz.dataset.route = "finished";
+    wiz.dataset.branch = "know";
+    buildPages();
+    idx = pages.indexOf("review");
+    if (idx < 0) idx = 0;
+    saveDraft();
+    render();
+  });
   window.addEventListener("bodyscan:applied", () => {
     if (!measWizOpen) return;
     wiz.dataset.route = "body";
@@ -11267,9 +11301,21 @@ function refreshMeasHub() {}
       ];
       // Admin-only test of the phone body scan (Daniel 2026-12-14).
       if (currentIsAdmin) startOpts.push([false, "Scan my body with my phone", "Admin test. Customers don't see this.", startBodyScan]);
+      // Admin only: fit questionnaire (fit-quiz.js, Daniel 2026-12-20).
+      if (currentIsAdmin && typeof window.fitQuizEnsureOrder === "function") startOpts.push([br === "fitquiz", "Fit questionnaire", "Admin only. Sizes and body shape pictures estimate every measurement.", pickBranch("fitquiz")]);
       optionPage("Measurements", "How would you like to be measured?", startOpts);
-      const scanOpt = page.querySelectorAll(".meas-wiz-option")[2];
-      if (scanOpt) scanOpt.classList.add("meas-wiz-option-admin");
+      page.querySelectorAll(".meas-wiz-option").forEach((o, i) => { if (i >= 2) o.classList.add("meas-wiz-option-admin"); });
+      return;
+    }
+    if (key === "fitquiz") {
+      page.append(el("p", "meas-wiz-eyebrow", "Admin only"), el("h2", "meas-wiz-q", "Fit questionnaire"));
+      const panel = document.getElementById("fitQuizPanel");
+      if (panel) {
+        panel.hidden = false;
+        page.appendChild(panel);
+        window.fitQuizEnsureOrder();
+      }
+      nextBtn.hidden = true;
       return;
     }
     if (key === "know") {
@@ -11690,6 +11736,7 @@ function refreshMeasHub() {}
     refreshMeasHub();
     if (measureFirst) {
       measureFirst = false;
+      try { sessionStorage.removeItem(MEASURE_FIRST_OPEN_KEY); } catch (e) { /* storage unavailable */ }
       buildPages(); // drops the "saved" page for the next, normal opening
       updateMeasureFirstBtn();
     }
@@ -11707,11 +11754,18 @@ function refreshMeasHub() {}
   });
   startBtn.addEventListener("click", () => open());
   // "Get measured first" (home page button and step 3 link).
-  openMeasureFirst = function () {
+  openMeasureFirst = function (toStart) {
     if (measWizOpen) return;
     measureFirst = true;
     if (!hasStartedDesigning) measureFirstPending = true;
+    // Remembered for this tab so a refresh brings the admin back here
+    // (Daniel, 2026-12-20). See reopenMeasureFirstForAdmin().
+    try { sessionStorage.setItem(MEASURE_FIRST_OPEN_KEY, "1"); } catch (e) { /* storage unavailable */ }
     open();
+    if (toStart) {
+      idx = 0;
+      render();
+    }
   };
   // With a tailor chosen, the start card goes straight to entering their
   // numbers; this link goes back to the "How would you like to be measured?" page.
