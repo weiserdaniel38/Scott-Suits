@@ -4004,6 +4004,9 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
   .wiz-more{display:none !important;}
   /* the Show my suit switch sits on the step line instead of taking a row */
   .preview-switch{position:absolute;right:0;top:-6px;padding:0;z-index:2;}
+  /* with the picture on, the switch sits in the picture's corner (the sticky picture used to cover it) */
+  .suit-stage > .preview-switch{left:7px;right:auto;top:15px;}
+  .suit-stage > .preview-switch .preview-switch-btn{min-height:32px;background:var(--ink);}
   .designer .designer-grid{position:relative;}
   .designer:not(.stage-on) .wiz-review-link{display:none;}
 }

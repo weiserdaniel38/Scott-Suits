@@ -3412,12 +3412,25 @@
     try { localStorage.setItem(FULL_KEY, fullPreview ? "1" : "0"); } catch (e) { /* fine */ }
     syncFullSwitch();
     place();
+    // (Moving the switch drops the focus.)
+    fullBtn.focus({ preventScroll: true });
     if (context) { draw(); positionPeek(); }
+    // Turned off on a phone: the page gets shorter above the cards, so bring
+    // the switch and the question back in view.
+    if (!fullPreview && isPhone()) requestAnimationFrame(() => {
+      const nav = document.querySelector("nav");
+      const under = (nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0) + 14;
+      const top = fullBtn.getBoundingClientRect().top;
+      if (top < under) window.scrollBy(0, top - under);
+    });
   };
   // Puts the switch at the top of the step being shown (or takes it away).
-  function placeSwitch(sec) {
+  // With the Stage on, a phone's sticky picture covered the switch (Daniel
+  // 2026-12-22), so there it sits in the picture's corner and stays in reach
+  // while the page scrolls.
+  function placeSwitch(sec, stageOn) {
     if (sec) {
-      const grid = sec.querySelector(".designer-grid");
+      const grid = stageOn && isPhone() ? stage : sec.querySelector(".designer-grid");
       if (grid && fullSwitch.parentNode !== grid) grid.insertBefore(fullSwitch, grid.firstChild);
       fullSwitch.hidden = sec.classList.contains("stage-off");
     } else if (fullSwitch.parentNode) fullSwitch.parentNode.removeChild(fullSwitch);
@@ -3738,6 +3751,8 @@
   window.addEventListener("popstate", () => { if (bigOpen) closeBig(true); });
   window.addEventListener("scroll", positionPeek, { passive: true });
   window.addEventListener("resize", positionPeek);
+  // (The switch sits in a different spot on phones; see placeSwitch.)
+  window.addEventListener("resize", () => place());
 
   // Shows the small picture while the customer is on the Jacket page (and the
   // Pants page of a full suit).
@@ -3760,10 +3775,10 @@
     // observer below, which calls place() again.)
     if (jacketSec && jacketSec.classList.contains("studio-on")) jacketSec.classList.remove("studio-on");
     const sec = onPantsPage ? pantsSec : onVestPage ? vestSec : onJacketPage ? jacketSec : null;
-    placeSwitch(sec);
     // The Stage only with "Full preview" on (and never on the Fabric step).
     // Otherwise the small picture card beside the questions, as before.
     const stageOn = !!(fullPreview && sec && !sec.classList.contains("stage-off"));
+    placeSwitch(sec, stageOn);
     setStage(stageOn ? sec : null);
     syncVestSolo();
     // No small card either way (Daniel 2026-11-29: "No small preview anymore
