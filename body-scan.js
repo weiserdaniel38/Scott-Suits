@@ -25,8 +25,8 @@
 //      stomach, waist, seat and neck, and the turn angle (from how far
 //      apart the shoulders look). Girth = pi x the average width over the
 //      turn (Cauchy's formula: true for any convex outline, which is what
-//      a tape measure follows), so no shape guess is needed. Shorts
-//      hide the hips, thighs and crotch, so those lean on men's sizes for
+//      a tape measure follows), so no shape guess is needed. The
+//      hips, thighs and crotch lean on men's sizes for
 //      the same height and weight (see MEN).
 //   5. The customer checks the numbers; our tailor reviews every scanned
 //      order before it goes to the factory (the scan is written into the
@@ -64,9 +64,10 @@
   // three scans on 2026-12-22 against his well-fitting suit; check them again
   // when other people with known sizes have scanned.
   const ARMS_UP_K = { chest: 0.96, bicep: 0.94 };
-  // Shorts always cover the hips, thighs and crotch, and a phone can't see
-  // through them (Daniel's four scans read his hips 107-116.5 and his thigh
-  // 51-75). So those come from men's sizes for the same height and weight:
+  // The first leg readings were not steady: Daniel's four scans, all in tight
+  // boxers, read his hips 107-116.5 and his thigh 51-75 (side-on both legs
+  // counted as one, and thighs that touch hide the crotch). For now those
+  // numbers come from men's sizes for the same height and weight:
   // straight-line fits to the 4,082 men in the US Army's ANSUR II survey
   // (cm, kg; typical miss: hips 2.6, thigh 1.8, crotch 3.2, calf 1.6). The
   // scanned hips then pull the hips part of the way, and the rest with them.
@@ -77,8 +78,13 @@
     calf: (h, kg) => 35.1 - 0.0684 * h + 0.1888 * kg,
   };
   // How far the scan moves the hips away from the height-and-weight size:
-  // the survey's miss against how much shorts change the scan.
+  // the survey's miss against how much the scans differ.
   const SEAT_SCAN_SHARE = 0.3;
+  // Leg heights (share of height from the top of the head) saved with each
+  // admin comparison, to work out a real thigh reading from.
+  const LEG_ROWS = [], LEG_LEVELS = [];
+  for (let q = 44; q <= 80; q++) LEG_ROWS.push(q / 100);
+  for (let q = 46; q <= 68; q += 2) LEG_LEVELS.push(q / 100);
   // Nape (the bone at the back of the neck) above the shoulder joints, as a
   // share of height (standard proportions: about 0.055 of height).
   const NAPE_ABOVE_SHOULDER = 0.055;
@@ -271,6 +277,11 @@
       const wr = m.widthAt(ty, legX(P[24], P[26], ty), 0.02);
       out.thighW = median([wl, wr]);
     }
+    // Each leg's width at every 1% of height, hips to calves (logged only).
+    out.legRows = LEG_ROWS.map((q) => {
+      const y = top + q * Hpx;
+      return [[23, 25, 27], [24, 26, 28]].map(([h, k, a]) => m.widthAt(y, y < P[k].y ? legX(P[h], P[k], y) : legX(P[k], P[a], y), 0.02));
+    });
     // Calf: widest part between knee and ankle.
     const calfW = [];
     [[25, 27], [26, 28]].forEach(([k, a]) => {
@@ -388,6 +399,7 @@
     for (let t = LEVEL.highStomach[0]; t <= LEVEL.highStomach[1] + 1e-9; t += 0.05) {
       sideFracs["hs" + Math.round(t * 100)] = frT(t);
     }
+    LEG_LEVELS.forEach((q) => { sideFracs["lg" + Math.round(q * 100)] = q; });
     return { levels, sideFracs, flags, fronts };
   }
 
@@ -514,7 +526,12 @@
       pm.body_seat = 3; pm.body_thigh = 3; pm.body_u_rise = 4;
       // What the camera saw, kept to tune the scan with.
       const cmMed = (key) => Math.round(median(fronts.map((f) => cm(f, key))) * 10) / 10;
-      raw = { seat: Math.round(seat * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10 };
+      raw = { seat: Math.round(seat * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10,
+        // Widths in mm: front = [left, right] per LEG_ROWS row; turn = one
+        // row per frame, its angle and then the outline at LEG_LEVELS.
+        front: LEG_ROWS.map((q, i) => [0, 1].map((leg) => Math.round(10 * median(fronts.map((f) => (f.legRows[i][leg] / f.Hpx) * heightCm))) || 0)),
+        turn: opts.spin.frames.filter((f, i, all) => i % Math.ceil(all.length / 90) === 0).map((f) => [Math.round(f.angle)].concat(LEG_LEVELS.map((q) => Math.round(((f.depth["lg" + Math.round(q * 100)] || 0) / f.Hpx) * heightCm * 10)))),
+      };
     }
     if (!isFinite(values.body_thigh)) values.body_thigh = values.body_seat * 0.6; // no weight, hidden by shorts
     const r1 = (v) => (isFinite(v) ? Math.round(v * 2) / 2 : NaN);
