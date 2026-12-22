@@ -2481,6 +2481,9 @@ body:has(#accountOverlay.open) .lightbox{z-index:180;}
 .bs-row-input input{width:100%;}
 .bs-row-pm{font-size:11.5px;color:var(--ivory-dim);}
 .bs-row-bad .bs-row-pm{color:var(--oxblood);font-weight:600;}
+.bs-compare{margin-bottom:22px;}
+.bs-compare .bs-cmp-switch,.bs-compare .bs-cmp-me{margin:8px 8px 0 0;}
+.bs-cmp-find{margin-top:14px;}
 .bs-extra{margin-top:14px;}
 .bs-extra summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--brass);padding:6px 0;}
 /* Every scan screen fills the phone (Daniel: "a completely immersive

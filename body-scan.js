@@ -800,15 +800,23 @@
   };
 
   // ---- height from the form (stored in inches) ----
-  function formHeightCm() {
-    const el = document.getElementById("m_height");
+  // Height or weight: the form's field, or else the one saved to the account
+  // (the client's, while designing for a client), so it isn't asked for on
+  // every scan (Daniel 2026-12-22: "I don't wanna put it in every time").
+  function knownNumber(id) {
+    const el = document.getElementById("m_" + id);
     const v = el ? parseFloat(el.value) : NaN;
+    if (isFinite(v) && v > 0) return v;
+    const saved = typeof savedProfileMeasurements === "function" ? savedProfileMeasurements() : null;
+    return saved ? parseFloat(saved[id]) : NaN;
+  }
+  function formHeightCm() {
+    const v = knownNumber("height");
     return isFinite(v) && v > 0 ? Math.round(v * 2.54 * 10) / 10 : NaN;
   }
-  // Weight in lb from the Weight field, if already filled in.
+  // Weight in lb, if already known.
   function formWeightLb() {
-    const el = document.getElementById("m_weight");
-    const v = el ? parseFloat(el.value) : NaN;
+    const v = knownNumber("weight");
     return isFinite(v) && v >= 90 && v <= 450 ? Math.round(v) : NaN;
   }
   // Weight picker: 90-450 lb (same limits as the Weight field).
@@ -1934,6 +1942,64 @@
     sheet.querySelector(".bs-redo").onclick = () => showIntro();
   }
 
+  // ---- compare the scan with saved measurements (admin) ----
+  // Like the fit questionnaire (Daniel 2026-12-22): columns Scan | Client |
+  // Diff, set to the admin's own measurements each time, with a search to
+  // switch to any client. Finished suit sizes are compared, or body sizes
+  // for a client whose saved numbers are body measurements.
+  function mountCompare(box, result) {
+    if (!box || typeof currentIsAdmin === "undefined" || !currentIsAdmin || !currentProfile) return;
+    const me = { id: currentProfile.id, name: currentProfile.full_name || "", email: currentProfile.email || "", measurements: currentProfile.measurements };
+    let client = me;
+    const r5 = (v) => Math.round(v * 2) / 2;
+    const list = { input: "bsCmpSearch", box: "bsCmpResults", msg: "bsCmpMsg", seq: 0, pick: (c) => { client = c; render(); } };
+    const render = () => {
+      const saved = client.measurements || {};
+      const body = saved.measure_type === "body";
+      const scan = body ? result.values : finishedFrom(result.values);
+      const rows = body ? SITE_ROWS.map(([id]) => [id, mDef(id).label]) : FINISHED_FROM_BODY.map(([id, , , , label]) => [id, label]);
+      const off = [];
+      const html = rows.map(([id, label]) => {
+        const v = scan[id], sv = +saved[id] > 0 ? +saved[id] : null;
+        let diff = '<span class="fq-dim">&mdash;</span>';
+        if (isFinite(v) && sv !== null) {
+          const d = r5(v - sv), a = Math.abs(d);
+          off.push(a);
+          diff = '<em class="fq-' + (a <= 2 ? "good" : a <= 4 ? "fair" : "rough") + '">' + (d > 0 ? "+" : "") + d + "</em>";
+        }
+        const num = (n) => (isFinite(n) && n !== null ? n : '<span class="fq-dim">&mdash;</span>');
+        return '<div class="fq-row fq-side"><span>' + esc(label) + "</span><b>" + num(v) + "</b><b>" + num(sv) + "</b>" + diff + "</div>";
+      }).join("");
+      const name = client.name || client.email;
+      box.innerHTML = '<div class="ps-group">Compare measurements</div>' +
+        '<p class="bs-small"><b>' + esc(name) + "</b> &middot; " +
+        (off.length ? "average " + r5(off.reduce((x, y) => x + y, 0) / off.length) + " cm off" : "no saved numbers yet") + "</p>" +
+        '<div class="fq-table"><div class="fq-row fq-side fq-th"><span>cm</span><span>Scan</span><span>' + esc(name.split(/[\s@]/)[0]) + "</span><span>Diff</span></div>" + html + "</div>" +
+        '<p class="bs-small">' + (body ? "Body sizes." : "Finished suit sizes. Scan = body plus Regular-fit room.") + "</p>" +
+        '<button type="button" class="btn-ghost bs-cmp-switch">Switch client</button>' +
+        (client !== me ? '<button type="button" class="btn-ghost bs-cmp-me">Back to my measurements</button>' : "") +
+        '<div class="bs-cmp-find" hidden><div class="measure-field fs-field"><label for="bsCmpSearch">Client name or email</label><div class="measure-input-wrap"><input type="search" id="bsCmpSearch" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div></div>' +
+        '<div id="bsCmpResults" class="mc-results brand-keep" aria-live="polite"></div><p class="account-status-msg" id="bsCmpMsg" hidden></p></div>';
+      const find = box.querySelector(".bs-cmp-find"), input = box.querySelector("#bsCmpSearch");
+      box.querySelector(".bs-cmp-switch").onclick = () => {
+        find.hidden = !find.hidden;
+        if (!find.hidden) { mcSearch(false, list); input.focus(); }
+      };
+      const mine = box.querySelector(".bs-cmp-me");
+      if (mine) mine.onclick = () => { client = me; render(); };
+      input.oninput = () => { clearTimeout(list.timer); list.timer = setTimeout(() => mcSearch(false, list), 300); };
+      // Saved like the questionnaire's comparisons (same table, answers.source
+      // tells them apart), once per scan and client, to tune the scan.
+      const logged = (result.comparedWith = result.comparedWith || {});
+      if (off.length && !logged[client.id] && typeof mcCall === "function") {
+        const id = client.id;
+        logged[id] = true;
+        mcCall({ action: "save_fit_quiz", answers: { source: "body_scan", heightCm: state.heightCm, weightLb: state.weightLb, body: result.values, pm: result.pm, extras: result.extras }, estimate: scan, saved, client_id: id, client_name: name }).catch(() => { logged[id] = false; });
+      }
+    };
+    render();
+  }
+
   // ---- step 4: check the numbers ----
   function showResults(result) {
     state = state || { heightCm: formHeightCm() || 178, who: "self" };
@@ -1958,6 +2024,7 @@
       '<div class="ps-body bs-results">' +
       // Daniel's "Scan complete" banner (2026-11-04), replacing the big gold circle.
       '<div class="bs-done-badge"><img src="./assets/scan-clothes/scan-complete.webp?v=20261111burg" alt="" width="297" height="300"><span>Scan complete</span></div>' +
+      '<div class="bs-compare"></div>' +
       '<p class="bs-lead">Tap a number to change it.</p>' +
       warn.map((w) => '<p class="bs-alert">' + esc(w) + "</p>").join("") +
       '<div class="ps-group">Jacket</div>' + jacketRows +
@@ -1971,6 +2038,7 @@
       '<div class="ps-actions"><button type="button" class="btn-primary bs-use">Use These Measurements</button>' +
       '<button type="button" class="btn-ghost bs-again">Scan again</button></div>');
     sheet.querySelectorAll(".bs-row").forEach((r, i) => (r.style.animationDelay = 120 + i * 45 + "ms"));
+    mountCompare(sheet.querySelector(".bs-compare"), result);
     sheet.querySelector(".bs-again").onclick = () => showIntro();
     sheet.querySelector(".bs-use").onclick = () => useResults();
     // Send the numbers by text or email (Daniel: friends scan, then send
