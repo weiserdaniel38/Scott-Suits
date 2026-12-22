@@ -11377,6 +11377,7 @@ function refreshMeasHub() {}
     if (branch) pages.push(branch);
     if (dontKnowRoute(route)) pages.push(route);
     if (route === "pro") pages.push("pro-bring", "pro-ready");
+    if (wiz.dataset.photo === "1" && branch) pages.push("photo");
     if (route) list().forEach((m) => pages.push(m.id));
     if (route) pages.push("review");
     if (route && accountAsk()) pages.push("account");
@@ -11440,6 +11441,7 @@ function refreshMeasHub() {}
   const tailorTyped = () => list().filter((m) => m.part !== "body" && valueOf(m) !== null).length;
   let tailorTypedSync = null;
   wiz.addEventListener("input", () => {
+    if (photoRead) photoRead.saved = ""; // changed since "Save to my account"
     if (tailorTypedSync) tailorTypedSync();
   });
   // Next page after "Use these measurements": the next measurement still
@@ -11483,6 +11485,333 @@ function refreshMeasHub() {}
     render();
   });
 
+  // ---- Upload a picture of the measurements (Daniel, 2026-12-22) ----
+  // The read-measurements edge function (Claude) copies the numbers off up
+  // to 3 pictures. They're converted here, put in the same m_<id> boxes and
+  // shown on the review page next to the picture, so every number is checked
+  // by the customer. Pictures stay in memory only and are dropped when the
+  // pages close.
+  const PHOTO_MAX = 3;
+  let photoPics = []; // data URLs
+  let photoKind = ""; // "finished" | "body", picked by the customer
+  let photoRead = null; // { ids: { id: { text, unsure } }, others, note, saved }
+  let photoBusy = 0; // token of the reading in progress
+  let photoError = "";
+  function dropPhoto() {
+    photoPics = [];
+    photoKind = "";
+    photoRead = null;
+    photoBusy = 0;
+    photoError = "";
+    delete wiz.dataset.photo;
+  }
+  function openPhoto(kind) {
+    dropPhoto();
+    photoKind = kind;
+    wiz.dataset.photo = "1";
+    if (wiz.dataset.route !== "pro") {
+      wiz.dataset.route = "";
+      wiz.dataset.branch = "know";
+    }
+    buildPages();
+    idx = pages.indexOf("photo");
+    render();
+  }
+  // Kept in the page: iPhone Safari can drop the "change" event of an input
+  // that isn't attached.
+  const photoInput = document.createElement("input");
+  photoInput.type = "file";
+  photoInput.id = "measPhotoInput";
+  photoInput.accept = "image/*";
+  photoInput.tabIndex = -1;
+  photoInput.setAttribute("aria-hidden", "true");
+  photoInput.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;";
+  document.body.appendChild(photoInput);
+  photoInput.addEventListener("change", () => {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file || pages[idx] !== "photo") return;
+    shrinkPhoto(file).then((url) => {
+      if (wiz.dataset.photo !== "1" || photoPics.length >= PHOTO_MAX) return;
+      photoPics.push(url);
+      photoError = "";
+    }, () => {
+      photoError = "We couldn't open that picture. Please try a JPG or PNG.";
+    }).then(() => { if (measWizOpen && pages[idx] === "photo") render(); });
+  });
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const src = URL.createObjectURL(file);
+      const img = new Image();
+      img.onerror = () => { URL.revokeObjectURL(src); reject(new Error("open")); };
+      img.onload = () => {
+        // Larger than the suit photos: handwriting needs the detail.
+        const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(src);
+        resolve(c.toDataURL("image/jpeg", 0.88));
+      };
+      img.src = src;
+    });
+  }
+
+  function renderPhotoPage() {
+    const busy = !!photoBusy;
+    page.append(
+      el("p", "meas-wiz-eyebrow", "Upload a picture"),
+      el("h2", "meas-wiz-q", busy ? "Reading your numbers\u2026" : "Upload your measurements"),
+      el("p", "meas-wiz-hint", busy ? "This takes about 15 seconds." : "A tailor's sheet, a handwritten note or a screenshot. Make sure every number is easy to read.")
+    );
+    if (photoPics.length) {
+      const strip = el("div", "meas-photo-strip" + (busy ? " busy" : ""));
+      photoPics.forEach((url, i) => {
+        const cell = el("div", "meas-photo-thumb");
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "Your picture " + (i + 1);
+        cell.appendChild(img);
+        if (!busy) {
+          const x = el("button", "meas-photo-remove", "\u00d7");
+          x.type = "button";
+          x.setAttribute("aria-label", "Remove picture " + (i + 1));
+          x.addEventListener("click", () => { photoPics.splice(i, 1); render(); });
+          cell.appendChild(x);
+        }
+        strip.appendChild(cell);
+      });
+      page.appendChild(strip);
+    }
+    if (busy) {
+      nextBtn.hidden = true;
+      return;
+    }
+    if (photoPics.length < PHOTO_MAX) {
+      const pick = el("button", "meas-photo-pick", photoPics.length ? "+ Add another picture" : "Choose a picture");
+      pick.type = "button";
+      pick.addEventListener("click", () => {
+        photoInput.value = "";
+        photoInput.click();
+      });
+      page.appendChild(pick);
+    }
+    // Numbers from our own tailor list are always fitted sizes.
+    if (wiz.dataset.route !== "pro") {
+      page.appendChild(el("p", "meas-photo-label", "What are these numbers?"));
+      const kinds = el("div", "meas-photo-kinds");
+      [["finished", "Finished suit sizes", "Measured on a suit"], ["body", "Body measurements", "Measured around you"]].forEach(([k, t, sub]) => {
+        const b = el("button", "meas-wiz-option" + (photoKind === k ? " active" : ""));
+        b.type = "button";
+        b.setAttribute("aria-pressed", photoKind === k ? "true" : "false");
+        b.append(el("b", "", t), el("span", "", sub));
+        b.addEventListener("click", () => {
+          const top = body.scrollTop;
+          photoKind = k;
+          photoError = "";
+          render();
+          body.scrollTop = top;
+        });
+        kinds.appendChild(b);
+      });
+      page.appendChild(kinds);
+    }
+    if (photoError) {
+      const err = el("p", "meas-photo-error", photoError);
+      err.setAttribute("role", "alert");
+      page.appendChild(err);
+    }
+    page.appendChild(el("p", "meas-photo-note", "We use the picture only to read your numbers. We don't save it."));
+    nextBtn.hidden = !photoPics.length;
+    setNext("Read my numbers &rarr;", true);
+  }
+
+  async function readPhotos() {
+    if (photoBusy || !photoPics.length) return;
+    if (!photoKind) {
+      photoError = "Please choose what these numbers are.";
+      render();
+      const e = page.querySelector(".meas-photo-error");
+      if (e) e.scrollIntoView({ block: "center" });
+      return;
+    }
+    const token = (photoBusy = Date.now());
+    const kind = photoKind;
+    photoError = "";
+    render();
+    const ids = MEASUREMENTS.filter((m) => !m.factoryOptional && (m.part === "body" || (m.mode || "finished") === kind) &&
+      measurementForType(m, currentSuitType)).map((m) => m.id);
+    let data = null;
+    let status = 0;
+    try {
+      const res = await fetch(SUPABASE_URL + "/functions/v1/read-measurements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: kind, ids: ids, images: photoPics }),
+      });
+      status = res.status;
+      data = await res.json().catch(() => null);
+    } catch (e) {
+      data = null;
+    }
+    if (photoBusy !== token) return; // closed or left meanwhile
+    photoBusy = 0;
+    const result = data && data.ok && data.result;
+    const items = result && Array.isArray(result.items) ? result.items : [];
+    if (!items.length) {
+      photoError = status === 429 ? "Too many pictures for now. Please try again in an hour, or type the numbers in."
+        : result ? "We couldn't find measurements we can use in that picture. Try a clearer one, or go back and type them in."
+        : "Something went wrong reading the picture. Please try again.";
+      if (pages[idx] === "photo") render();
+      return;
+    }
+    applyPhotoNumbers(kind, items, result);
+  }
+
+  function applyPhotoNumbers(kind, items, result) {
+    measureTypeOk = null;
+    if (measureMode !== kind) setMeasureMode(kind);
+    const got = {};
+    const flat = {};
+    items.forEach((it) => {
+      const m = MEASUREMENTS.find((x) => x.id === it.id);
+      const input = document.getElementById("m_" + it.id);
+      const n = Number(it.value);
+      if (!m || !input || got[it.id] || !(n > 0)) return;
+      let v = null;
+      if (m.id === "weight") v = it.unit === "kg" ? Math.round(n * 2.20462) : it.unit === "lb" ? Math.round(n) : null;
+      else {
+        const cm = { cm: n, mm: n / 10, in: n * 2.54 }[it.unit];
+        if (cm) v = m.id === "height" ? Math.round((cm / 2.54) * 2) / 2 : r1(cm);
+      }
+      if (!v) return;
+      input.value = String(v);
+      delete input.dataset.prefill;
+      flat[it.id] = !!it.flat && (MEASURE_AROUND_IDS.indexOf(it.id) >= 0 || it.id === "vest_chest" || it.id === "vest_stomach");
+      const written = String(it.written || n).trim().slice(0, 24);
+      // Unit added only when what's written doesn't already carry one.
+      const unit = /[a-z"'\u2033\u2032\u201d\u2019]/i.test(written) ? "" : " " + it.unit;
+      got[it.id] = { text: "Picture: " + written + unit, unsure: !!it.unsure };
+    });
+    // Numbers measured across a garment laid flat are doubled: when the
+    // picture says so, or by the same guess as when typed.
+    const get = measureFieldGetter("m_");
+    Object.keys(got).forEach((id) => {
+      const m = MEASUREMENTS.find((x) => x.id === id);
+      const d = flat[id] ? r1(get(id) * 2) : measureHalfGuess(m, get(id), get);
+      if (d === null) return;
+      document.getElementById("m_" + id).value = String(d);
+      got[id].text += ", doubled";
+    });
+    Object.keys(got).forEach((id) => { if (got[id].unsure) got[id].text += ". Please check"; });
+    prefillVestFromJacket();
+    const lengthUnit = (items.find((it) => it.id !== "height" && it.id !== "weight") || {}).unit;
+    photoRead = {
+      ids: got,
+      others: (Array.isArray(result.others) ? result.others : []).slice(0, 8)
+        .map((o) => ({ label: String(o.label || "").slice(0, 40), written: String(o.written || "").slice(0, 24) })),
+      note: result.unitsWritten || !lengthUnit ? "" : "No unit was written, so we read them as " + (lengthUnit === "in" ? "inches" : lengthUnit) + ".",
+      saved: "",
+    };
+    if (wiz.dataset.route !== "pro") {
+      wiz.dataset.route = kind;
+      wiz.dataset.branch = "know";
+    }
+    buildPages();
+    idx = pages.indexOf("review");
+    saveDraft();
+    render();
+  }
+
+  // Top of the review page after an upload: the picture (tap to enlarge),
+  // what to check, and "Save to my account" (Daniel, 2026-12-22).
+  function photoReviewBox() {
+    const box = el("div", "meas-photo-review");
+    const n = Object.keys(photoRead.ids).filter((id) => photoRead.ids[id]).length;
+    box.appendChild(el("p", "meas-photo-check", "We read " + n + (n === 1 ? " number" : " numbers") +
+      " from your picture. Please check each one. " + photoRead.note));
+    const strip = el("div", "meas-photo-strip");
+    photoPics.forEach((url, i) => {
+      const b = el("button", "meas-photo-thumb");
+      b.type = "button";
+      b.setAttribute("aria-label", "Enlarge picture " + (i + 1));
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "Your picture " + (i + 1);
+      b.appendChild(img);
+      b.addEventListener("click", () => b.classList.toggle("big"));
+      strip.appendChild(b);
+    });
+    box.appendChild(strip);
+    // Not while the admin is measuring for a client: it would go to the
+    // admin's own account.
+    if (isSupabaseConfigured() && !adminActingForOther()) {
+      const save = el("button", "btn-primary meas-photo-save", "Save to my account");
+      save.type = "button";
+      const msg = el("p", "meas-photo-note");
+      msg.setAttribute("role", "status");
+      const sync = () => {
+        const st = photoRead ? photoRead.saved : "";
+        save.disabled = st === "busy" || st === "done";
+        save.textContent = st === "busy" ? "Saving\u2026" : st === "done" ? "\u2713 Saved to my account" : "Save to my account";
+      };
+      sync();
+      save.addEventListener("click", () => savePhotoNumbers(save, msg, sync));
+      box.append(save, msg);
+    }
+    return box;
+  }
+  function savePhotoNumbers(btn, msg, sync) {
+    if (mixupGate(() => savePhotoNumbers(btn, msg, sync))) return;
+    const read = photoRead;
+    if (!read) return;
+    const values = currentMeasValues();
+    const off = [];
+    MEASUREMENTS.forEach((m) => {
+      if (values[m.id] === undefined) return;
+      if (measureHardOk(m, parseFloat(values[m.id]), measureFieldGetter("m_"))) return;
+      off.push(nameOf(m));
+      delete values[m.id];
+    });
+    const show = (state, text) => {
+      read.saved = state;
+      sync();
+      msg.textContent = text;
+    };
+    const done = () => show("done", off.length ? "Except " + off.join(", ") + ". Please fix " + (off.length === 1 ? "that number" : "those numbers") + " first." : "");
+    const failed = () => show("", "Not saved. Check your connection and try again.");
+    if (!list().some((m) => values[m.id] !== undefined)) {
+      show("", "These numbers look off. Please fix them first.");
+      return;
+    }
+    if (currentUser) {
+      show("busy", "");
+      // The account's saved numbers must be loaded first: saving merges
+      // into them.
+      Promise.resolve(currentProfile ? null : loadProfile())
+        .then(() => saveProfileMeasurements(values))
+        .then((ok) => (ok ? done() : failed()), failed);
+      return;
+    }
+    // Guest: kept until they're signed in (also through Continue with
+    // Google), then loadProfile() saves them.
+    markMeasToAccount(values);
+    requireSignIn(btn, "Sign in or create an account to save your measurements to your profile.", () => {
+      show("busy", "");
+      let tries = 0;
+      const wait = () => {
+        const saved = currentProfile && currentProfile.measurements;
+        if (saved && Object.keys(values).every((k) => String(saved[k]) === String(values[k]))) done();
+        else if (++tries > 40) failed();
+        else setTimeout(wait, 300);
+      };
+      wait();
+    });
+  }
+
   function setNext(label, primary) {
     nextBtn.innerHTML = label;
     nextBtn.classList.toggle("meas-wiz-finish", !!primary);
@@ -11524,6 +11853,7 @@ function refreshMeasHub() {}
     };
     const pickRoute = (route) => () => {
       delete wiz.dataset.fromQuiz;
+      dropPhoto();
       wiz.dataset.route = route;
       if (route !== "pro") measuredBy = null;
       const mode = route === "body" ? "body" : "finished";
@@ -11536,6 +11866,7 @@ function refreshMeasHub() {}
     };
     const pickBranch = (branch) => () => {
       delete wiz.dataset.fromQuiz;
+      dropPhoto();
       if (wiz.dataset.branch !== branch) wiz.dataset.route = "";
       wiz.dataset.branch = branch;
       buildPages();
@@ -11546,7 +11877,7 @@ function refreshMeasHub() {}
       const br = wiz.dataset.branch || "";
       const startOpts = [
         [br === "dontknow", "I don't know my measurements", "Have a pro measure you, measure yourself, or start from your usual size.", pickBranch("dontknow")],
-        [br === "know", "I know my measurements", "Enter them one at a time.", pickBranch("know")],
+        [br === "know", "I know my measurements", "Upload a picture of them, or enter them one at a time.", pickBranch("know")],
       ];
       // Admin-only test of the phone body scan (Daniel 2026-12-14).
       if (currentIsAdmin) startOpts.push([false, "Scan my body with my phone", "Admin test. Customers don't see this.", startBodyScan]);
@@ -11572,6 +11903,7 @@ function refreshMeasHub() {}
       optionPage("I know my measurements", "Which measurements do you have?", [
         [r === "finished", "Finished suit sizes", "Measured on a suit that fits you well.", pickRoute("finished")],
         [r === "body", "Body measurements", "Measured around your body. Our tailors add the right room.", pickRoute("body")],
+        [false, "Upload a picture of them", "A tailor's sheet, a handwritten note or a screenshot. We fill in the numbers for you to check.", () => openPhoto("")],
       ]);
       return;
     }
@@ -11661,7 +11993,15 @@ function refreshMeasHub() {}
     if (key === "pro-ready") {
       page.append(el("p", "meas-wiz-eyebrow", "Step 2 of 2"), el("h2", "meas-wiz-q", "Got your numbers?"));
       page.appendChild(el("p", "meas-wiz-hint", "Type in what the tailor wrote, one at a time. Not yet? Close this and come back on this phone later. Your design is saved for 60 days."));
+      const up = el("button", "meas-photo-pick", "Upload a picture of the list");
+      up.type = "button";
+      up.addEventListener("click", () => openPhoto("finished"));
+      page.appendChild(up);
       setNext("Enter them &rarr;");
+      return;
+    }
+    if (key === "photo") {
+      renderPhotoPage();
       return;
     }
 
@@ -11723,7 +12063,12 @@ function refreshMeasHub() {}
       page.appendChild(el("p", "meas-wiz-kind", measureMode === "body"
         ? "Entered as body measurements. Our tailors add the room."
         : "Entered as fitted suit sizes: how the suit should fit."));
+      if (photoRead) page.appendChild(photoReviewBox());
       page.appendChild(summaryList(true));
+      if (photoRead && photoRead.others.length) {
+        page.appendChild(el("p", "meas-photo-note", "Also on your picture, not needed: " +
+          photoRead.others.map((o) => o.label + " " + o.written).join(", ") + "."));
+      }
       setNext(missing.length ? "Fill in the rest &rarr;" : "Done &check;", !missing.length);
       return;
     }
@@ -11774,7 +12119,11 @@ function refreshMeasHub() {}
       const row = el("button", "meas-sum-row" + (isDone(m) ? "" : " missing"));
       row.type = "button";
       const v = valueOf(m);
-      row.append(el("span", "meas-sum-label", nameOf(m)), el("span", "meas-sum-val", v !== null ? shown(m, v) : "Add"));
+      const name = el("span", "meas-sum-label", nameOf(m));
+      const from = inWizard && photoRead ? photoRead.ids[m.id] : null;
+      if (from) name.appendChild(el("small", from.unsure ? "meas-photo-unsure" : "", from.text));
+      else if (inWizard && photoRead && v !== null) name.appendChild(el("small", "", "Not on your picture"));
+      row.append(name, el("span", "meas-sum-val", v !== null ? shown(m, v) : "Add"));
       row.addEventListener("click", () => {
         if (!inWizard) open();
         buildPages();
@@ -11859,6 +12208,12 @@ function refreshMeasHub() {}
         if (input) input.value = moved[id];
       });
       measureTypeOk = { mode: pick, score: 99 };
+      if (photoRead) {
+        // The "Picture: 40 in" notes move with their numbers.
+        const body = { height: photoRead.ids.height, weight: photoRead.ids.weight };
+        photoRead.ids = Object.assign(body, measureTypeConvert(photoRead.ids, pick));
+        photoKind = pick;
+      }
       if (wiz.dataset.route !== "pro" && !(wiz.dataset.route === "self" && pick === "finished")) wiz.dataset.route = pick;
       wiz.dataset.branch = dontKnowRoute(wiz.dataset.route) ? "dontknow" : "know";
       buildPages();
@@ -11882,6 +12237,20 @@ function refreshMeasHub() {}
       idx = pages.indexOf("fitquiz");
       render();
       return;
+    }
+    if (step < 0 && key === "review" && photoRead) {
+      idx = pages.indexOf("photo");
+      render();
+      return;
+    }
+    if (step > 0 && key === "photo") {
+      readPhotos();
+      return;
+    }
+    // "Enter them" instead of uploading the list.
+    if (step > 0 && key === "pro-ready" && wiz.dataset.photo) {
+      dropPhoto();
+      buildPages();
     }
     if (step > 0 && key === "saved") {
       close();
@@ -11988,6 +12357,7 @@ function refreshMeasHub() {}
     restorePanels();
     stopMeasVideos(wiz);
     tailorChooseSync = null;
+    dropPhoto();
     measWizOpen = false;
     wiz.classList.remove("open");
     document.documentElement.classList.remove("meas-wiz-lock");
