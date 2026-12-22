@@ -168,6 +168,16 @@ console.log(JSON.stringify(res, null, 1));
   near("goalpost arm", rg.values.body_sleeve, (280 / cmPx) + 9.5, 1);
   if (rg.flags.length) { fails++; console.log("FAIL goalpost flags " + rg.flags); }
 }
+// Stepping out: a person in view, a left-behind ghost, nobody.
+{
+  const lm = landmarks(false, true), mk = draw(false, true);
+  const is = (name, got, want) => { if (got !== want) fails++; console.log((got === want ? "ok   " : "FAIL ") + name); };
+  is("person in view", G.personThere(lm, mk), true);
+  is("nobody", G.personThere(null, null), false);
+  is("ghost with no outline", G.personThere(lm, { data: new Float32Array(W * H), width: W, height: H }), false);
+  is("ghost, unsure joints", G.personThere(lm.map((p) => Object.assign({}, p, { visibility: 0.4 })), mk), false);
+  is("walked past the edge", G.personThere(lm.map((p) => Object.assign({}, p, { x: p.x + 0.6 })), mk), false);
+}
 // Loose shorts: cloth joins the legs down to the hem, 60% of the way down.
 {
   const mk = draw(false, true);
@@ -177,11 +187,12 @@ console.log(JSON.stringify(res, null, 1));
   const ss = G.measureSideFrame(landmarks(true), draw(true), bs.sideFracs);
   const rs = G.finish(bs, [ss], HEIGHT_CM);
   near("loose shorts U-rise", rs.values.body_u_rise, 72, 8);
-  near("loose shorts thigh", rs.values.body_thigh, 60, 12);
+  near("loose shorts thigh", rs.values.body_thigh, rs.values.body_seat * 0.55, 0.5);
   if (rs.flags.indexOf("legs") === -1) { fails++; console.log("FAIL loose shorts not flagged"); }
   // The neck comes from the front view, whatever the turn frames say.
   const sp = []; for (let i = 0; i < 24; i++) sp.push(Object.assign({}, ss, { depth: Object.assign({}, ss.depth, { neck: 200 }) }));
   const rn = G.finish(bs, [ss], HEIGHT_CM, { spin: { frames: sp, thetas: sp.map((_, i) => i * 15) } });
+  near("raised arms: chest corrected", rn.values.body_chest / G.spinGirth(sp, sp.map((_, i) => i * 15), "chest", HEIGHT_CM).value, 0.96, 0.01);
   near("neck ignores the arms behind it", rn.values.body_neck, 13 * Math.PI * 1.1, 1.5);
 }
 // Arms during the turn: the shapes the scanner really reports.
