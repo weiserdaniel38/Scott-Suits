@@ -49,6 +49,16 @@
   // Shoulder point sits above and outside the shoulder joint the pose
   // model finds, so the arm length gets this much added (cm).
   const ARM_SHOULDER_POINT_CM = 4;
+  // The arm is measured to the big knuckle of the middle finger, less 4 cm
+  // (catalog.js body_sleeve); the model's points stop at the wrist, about
+  // 9.5 cm before that knuckle.
+  const ARM_PAST_WRIST_CM = 5.5;
+  // Crotch below the hip joints, as a share of the torso (0.27-0.29 on a
+  // man in fitted trousers). A gap that only starts lower than the limit is
+  // the hem of loose shorts, not the crotch.
+  const CROTCH_BELOW_HIP = 0.24, CROTCH_LIMIT = 0.36;
+  // Neck girth from its front width: a neck is a little deeper than wide.
+  const NECK_FROM_WIDTH = Math.PI * 1.1;
   // Nape (the bone at the back of the neck) above the shoulder joints, as a
   // share of height (standard proportions: about 0.055 of height).
   const NAPE_ABOVE_SHOULDER = 0.055;
@@ -219,10 +229,13 @@
       const x = midX(y);
       if (!m.inside(x, y) && !m.inside(x, y + 1) && !m.inside(x, y + 2)) { crotchY = y; break; }
     }
-    if (!isFinite(crotchY)) out.flags.push("legs");
+    // Loose shorts hide the gap until their hem (Daniel 2026-12-22: Full
+    // Crotch read 135.5): use the usual height instead and say so.
+    const legsHidden = !isFinite(crotchY) || crotchY > hip.y + CROTCH_LIMIT * T;
+    if (legsHidden) { crotchY = hip.y + CROTCH_BELOW_HIP * T; out.flags.push("legs"); }
     out.crotchY = crotchY;
     // Seat: widest hip row above the crotch.
-    const seatEnd = isFinite(crotchY) ? Math.min(LEVEL.seat[1], (crotchY - 4 - sh.y) / T) : LEVEL.seat[1];
+    const seatEnd = Math.min(LEVEL.seat[1], (crotchY - 4 - sh.y) / T);
     const seat = band([LEVEL.seat[0], seatEnd], "max");
     out.seatT = seat ? seat.t : 1.0;
     out.seatW = seat ? seat.v : NaN;
@@ -230,11 +243,12 @@
     for (let t = LEVEL.highStomach[0]; t <= LEVEL.highStomach[1] + 1e-9; t += 0.05) out.highStomach.push({ t, w: torsoAt(t) });
     // Thigh: just below the crotch, each leg on its own.
     const legX = (hipP, kneeP, y) => lerp(hipP.x, kneeP.x, (y - hipP.y) / (kneeP.y - hipP.y || 1));
-    if (isFinite(crotchY)) {
-      const ty = crotchY + Hpx * 0.012;
+    const ty = crotchY + Hpx * 0.012;
+    out.thighY = ty;
+    if (legsHidden) out.thighW = m.widthAt(ty, midX(ty), 0.02) / 2; // both legs in one outline
+    else {
       const wl = m.widthAt(ty, legX(P[23], P[25], ty), 0.02);
       const wr = m.widthAt(ty, legX(P[24], P[26], ty), 0.02);
-      out.thighY = ty;
       out.thighW = median([wl, wr]);
     }
     // Calf: widest part between knee and ankle.
@@ -383,10 +397,15 @@
     girth("body_neck", "neckW", "neck", "neck", 2);
     if (opts.spin) {
       const sp = opts.spin;
-      [["body_chest", "chest", 2.5], ["body_stomach", "stomach", 2.5], ["body_waist", "waist", 2.5], ["body_seat", "seat", 2.5], ["body_neck", "neck", 1.5]].forEach(([id, k, base]) => {
+      [["body_chest", "chest", 2.5], ["body_stomach", "stomach", 2.5], ["body_waist", "waist", 2.5], ["body_seat", "seat", 2.5]].forEach(([id, k, base]) => {
         const g = spinGirth(sp.frames, sp.thetas, k, heightCm);
         if (isFinite(g.value)) { values[id] = g.value; pm[id] = Math.max(base, g.pm); }
       });
+      // Not the neck: side-on, the raised arms stand right behind it and
+      // got counted in (54-78 cm). The front view shows it clear of them.
+      const necks = fronts.map((f) => cm(f, "neckW") * NECK_FROM_WIDTH);
+      values.body_neck = median(necks);
+      pm.body_neck = Math.max(3, spread(necks) * 2);
     }
     // Upper arm: round enough that the front width alone does.
     const bic = fronts.map((f) => Math.PI * cm(f, "bicepW") * 0.97);
@@ -397,7 +416,7 @@
       : fronts.map((f) => cm(f, "shoulderW") * 0.97);
     values.body_shoulder = median(shoulders);
     pm.body_shoulder = Math.max(2, spread(shoulders) * 2);
-    const arms = fronts.map((f) => cm(f, "armPx") + ARM_SHOULDER_POINT_CM);
+    const arms = fronts.map((f) => cm(f, "armPx") + ARM_SHOULDER_POINT_CM + ARM_PAST_WRIST_CM);
     values.body_sleeve = median(arms);
     pm.body_sleeve = Math.max(2, spread(arms) * 2);
     // Lengths from heights in the front photo.
@@ -418,9 +437,10 @@
     values.body_outseam = median(fronts.map((f) => lenCm(f, twY(f), f.floor) - 0.5));
     pm.body_outseam = 2;
     const seatDepth = depth("seat");
-    const rise = fronts.map((f) => (isFinite(f.crotchY) ? lenCm(f, twY(f), f.crotchY) : NaN));
+    const rise = fronts.map((f) => lenCm(f, twY(f), f.crotchY));
     values.body_u_rise = median(rise.map((r) => 2.1 * r + 0.8 * seatDepth));
-    pm.body_u_rise = 4;
+    pm.body_u_rise = front.flags.legs ? 7 : 4;
+    if (front.flags.legs) pm.body_thigh = Math.max(6, pm.body_thigh);
     const drop = median(fronts.map((f) => lenCm(f, nwY(f), twY(f))));
     // Most trousers sit 2-8 cm below the natural waist; the back a little higher.
     values.body_front_waist_h = Math.min(8, Math.max(2, drop));
@@ -838,7 +858,7 @@
   const PAGES = [
     // Daniel's "Get Ready" mock-up (2026-11-04): two drawings, two short lines.
     { title: "Get Ready", ready: [
-      ["ready-shorts", "Wear shorts. No shirt.", "Or a tight T-shirt."],
+      ["ready-shorts", "Wear tight shorts. No shirt.", "Or a tight T-shirt."],
       ["ready-light", "Good light. Nobody else in the picture.", "A plain wall is best."],
     ] },
     { icon: "height", title: "How tall are you?", sub: "And how much do you weigh?", height: true },
@@ -2006,7 +2026,7 @@
     state.result = result;
     const warn = [];
     if (result.flags.indexOf("arms") !== -1) warn.push("Your arms looked close to your sides, so the chest may read big.");
-    if (result.flags.indexOf("legs") !== -1) warn.push("We couldn't see a gap between your legs, so the thigh and rise are rough.");
+    if (result.flags.indexOf("legs") !== -1) warn.push("We couldn't see the top of your legs, so the thigh and crotch are estimates. Tight shorts fix this.");
     const row = (id, label, val, pm, note) => {
       const def = mDef(id);
       const bad = !isFinite(val) || (def && (val < def.min || val > def.max));

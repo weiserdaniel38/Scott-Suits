@@ -101,7 +101,7 @@ near("seat", res.values.body_seat, ell(36, 27, K.seat), 1.5);
 near("neck", res.values.body_neck, ell(13, 12, K.neck), 1.5);
 near("thigh", res.values.body_thigh, ell(16, 18, K.thigh), 2.5);
 near("bicep", res.values.body_bicep, Math.PI * 10 * 0.97, 2);
-near("arm", res.values.body_sleeve, (280 / cmPx) + 4, 1);
+near("arm", res.values.body_sleeve, (280 / cmPx) + 9.5, 1);
 near("shoulder", res.values.body_shoulder, 44 * 0.97, 1);
 console.log(JSON.stringify(res, null, 1));
 
@@ -165,8 +165,24 @@ console.log(JSON.stringify(res, null, 1));
   near("goalpost seat", rg.values.body_seat, ell(36, 27, K.seat), 1.5);
   near("goalpost neck", rg.values.body_neck, ell(13, 12, K.neck), 1.5);
   near("goalpost bicep", rg.values.body_bicep, Math.PI * 10 * 0.97, 2);
-  near("goalpost arm", rg.values.body_sleeve, (280 / cmPx) + 4, 1);
+  near("goalpost arm", rg.values.body_sleeve, (280 / cmPx) + 9.5, 1);
   if (rg.flags.length) { fails++; console.log("FAIL goalpost flags " + rg.flags); }
+}
+// Loose shorts: cloth joins the legs down to the hem, 60% of the way down.
+{
+  const mk = draw(false, true);
+  for (let y = top + 540; y < top + 720; y++) for (let x = 300 - 28 * cmPx / 2 - 40; x <= 300 + 28 * cmPx / 2 + 40; x++) mk.data[y * W + Math.round(x)] = 1;
+  const fs = G.measureFrontFrame(landmarks(false, true), mk);
+  const bs = G.combine([fs, fs]);
+  const ss = G.measureSideFrame(landmarks(true), draw(true), bs.sideFracs);
+  const rs = G.finish(bs, [ss], HEIGHT_CM);
+  near("loose shorts U-rise", rs.values.body_u_rise, 72, 8);
+  near("loose shorts thigh", rs.values.body_thigh, 60, 12);
+  if (rs.flags.indexOf("legs") === -1) { fails++; console.log("FAIL loose shorts not flagged"); }
+  // The neck comes from the front view, whatever the turn frames say.
+  const sp = []; for (let i = 0; i < 24; i++) sp.push(Object.assign({}, ss, { depth: Object.assign({}, ss.depth, { neck: 200 }) }));
+  const rn = G.finish(bs, [ss], HEIGHT_CM, { spin: { frames: sp, thetas: sp.map((_, i) => i * 15) } });
+  near("neck ignores the arms behind it", rn.values.body_neck, 13 * Math.PI * 1.1, 1.5);
 }
 // Arms during the turn: the shapes the scanner really reports.
 {
