@@ -59,6 +59,13 @@
   const CROTCH_BELOW_HIP = 0.24, CROTCH_LIMIT = 0.36;
   // Neck girth from its front width: a neck is a little deeper than wide.
   const NECK_FROM_WIDTH = Math.PI * 1.1;
+  // Raised arms spread the upper back and flex the upper arm, so the chest
+  // and bicep read bigger than a tape with the arms down. Set from Daniel's
+  // three scans on 2026-12-22 against his well-fitting suit; check them again
+  // when other people with known sizes have scanned.
+  const ARMS_UP_K = { chest: 0.96, bicep: 0.94 };
+  // Upper thigh girth as a share of the seat, when shorts hide the thigh.
+  const THIGH_FROM_SEAT = 0.55;
   // Nape (the bone at the back of the neck) above the shoulder joints, as a
   // share of height (standard proportions: about 0.055 of height).
   const NAPE_ABOVE_SHOULDER = 0.055;
@@ -245,8 +252,8 @@
     const legX = (hipP, kneeP, y) => lerp(hipP.x, kneeP.x, (y - hipP.y) / (kneeP.y - hipP.y || 1));
     const ty = crotchY + Hpx * 0.012;
     out.thighY = ty;
-    if (legsHidden) out.thighW = m.widthAt(ty, midX(ty), 0.02) / 2; // both legs in one outline
-    else {
+    out.thighW = NaN; // hidden: finish() works it out from the seat
+    if (!legsHidden) {
       const wl = m.widthAt(ty, legX(P[23], P[25], ty), 0.02);
       const wr = m.widthAt(ty, legX(P[24], P[26], ty), 0.02);
       out.thighW = median([wl, wr]);
@@ -419,6 +426,11 @@
     const arms = fronts.map((f) => cm(f, "armPx") + ARM_SHOULDER_POINT_CM + ARM_PAST_WRIST_CM);
     values.body_sleeve = median(arms);
     pm.body_sleeve = Math.max(2, spread(arms) * 2);
+    if (opts.spin) {
+      values.body_chest *= ARMS_UP_K.chest;
+      values.body_bicep *= ARMS_UP_K.bicep;
+    }
+    if (front.flags.legs) values.body_thigh = values.body_seat * THIGH_FROM_SEAT;
     // Lengths from heights in the front photo.
     const napeY = (f) => f.shY - NAPE_ABOVE_SHOULDER * f.Hpx;
     const nwY = (f) => f.shY + f.naturalWaistT * f.T;
@@ -440,7 +452,7 @@
     const rise = fronts.map((f) => lenCm(f, twY(f), f.crotchY));
     values.body_u_rise = median(rise.map((r) => 2.1 * r + 0.8 * seatDepth));
     pm.body_u_rise = front.flags.legs ? 7 : 4;
-    if (front.flags.legs) pm.body_thigh = Math.max(6, pm.body_thigh);
+    if (front.flags.legs) pm.body_thigh = 6;
     const drop = median(fronts.map((f) => lenCm(f, nwY(f), twY(f))));
     // Most trousers sit 2-8 cm below the natural waist; the back a little higher.
     values.body_front_waist_h = Math.min(8, Math.max(2, drop));
@@ -535,6 +547,16 @@
     return [[11, 13, 15], [12, 14, 16]].some(([s, e, w]) =>
       sees(e) && ((sees(w) && lm[w].y - lm[s].y > T * 0.15) || lm[e].y - lm[s].y > T * 0.6));
   }
+  // Is a person clearly in the picture? Shoulders and hips must be seen
+  // well, inside the picture, and lie on the body outline.
+  function personThere(lm, mask) {
+    if (!lm) return false;
+    const core = [11, 12, 23, 24].map((i) => lm[i]);
+    if (core.some((p) => (p.visibility == null ? 1 : p.visibility) < 0.7 || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1)) return false;
+    if (!mask) return false;
+    const on = (p) => mask.data[Math.min(mask.height - 1, Math.floor(p.y * mask.height)) * mask.width + Math.min(mask.width - 1, Math.floor(p.x * mask.width))] > 0.5;
+    return core.filter(on).length >= 3;
+  }
   // Girth from widths seen all the way round. For any convex shape the
   // perimeter is pi times its average width over half a turn (Cauchy's
   // formula), and a tape measure goes round the convex outline, so no
@@ -568,7 +590,7 @@
     return { value: Math.PI * avgW, pm, filled };
   }
 
-  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, spinGirth, BODY_SHAPE_K, SPIN_BINS };
+  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, personThere, spinGirth, BODY_SHAPE_K, SPIN_BINS };
   root.BodyScanGeometry = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -618,21 +640,22 @@
     ["front_chest_width", "Front Chest Width"],
     ["calf", "Calf"],
   ];
-  // Finished suit sizes from the body numbers: body + standard Regular-fit
-  // room (cm). Daniel 2026-11-03: friends with finished sizes that fit them
-  // will scan, so these allowances can be checked and tuned (estimates).
+  // Finished suit sizes from the body numbers: body + slim-fit room (cm), the
+  // way Daniel's own suits fit. Tuned on his three scans on 2026-12-22 (the
+  // old Regular-fit room read 3 to 10 cm big). Jacket length: a little
+  // shorter than the classic half of nape to floor.
   const FINISHED_FROM_BODY = [
-    ["shoulder", "body_shoulder", 1.5, "jacket", "Jacket Shoulder"],
+    ["shoulder", "body_shoulder", 1, "jacket", "Jacket Shoulder"],
     ["sleeve_length", "body_sleeve", 1.5, "jacket", "Sleeve Length"],
-    ["chest", "body_chest", 10, "jacket", "Jacket Chest"],
-    ["stomach", "body_stomach", 8, "jacket", "Jacket Stomach"],
-    ["back_jacket", "body_back_length", 0, "jacket", "Jacket Length"],
-    ["bicep", "body_bicep", 7, "jacket", "Jacket Bicep"],
-    ["waist", "body_waist", 2, "pants", "Pants Waist"],
-    ["hips", "body_seat", 6, "pants", "Pants Hips"],
+    ["chest", "body_chest", 6, "jacket", "Jacket Chest"],
+    ["stomach", "body_stomach", 7, "jacket", "Jacket Stomach"],
+    ["back_jacket", "body_back_length", -2.5, "jacket", "Jacket Length"],
+    ["bicep", "body_bicep", 4.5, "jacket", "Jacket Bicep"],
+    ["waist", "body_waist", 0, "pants", "Pants Waist"],
+    ["hips", "body_seat", 3, "pants", "Pants Hips"],
     ["leg_length", "body_outseam", 0, "pants", "Pants Length"],
-    ["crotch", "body_u_rise", 3, "pants", "Full Crotch"],
-    ["thigh", "body_thigh", 8, "pants", "Pants Thigh"],
+    ["crotch", "body_u_rise", 0, "pants", "Full Crotch"],
+    ["thigh", "body_thigh", 7, "pants", "Pants Thigh"],
   ];
   function finishedFrom(values) {
     const out = {};
@@ -1587,12 +1610,16 @@
       }
 
       if (state.phase === "stepout") {
-        // Gone for 2.5 s = the empty room is filmed. Finish anyway after
-        // 15 s so a small room can't trap anyone.
-        if (!lm) { if (!state.emptySince) state.emptySince = ts; }
-        else state.emptySince = 0;
-        if ((state.emptySince && ts - state.emptySince > 2500) || ts - state.stepoutStart > 15000) { finishScan(true); return; }
-        if (lm && ts - state.stepoutStart > 6000) say("Step all the way out of the picture.");
+        // Done once nobody has been there for 1.5 s. The scanner sometimes
+        // keeps "seeing" a person who left (Daniel 2026-12-22: told to step
+        // out again and again while already out), so only a clear person
+        // counts, the reminder comes once, and it ends after 9 s anyway:
+        // no measurement needs the empty room.
+        if (G.personThere(lm, d && d.mask)) state.emptySince = 0;
+        else if (!state.emptySince) state.emptySince = ts;
+        const outFor = ts - state.stepoutStart;
+        if ((state.emptySince && ts - state.emptySince > 1500 && outFor > 2500) || outFor > 9000) { finishScan(true); return; }
+        if (!state.emptySince && outFor > 5500 && !state.stepoutNudged) { state.stepoutNudged = true; say("Step all the way out of the picture.", true); }
         return;
       }
 
@@ -1638,6 +1665,7 @@
           state.phase = "stepout";
           state.stepoutStart = ts;
           state.emptySince = 0;
+          state.stepoutNudged = false;
           ring.hidden = true;
           say("Done. Now step out of the picture, for a few seconds.", true);
           return;
@@ -1995,7 +2023,7 @@
         '<p class="bs-small"><b>' + esc(name) + "</b> &middot; " +
         (off.length ? "average " + r5(off.reduce((x, y) => x + y, 0) / off.length) + " cm off" : "no saved numbers yet") + "</p>" +
         '<div class="fq-table"><div class="fq-row fq-side fq-th"><span>cm</span><span>Scan</span><span>' + esc(name.split(/[\s@]/)[0]) + "</span><span>Diff</span></div>" + html + "</div>" +
-        '<p class="bs-small">' + (body ? "Body sizes." : "Finished suit sizes. Scan = body plus Regular-fit room.") + "</p>" +
+        '<p class="bs-small">' + (body ? "Body sizes." : "Finished suit sizes. Scan = body plus slim-fit room.") + "</p>" +
         '<button type="button" class="btn-ghost bs-cmp-switch">Switch client</button>' +
         (client !== me ? '<button type="button" class="btn-ghost bs-cmp-me">Back to my measurements</button>' : "") +
         '<div class="bs-cmp-find" hidden><div class="measure-field fs-field"><label for="bsCmpSearch">Client name or email</label><div class="measure-input-wrap"><input type="search" id="bsCmpSearch" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div></div>' +
@@ -2051,7 +2079,7 @@
       '<div class="ps-group">Pants</div>' + pantsRows +
       '<details class="bs-extra"><summary>Extra measurements for our tailor</summary>' + extraRows + "</details>" +
       '<details class="bs-extra bs-finished"><summary>Finished suit sizes (estimate)</summary>' +
-        '<p class="bs-small">Your body numbers plus the room a Regular-fit suit needs.</p>' + finRows + "</details>" +
+        '<p class="bs-small">Your body numbers plus the room a slim-fit suit needs.</p>' + finRows + "</details>" +
       '<button type="button" class="btn-ghost bs-share">Share my numbers</button>' +
       '<p class="bs-small">Our tailor checks every scan.</p>' +
       "</div>" +
@@ -2126,7 +2154,29 @@
     }
   }
 
+  // A page left open keeps running the old scan after an update (Daniel's
+  // second scan on 2026-12-22 did). When a newer version is live, reload
+  // once and open the scan again by itself, before the camera starts.
+  const RELOADED_KEY = "scottSuitsScanAfterReload";
+  const pageTag = (html) => (String(html).match(/main\.js\?v=([\w-]+)/) || [])[1];
+  async function useNewestVersion() {
+    try {
+      const here = document.querySelector('script[src*="main.js?v="]');
+      const res = await fetch("./index.html", { cache: "no-store" });
+      const live = res.ok && pageTag(await res.text());
+      if (!here || !live || live === pageTag(here.src)) return;
+      // Only while the first card is still up.
+      if (!sheet || !sheet.querySelector(".bs-ready")) return;
+      sessionStorage.setItem(RELOADED_KEY, "1");
+      window.location.reload();
+    } catch (e) { /* offline: carry on with this version */ }
+  }
+  let reloaded = false;
+  try { reloaded = !!sessionStorage.getItem(RELOADED_KEY); sessionStorage.removeItem(RELOADED_KEY); } catch (e) {}
+  if (reloaded) setTimeout(() => { if (!sheet) showIntro(); }, 300);
+
   entryBtn.addEventListener("click", () => {
+    if (!reloaded) useNewestVersion();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       state = null;
       showIntro();
