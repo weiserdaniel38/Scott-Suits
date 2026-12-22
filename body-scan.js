@@ -25,9 +25,9 @@
 //      stomach, waist, seat and neck, and the turn angle (from how far
 //      apart the shoulders look). Girth = pi x the average width over the
 //      turn (Cauchy's formula: true for any convex outline, which is what
-//      a tape measure follows), so no shape guess is needed. Thigh and calf
-//      still use front width x side depth as an ellipse (legs overlap when
-//      turning).
+//      a tape measure follows), so no shape guess is needed. Shorts
+//      hide the hips, thighs and crotch, so those lean on men's sizes for
+//      the same height and weight (see MEN).
 //   5. The customer checks the numbers; our tailor reviews every scanned
 //      order before it goes to the factory (the scan is written into the
 //      order text, extra optional factory positions included).
@@ -56,7 +56,7 @@
   // Crotch below the hip joints, as a share of the torso (0.27-0.29 on a
   // man in fitted trousers). A gap that only starts lower than the limit is
   // the hem of loose shorts, not the crotch.
-  const CROTCH_BELOW_HIP = 0.24, CROTCH_LIMIT = 0.33;
+  const CROTCH_BELOW_HIP = 0.24, CROTCH_LIMIT = 0.36;
   // Neck girth from its front width: a neck is a little deeper than wide.
   const NECK_FROM_WIDTH = Math.PI * 1.1;
   // Raised arms spread the upper back and flex the upper arm, so the chest
@@ -64,8 +64,21 @@
   // three scans on 2026-12-22 against his well-fitting suit; check them again
   // when other people with known sizes have scanned.
   const ARMS_UP_K = { chest: 0.96, bicep: 0.94 };
-  // Upper thigh girth as a share of the seat, when shorts hide the thigh.
-  const THIGH_FROM_SEAT = 0.55;
+  // Shorts always cover the hips, thighs and crotch, and a phone can't see
+  // through them (Daniel's four scans read his hips 107-116.5 and his thigh
+  // 51-75). So those come from men's sizes for the same height and weight:
+  // straight-line fits to the 4,082 men in the US Army's ANSUR II survey
+  // (cm, kg; typical miss: hips 2.6, thigh 1.8, crotch 3.2, calf 1.6). The
+  // scanned hips then pull the hips part of the way, and the rest with them.
+  const MEN = {
+    seat: (h, kg) => 80.84 - 0.1401 * h + 0.5346 * kg,
+    thigh: (h, kg, seat) => 17.61 - 0.111 * h + 0.1357 * kg + 0.5179 * seat,
+    crotch: (h, seat) => -0.7 + 0.1292 * h + 0.3948 * seat,
+    calf: (h, kg) => 35.1 - 0.0684 * h + 0.1888 * kg,
+  };
+  // How far the scan moves the hips away from the height-and-weight size:
+  // the survey's miss against how much shorts change the scan.
+  const SEAT_SCAN_SHARE = 0.3;
   // Nape (the bone at the back of the neck) above the shoulder joints, as a
   // share of height (standard proportions: about 0.055 of height).
   const NAPE_ABOVE_SHOULDER = 0.055;
@@ -186,26 +199,6 @@
     return lms.map((p) => ({ x: p.x * mask.width, y: p.y * mask.height, v: p.visibility == null ? 1 : p.visibility }));
   }
 
-  // The crotch: going down from the hip joints, the first row where the
-  // middle is background (the gap between the legs). NaN when no gap shows
-  // by the lowest height a crotch can be: feet together, or loose shorts.
-  function findCrotch(m, sh, hip) {
-    const T = hip.y - sh.y;
-    for (let y = Math.round(hip.y); y <= hip.y + CROTCH_LIMIT * T; y++) {
-      const x = lerp(sh.x, hip.x, (y - sh.y) / T);
-      if (!m.inside(x, y) && !m.inside(x, y + 1) && !m.inside(x, y + 2)) return y;
-    }
-    return NaN;
-  }
-  // Can the top of the legs be seen? Checked live before the capture, so
-  // the crotch and thigh are measured, not guessed (Daniel 2026-12-22).
-  function legsVisible(landmarks, mask) {
-    const P = px(landmarks, mask);
-    const sh = { x: avg(P[11].x, P[12].x), y: avg(P[11].y, P[12].y) };
-    const hip = { x: avg(P[23].x, P[24].x), y: avg(P[23].y, P[24].y) };
-    return hip.y - sh.y > 10 && isFinite(findCrotch(maskTools(mask), sh, hip));
-  }
-
   // The front photo: heights, widths and lengths in pixels.
   function measureFrontFrame(landmarks, mask) {
     const m = maskTools(mask);
@@ -251,10 +244,14 @@
     out.trouserWaistW = torsoAt(LEVEL.trouserWaist);
     // Crotch: going down from the hip joints, the first row where the
     // middle is background (the gap between the legs).
-    let crotchY = findCrotch(m, sh, hip);
+    let crotchY = NaN;
+    for (let y = Math.round(hip.y); y < Math.round(hip.y + T * 0.8); y++) {
+      const x = midX(y);
+      if (!m.inside(x, y) && !m.inside(x, y + 1) && !m.inside(x, y + 2)) { crotchY = y; break; }
+    }
     // Loose shorts hide the gap until their hem (Daniel 2026-12-22: Full
     // Crotch read 135.5): use the usual height instead and say so.
-    const legsHidden = !isFinite(crotchY);
+    const legsHidden = !isFinite(crotchY) || crotchY > hip.y + CROTCH_LIMIT * T;
     if (legsHidden) { crotchY = hip.y + CROTCH_BELOW_HIP * T; out.flags.push("legs"); }
     out.crotchY = crotchY;
     // Seat: widest hip row above the crotch.
@@ -405,6 +402,7 @@
     const depthAll = (k) => sidesMeasured.map((s) => (s.depth[k] / s.Hpx) * heightCm);
     const cm = (f, key) => (f[key] / f.Hpx) * heightCm;
     const values = {}, pm = {}, extras = {}, extraPm = {};
+    let raw = null;
     const girth = (id, wKey, dKey, kKey, base) => {
       const d = depth(dKey);
       const vs = fronts.map((f) => ellipsePerimeter(cm(f, wKey), d) * BODY_SHAPE_K[kKey]);
@@ -446,7 +444,6 @@
       values.body_chest *= ARMS_UP_K.chest;
       values.body_bicep *= ARMS_UP_K.bicep;
     }
-    if (front.flags.legs) values.body_thigh = values.body_seat * THIGH_FROM_SEAT;
     // Lengths from heights in the front photo.
     const napeY = (f) => f.shY - NAPE_ABOVE_SHOULDER * f.Hpx;
     const nwY = (f) => f.shY + f.naturalWaistT * f.T;
@@ -468,7 +465,6 @@
     const rise = fronts.map((f) => lenCm(f, twY(f), f.crotchY));
     values.body_u_rise = median(rise.map((r) => 2.1 * r + 0.8 * seatDepth));
     pm.body_u_rise = front.flags.legs ? 7 : 4;
-    if (front.flags.legs) pm.body_thigh = 6;
     const drop = median(fronts.map((f) => lenCm(f, nwY(f), twY(f))));
     // Most trousers sit 2-8 cm below the natural waist; the back a little higher.
     values.body_front_waist_h = Math.min(8, Math.max(2, drop));
@@ -499,10 +495,32 @@
     const calf = fronts.map((f) => ellipsePerimeter(cm(f, "calfW"), depth("calf")) * BODY_SHAPE_K.calf);
     extras.calf = median(calf);
     extraPm.calf = 2;
+    // Hips, thighs, crotch and calves: see MEN above. In the turn the seat
+    // is read at the hip joints (the widest front row is often the thighs,
+    // and moves with how far apart the feet are).
+    if (opts.spin && opts.weightKg > 0) {
+      const kg = opts.weightKg;
+      let seat = -Infinity;
+      ["hs90", "hs95", "hs100"].forEach((k) => {
+        const g = spinGirth(opts.spin.frames, opts.spin.thetas, k, heightCm).value;
+        if (isFinite(g)) seat = Math.max(seat, g);
+      });
+      const usual = MEN.seat(heightCm, kg);
+      if (!isFinite(seat)) seat = usual;
+      values.body_seat = lerp(usual, seat, SEAT_SCAN_SHARE);
+      values.body_thigh = MEN.thigh(heightCm, kg, values.body_seat);
+      values.body_u_rise = MEN.crotch(heightCm, values.body_seat);
+      extras.calf = MEN.calf(heightCm, kg);
+      pm.body_seat = 3; pm.body_thigh = 3; pm.body_u_rise = 4;
+      // What the camera saw, kept to tune the scan with.
+      const cmMed = (key) => Math.round(median(fronts.map((f) => cm(f, key))) * 10) / 10;
+      raw = { seat: Math.round(seat * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10 };
+    }
+    if (!isFinite(values.body_thigh)) values.body_thigh = values.body_seat * 0.6; // no weight, hidden by shorts
     const r1 = (v) => (isFinite(v) ? Math.round(v * 2) / 2 : NaN);
     Object.keys(values).forEach((k) => { values[k] = r1(values[k]); pm[k] = Math.round(pm[k] * 2) / 2; });
     Object.keys(extras).forEach((k) => { extras[k] = r1(extras[k]); });
-    return { values, pm, extras, extraPm, flags: Object.keys(front.flags) };
+    return { values, pm, extras, extraPm, raw, flags: Object.keys(front.flags) };
   }
 
   // Which way the body faces, in degrees: 0 = the camera, 90 = side-on,
@@ -606,7 +624,7 @@
     return { value: Math.PI * avgW, pm, filled };
   }
 
-  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, personThere, legsVisible, spinGirth, BODY_SHAPE_K, SPIN_BINS };
+  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, personThere, spinGirth, MEN, BODY_SHAPE_K, SPIN_BINS };
   root.BodyScanGeometry = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -668,10 +686,10 @@
     ["back_jacket", "body_back_length", -2.5, "jacket", "Jacket Length"],
     ["bicep", "body_bicep", 4.5, "jacket", "Jacket Bicep"],
     ["waist", "body_waist", 0, "pants", "Pants Waist"],
-    ["hips", "body_seat", 3, "pants", "Pants Hips"],
+    ["hips", "body_seat", 7, "pants", "Pants Hips"],
     ["leg_length", "body_outseam", 0, "pants", "Pants Length"],
-    ["crotch", "body_u_rise", 0, "pants", "Full Crotch"],
-    ["thigh", "body_thigh", 7, "pants", "Pants Thigh"],
+    ["crotch", "body_u_rise", 6, "pants", "Full Crotch"],
+    ["thigh", "body_thigh", 3, "pants", "Pants Thigh"],
   ];
   function finishedFrom(values) {
     const out = {};
@@ -927,7 +945,6 @@
   }
   function showIntro(msg, page) {
     preloadModel();
-    if (page == null && !msg) intro.skipLegs = false; // a fresh scan checks the legs again
     if (page == null) page = msg ? PAGES.length - 1 : 0;
     if (intro.ft === "") {
       const h = state && isFinite(state.heightCm) ? state.heightCm : formHeightCm();
@@ -1366,7 +1383,7 @@
     if (p) return p;
     if (!facingPhone(lm)) return "Face the phone.";
     if (!armsUp(lm, true)) return "Arms up, like the picture.";
-    if (Math.abs(lm[27].x - lm[28].x) < Math.abs(lm[23].x - lm[24].x) * 0.8) return "Feet a little apart.";
+    if (Math.abs(lm[27].x - lm[28].x) < Math.abs(lm[23].x - lm[24].x) * 0.5) return "Feet a little apart.";
     return "";
   }
   function stillness(history) {
@@ -1483,20 +1500,7 @@
       if (counting) return;
 
       if (state.phase === "front") {
-        let problem = frontProblem(lm);
-        // Pose right but no gap between the legs: ask for the feet apart,
-        // and after 10 s it must be the shorts, so stop and say so.
-        const legsHidden = !problem && !!d.mask && !intro.skipLegs && !G.legsVisible(lm, d.mask);
-        if (legsHidden && state.spotSaid) {
-          problem = "Feet a little apart.";
-          // Only time spent in the right pose counts.
-          state.legsFor = (state.legsFor || 0) + Math.min(500, ts - (state.legsAt || ts));
-          state.legsAt = ts;
-          if (state.legsFor > 10000) { showLegsHidden(); return; }
-        } else {
-          state.legsAt = 0;
-          if (!problem && d.mask) state.legsFor = 0;
-        }
+        const problem = frontProblem(lm);
         if (lm) { state.history.push(lm); if (state.history.length > 15) state.history.shift(); }
         const inFrame = !!lm && !inFrameProblem(lm);
         // Stage 1 (Daniel, from MTailor: "first it makes me stand in position
@@ -1529,7 +1533,7 @@
         state.parts = lm ? {
           frame: inFrame,
           arms: inFrame && armsUp(lm, true),
-          legs: inFrame && !legsHidden && Math.abs(lm[27].x - lm[28].x) >= Math.abs(lm[23].x - lm[24].x) * 0.8,
+          legs: inFrame && Math.abs(lm[27].x - lm[28].x) >= Math.abs(lm[23].x - lm[24].x) * 0.5,
           body: inFrame && facingPhone(lm),
         } : null;
         setChecks(inFrame, !problem, !problem && stillness(state.history) < 0.045);
@@ -1596,20 +1600,10 @@
         else if (!(state.lastFrontAt && ts - state.lastFrontAt < CAPTURE_GAP_MS)) {
           let f;
           try { f = G.measureFrontFrame(lm, d.mask); } catch (e) { f = { error: "math " + (e && e.message) }; }
-          // A frame where the gap closed for a moment would be a guess.
-          if (!f.error && !intro.skipLegs && f.flags.indexOf("legs") !== -1) f = { error: "legs" };
           if (!f.error) { f.yaw = d.yaw; state.fronts.push(f); state.lastFrontAt = ts; state.flashAt = performance.now(); cue.tick(); }
           else why = "measure " + f.error;
         }
         if (why) state.capWhy = why;
-        // The outline can arrive only now (after the switch to the main
-        // chip), so the legs check runs here too: back to "feet apart".
-        if (why === "measure legs" && !state.fronts.length && capFor > 700) {
-          state.phase = "front"; state.okSince = 0; state.lastFrontAt = 0;
-          if (bigPose) bigPose.classList.remove("bs-match");
-          setCapture(null);
-          return;
-        }
         setCapture(state.fronts.length / FRONT_FRAMES);
         if (state.capWhy === "no outline" && capFor > 1500 && !state.triedCpu && !state.fronts.length) {
           state.triedCpu = true;
@@ -1929,25 +1923,6 @@
     if (frac !== null) c.querySelector("i").style.width = Math.round(frac * 100) + "%";
   }
 
-  // The top of the legs never showed: tighter shorts, or carry on with an
-  // estimated crotch and thigh.
-  function showLegsHidden() {
-    state.phase = "done";
-    stopCamera();
-    openSheet(head("Scan My Body") +
-      '<div class="ps-body bs-intro bs-page">' +
-      '<div class="bs-page-art"><img src="./assets/scan-clothes/ready-shorts.webp?v=20261111burg" alt="" width="200" height="160"></div>' +
-      '<h3 class="bs-page-title">Wear tighter shorts.</h3>' +
-      '<p class="bs-page-sub">Yours are hiding the top of your legs. Stand with your feet apart.</p>' +
-      "</div>" +
-      '<div class="ps-actions"><button type="button" class="btn-primary bs-legs-again">Try Again</button>' +
-      '<button type="button" class="btn-ghost bs-legs-skip">Estimate instead</button></div>');
-    say("Please wear tighter shorts, then try again.", true); // no clip: the phone's own voice
-    const last = PAGES.length - 1;
-    sheet.querySelector(".bs-legs-again").onclick = () => showIntro(null, last);
-    sheet.querySelector(".bs-legs-skip").onclick = () => { intro.skipLegs = true; showIntro(null, last); };
-  }
-
   // ---- step 3: the numbers ----
   // The numbers from the turn (null if the turn was too quick to use).
   function spinResult() {
@@ -1962,7 +1937,7 @@
     // Side-on frames give the leg depths (thigh, calf).
     let sides = state.spin.filter((f) => Math.abs(Math.cos((f.angle * Math.PI) / 180)) < 0.35);
     if (!sides.length) sides = state.spin;
-    const result = G.finish(state.base, sides, state.heightCm, { spin: { frames: state.spin, thetas } });
+    const result = G.finish(state.base, sides, state.heightCm, { spin: { frames: state.spin, thetas }, weightKg: state.weightLb * 0.45359 });
     state.spin = [];
     state.fronts = [];
     return result;
@@ -2101,7 +2076,7 @@
       if (off.length && !logged[client.id] && typeof mcCall === "function") {
         const id = client.id;
         logged[id] = true;
-        mcCall({ action: "save_fit_quiz", answers: { source: "body_scan", heightCm: state.heightCm, weightLb: state.weightLb, body: result.values, pm: result.pm, extras: result.extras }, estimate: scan, saved, client_id: id, client_name: name }).catch(() => { logged[id] = false; });
+        mcCall({ action: "save_fit_quiz", answers: { source: "body_scan", heightCm: state.heightCm, weightLb: state.weightLb, body: result.values, pm: result.pm, extras: result.extras, raw: result.raw }, estimate: scan, saved, client_id: id, client_name: name }).catch(() => { logged[id] = false; });
       }
     };
     render();
@@ -2113,7 +2088,6 @@
     state.result = result;
     const warn = [];
     if (result.flags.indexOf("arms") !== -1) warn.push("Your arms looked close to your sides, so the chest may read big.");
-    if (result.flags.indexOf("legs") !== -1) warn.push("We couldn't see the top of your legs, so the thigh and crotch are estimates. Tight shorts fix this.");
     const row = (id, label, val, pm, note) => {
       const def = mDef(id);
       const bad = !isFinite(val) || (def && (val < def.min || val > def.max));
@@ -2235,7 +2209,6 @@
   if (reloaded) setTimeout(() => { if (!sheet) showIntro(); }, 300);
 
   entryBtn.addEventListener("click", () => {
-    intro.skipLegs = false;
     if (!reloaded) useNewestVersion();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       state = null;
