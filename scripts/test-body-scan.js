@@ -188,6 +188,8 @@ console.log(JSON.stringify(res, null, 1));
   const rs = G.finish(bs, [ss], HEIGHT_CM);
   near("loose shorts U-rise", rs.values.body_u_rise, 72, 8);
   near("loose shorts thigh", rs.values.body_thigh, rs.values.body_seat * 0.55, 0.5);
+  if (G.legsVisible(landmarks(false, true), mk)) { fails++; console.log("FAIL loose shorts seen as visible legs"); }
+  if (!G.legsVisible(landmarks(false, true), draw(false, true))) { fails++; console.log("FAIL clear legs not seen"); }
   if (rs.flags.indexOf("legs") === -1) { fails++; console.log("FAIL loose shorts not flagged"); }
   // The neck comes from the front view, whatever the turn frames say.
   const sp = []; for (let i = 0; i < 24; i++) sp.push(Object.assign({}, ss, { depth: Object.assign({}, ss.depth, { neck: 200 }) }));
