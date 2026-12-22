@@ -14,6 +14,8 @@
 //   { action: "fabric", code: "DZZ0110" }   fabric photo, stock and price
 //   { action: "stock", code: "DZZ0110" }    fabric stock only
 //   { action: "status", orderNo: "..." }    production status + waybill
+//   { action: "order_detail", orderNo: "..." }  the whole factory order: its
+//       exact price (ordenprice), dates, waybill, options and sizes
 //   { action: "size", orderNo: "..." }      the order's saved sizes
 //   { action: "factory_preview", id, height, heightUnit, weight, weightUnit }
 //       the factory order one suit (orders row id) would make, with
@@ -67,7 +69,7 @@
 //       role key).
 // Read-only lookups for Claude: the database function public.kute_lookup()
 // (supabase/sql/21_factory_lookup.sql) calls this with the x-lookup-token
-// header, which may run only the actions in LOOKUP_ACTIONS (status, stock,
+// header, which may run only the actions in LOOKUP_ACTIONS (status, order_detail, size, stock,
 // fabric, archive, factory_preview, factory_probe). They change nothing
 // here; factory_probe only saves a test DRAFT at the factory (never
 // submitted) to find option conflicts (Daniel, 2026-10-25).
@@ -493,6 +495,35 @@ async function probeDraft(input: Record<string, unknown>) {
   return { ok, orderNo: d.orderNo || null, error, crafts: (body.orderDetails as Record<string, unknown>[]).map((x) => x.crafts), warnings };
 }
 
+// The exact price the factory charges for an order (its order detail's
+// ordenprice), kept in the admin-only factory_order_costs table
+// (supabase/sql/46). Null when the factory gives no price; the saved one stays.
+async function saveFactoryCost(orderNo: string): Promise<number | null> {
+  const r = await kute("GET", "/order/detail/" + encodeURIComponent(orderNo));
+  const res = (r.data || {}) as Record<string, any>;
+  const price = Number(res.data?.ordenprice);
+  if (r.httpStatus !== 200 || String(res.code) !== "0" || !Number.isFinite(price) || price <= 0) return null;
+  const { error } = await supabase.from("factory_order_costs")
+    .upsert({ factory_order_no: orderNo, price_usd: price, updated_at: new Date().toISOString() });
+  if (error) throw new Error("saving the factory cost: " + error.message);
+  return price;
+}
+
+// Orders with no saved factory cost yet (sent before costs were kept, or the
+// factory had no price at the time).
+async function fillFactoryCosts() {
+  const [orders, costs] = await Promise.all([
+    supabase.from("orders").select("factory_order_no").not("factory_order_no", "is", null).limit(1000),
+    supabase.from("factory_order_costs").select("factory_order_no").limit(1000),
+  ]);
+  if (orders.error || costs.error) throw new Error((orders.error || costs.error)!.message);
+  const have = new Set((costs.data || []).map((c) => String(c.factory_order_no)));
+  const missing = [...new Set((orders.data || []).map((o) => String(o.factory_order_no)))].filter((n) => !have.has(n));
+  let saved = 0;
+  for (const n of missing) if (await saveFactoryCost(n).catch(() => null)) saved++;
+  return { ok: true, missing: missing.length, saved };
+}
+
 async function factoryStatus(id: string) {
   const row = await loadRow(id);
   const orderNo = String(row.factory_order_no || "");
@@ -519,13 +550,18 @@ async function factoryStatus(id: string) {
   // once per order even when it has several suits.
   const moved = !!stage && SHIPPING_ORDER.indexOf(stage) > SHIPPING_ORDER.indexOf(current);
   await supabase.from("orders").update(update).eq("id", row.id);
+  // The cost is a side note: never let it stop the status update.
+  const factoryCost = await saveFactoryCost(orderNo).catch((e) => {
+    console.error("factory cost " + orderNo + ":", e);
+    return null;
+  });
   let notified: unknown = null;
   if (moved) {
     await supabase.from("orders").update({ shipping_status: stage, shipping_updated_at: new Date().toISOString() })
       .eq("order_id", row.order_id);
     notified = await notifyCustomer(String(row.order_id));
   }
-  return { ok: true, status: update.factory_status, deliveryDate: update.factory_delivery_date, waybill: update.factory_waybill, shippingStatus: moved ? stage : current || null, notified };
+  return { ok: true, status: update.factory_status, deliveryDate: update.factory_delivery_date, waybill: update.factory_waybill, shippingStatus: moved ? stage : current || null, notified, factoryCost };
 }
 
 // The customer's progress email/text for the order's new step.
@@ -557,9 +593,10 @@ async function factoryStatusAll() {
     if (out.ok) updated++;
     else failed++;
   }
+  const costs = await fillFactoryCosts().catch((e) => ({ ok: false, error: String(e) }));
   const inbound = await inboundTrackingAll().catch((e) => ({ ok: false, error: String(e) }));
   const carriers = await carrierTrackingAll().catch((e) => ({ ok: false, error: String(e) }));
-  return { ok: true, checked: rows.length, updated, failed, inbound, carriers };
+  return { ok: true, checked: rows.length, updated, failed, costs, inbound, carriers };
 }
 
 // Orders already shipped to the customer: asks Shippo where the parcel is
@@ -785,7 +822,7 @@ async function cronAllowed(req: Request): Promise<boolean> {
 
 // Actions that only read from the factory (or build an order without
 // sending it), for the read-only lookup token.
-const LOOKUP_ACTIONS = new Set(["status", "size", "stock", "fabric", "archive", "factory_preview", "factory_probe", "track"]);
+const LOOKUP_ACTIONS = new Set(["status", "order_detail", "size", "stock", "fabric", "archive", "factory_preview", "factory_probe", "track"]);
 
 // The lookup token: made inside the database by 21_factory_lookup.sql and
 // never shown to anyone.
@@ -867,6 +904,8 @@ Deno.serve(async (req) => {
         return json(await setWaybill(str(input.order_id), str(input.waybill)));
       case "status":
         return json(await kute("GET", "/order/status/" + encodeURIComponent(str(input.orderNo))));
+      case "order_detail":
+        return json(await kute("GET", "/order/detail/" + encodeURIComponent(str(input.orderNo))));
       case "size":
         // The order's saved sizes (read-only). Note: a draft deleted from
         // My Cart still answers here, like it does to "status".
