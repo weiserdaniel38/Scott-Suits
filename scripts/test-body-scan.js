@@ -110,7 +110,6 @@ console.log(JSON.stringify(res, null, 1));
 {
   const a = 34 - 16, b = 25 - 16, r = 8;
   const truePerim = 2 * a + 2 * b + 2 * Math.PI * r;
-  const frontSh = 0.2;
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5);
   const frames = [], trueT = [];
@@ -119,11 +118,36 @@ console.log(JSON.stringify(res, null, 1));
     const t = 360 * (u + 0.08 * Math.sin(u * Math.PI * 2)); // speeds up and slows down
     const ph = (t * Math.PI) / 180;
     const wCm = Math.abs(a * Math.cos(ph)) + Math.abs(b * Math.sin(ph)) + 2 * r;
-    frames.push({ Hpx: 1000, depth: { chest: wCm * cmPx * (1 + rnd() * 0.02) }, sh2d: frontSh * Math.abs(Math.cos(ph)) + rnd() * 0.01 });
+    frames.push({ Hpx: 1000, depth: { chest: wCm * cmPx * (1 + rnd() * 0.02) } });
     trueT.push(t);
   }
-  const th = G.spinAngles(frames, frontSh);
-  near("spin end angle", th[th.length - 1], 360, 20);
+  const check = (name, ok) => { if (!ok) fails++; console.log((ok ? "ok   " : "FAIL ") + name); };
+  // Follows the same turn; dir -1 = the other way round. fix(i, yaw) can
+  // spoil a reading (NaN = person not seen).
+  const turn = (dir, upTo, fix) => {
+    const tr = G.turnTracker(-3);
+    const angles = [];
+    let doneAt = null;
+    trueT.forEach((t, i) => {
+      if (t > upTo) return;
+      let yaw = dir * t - 3 + rnd() * 12;
+      if (fix) yaw = fix(i, yaw);
+      tr.add(yaw, i * 100);
+      angles.push(tr.angle);
+      if (tr.done && doneAt === null) doneAt = t;
+    });
+    return { tr, angles, doneAt };
+  };
+  const full = turn(1, 360), th = full.angles;
+  near("turn finishes near the front", full.doneAt, 340, 20);
+  near("turn the other way finishes", turn(-1, 360).doneAt, 340, 20);
+  near("turn with left/right swapped for 0.5 s", turn(1, 360, (i, y) => (i >= 40 && i < 45 ? y + 180 : y)).doneAt, 340, 20);
+  near("turn with 0.6 s not seen", turn(1, 360, (i, y) => (i >= 60 && i < 66 ? NaN : y)).doneAt, 340, 20);
+  const half = turn(1, 200);
+  check("half a turn is not finished", !half.tr.done && half.tr.theta < 240);
+  check("standing still is not finished", !turn(1, 0).tr.done);
+  const swapped = turn(1, 200, (i, y) => (i >= 45 ? y + 180 : y));
+  check("half a turn with a lasting swap is not finished", !swapped.tr.done);
   const g = G.spinGirth(frames, th, "chest", HEIGHT_CM);
   near("spin chest (rounded rectangle)", g.value, Math.round(truePerim * 10) / 10, 1.5);
   // Same shape read as an ellipse from front + side only, for comparison.
@@ -143,6 +167,22 @@ console.log(JSON.stringify(res, null, 1));
   near("goalpost bicep", rg.values.body_bicep, Math.PI * 10 * 0.97, 2);
   near("goalpost arm", rg.values.body_sleeve, (280 / cmPx) + 4, 1);
   if (rg.flags.length) { fails++; console.log("FAIL goalpost flags " + rg.flags); }
+}
+// Arms during the turn: the shapes the scanner really reports.
+{
+  const pose = (l, r) => {
+    const lm = [];
+    for (let i = 0; i < 33; i++) lm.push({ x: 0.5, y: 0.5, visibility: 0.95 });
+    [11, 12].forEach((i) => (lm[i].y = 0.3)); [23, 24].forEach((i) => (lm[i].y = 0.5)); // torso = 0.2
+    [[13, 15, l], [14, 16, r]].forEach(([e, w, a]) => { lm[e].y = 0.3 + a[0] * 0.2; lm[w].y = 0.3 + a[1] * 0.2; lm[e].visibility = lm[w].visibility = a[2]; });
+    return lm;
+  };
+  const is = (name, got, want) => { const ok = got === want; if (!ok) fails++; console.log((ok ? "ok   " : "FAIL ") + name); };
+  is("arms up, front", G.armsDropped(pose([0.05, -0.35, 1], [0.05, -0.35, 1])), false);
+  is("arms up, side-on (forearm reads bent)", G.armsDropped(pose([-0.45, -0.42, 0.7], [-0.26, -0.47, 0.3])), false);
+  is("hidden arm is not judged", G.armsDropped(pose([0, -0.35, 1], [0.5, 0.9, 0.2])), false);
+  is("arms down", G.armsDropped(pose([0.5, 0.95, 1], [0.5, 0.95, 1])), true);
+  is("one arm down, side-on", G.armsDropped(pose([0.5, 0.95, 0.9], [0.5, 0.9, 0.2])), true);
 }
 if (!(res.values.body_u_rise > 40 && res.values.body_u_rise < 100)) { fails++; console.log("FAIL u-rise " + res.values.body_u_rise); }
 if (res.flags.length) { fails++; console.log("FAIL flags " + res.flags); }

@@ -276,7 +276,6 @@
     const armLen = (s, e, wr) => Math.hypot(P[e].x - P[s].x, P[e].y - P[s].y) + Math.hypot(P[wr].x - P[e].x, P[wr].y - P[e].y);
     out.armPx = median([armLen(11, 13, 15), armLen(12, 14, 16)]);
     out.shoulderJointPx = shoulderDist;
-    out.sh2d = shoulderDist / Hpx;
     return out;
   }
 
@@ -306,9 +305,7 @@
       return lerp(knee.x, ankle.x, (y - knee.y) / (ankle.y - knee.y || 1));
     };
     const depthAt = (f) => m.widthAt(yOf(f), cx(yOf(f)), 0.03);
-    // How far apart the shoulders look (share of height): widest facing
-    // the camera, near zero side-on. Gives the turn angle in a spin.
-    const out = { top, floor, Hpx, depth: {}, sh2d: Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y) / Hpx };
+    const out = { top, floor, Hpx, depth: {} };
     Object.keys(fracs).forEach((k) => {
       const f = fracs[k];
       if (Array.isArray(f)) {
@@ -460,32 +457,63 @@
     return { values, pm, extras, extraPm, flags: Object.keys(front.flags) };
   }
 
-  // Turn angle (degrees, counting up from 0 facing the camera to 360 back
-  // at the front) for each spin frame, from how far apart the shoulders
-  // look compared with facing the camera (cos of the angle). The person
-  // turns one way, so the angle only goes up: each frame takes the
-  // reading of its cosine closest to the last angle without going back.
-  function spinAngles(frames, frontSh2d) {
-    const out = [];
-    let prev = 0;
-    frames.forEach((f) => {
-      const r = Math.max(0, Math.min(1, f.sh2d / frontSh2d));
-      const a = (Math.acos(r) * 180) / Math.PI;
-      const cands = [];
-      for (let k = 0; k <= 2; k++) cands.push(k * 180 + a, k * 180 + 180 - a);
-      // Closest reading to the last angle; noise near facing front or
-      // back can read a little behind, and no real turn jumps 45 degrees
-      // between frames.
-      let best = null;
-      cands.forEach((c) => {
-        if (c < prev - 30 || c > prev + 45) return;
-        if (best === null || Math.abs(c - prev) < Math.abs(best - prev)) best = c;
-      });
-      const t = best === null ? prev : Math.max(prev, best);
-      out.push(t);
-      prev = t;
-    });
-    return out;
+  // Which way the body faces, in degrees: 0 = the camera, 90 = side-on,
+  // 180 = back to the camera. From the model's 3D points (metres): the
+  // left-to-right line through the shoulders plus the one through the hips.
+  function bodyYaw(world) {
+    if (!world || !world[24]) return NaN;
+    const x = world[11].x - world[12].x + world[23].x - world[24].x;
+    const z = world[12].z - world[11].z + world[24].z - world[23].z;
+    return (Math.atan2(z, x) * 180) / Math.PI;
+  }
+  const wrap180 = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+  // Follows one full turn, either way round. The angle used to come from
+  // how wide the shoulders look, which reads the same at four places in a
+  // turn and never quite returns to its starting width, so it froze around
+  // 75% (Daniel 2026-12-22: "The scan can't complete").
+  // add(yaw, ms) after each scanned frame; then:
+  //   theta  how far round, 0-360, only goes up
+  //   angle  this frame's own angle from the front
+  //   done   seen from nearly every side, and facing the phone again
+  function turnTracker(frontYaw) {
+    const zero = isFinite(frontYaw) ? frontYaw : 0;
+    const seen = new Set(); // 30-degree directions seen, of 12
+    let total = 0, flipSince = null;
+    const t = {
+      theta: 0, angle: 0, done: false,
+      add(yaw, ms) {
+        if (!isFinite(yaw)) return t;
+        let step = wrap180(yaw - zero - total);
+        // Now and then the model swaps left and right for a few frames,
+        // which looks like a half-turn jump: read those the other way
+        // round. One that lasts is real (the person was lost for a bit).
+        if (Math.abs(step) > 100) {
+          if (flipSince === null) flipSince = ms;
+          if (ms - flipSince < 1000) step = wrap180(step + 180);
+          else flipSince = null;
+        } else flipSince = null;
+        total += step;
+        t.angle = wrap180(total);
+        seen.add(Math.round((((t.angle % 360) + 360) % 360) / 30) % 12);
+        t.done = seen.size >= 10 && (Math.abs(t.angle) <= 25 || Math.abs(total) >= 345);
+        // Not finished until every side is seen, whatever the total says.
+        t.theta = Math.max(t.theta, t.done ? 360 : Math.min(Math.abs(total), 340, seen.size * 30 + 30));
+        return t;
+      },
+    };
+    return t;
+  }
+  // Has an arm clearly come down during the turn? Side-on, one arm hides
+  // behind the body and the forearms look bent, so the strict front pose
+  // check can't be used there. A hand well below the shoulder, or an elbow
+  // hanging by the ribs, means the same from every side. Arms the camera
+  // can't see are not judged.
+  function armsDropped(lm) {
+    const T = (lm[23].y + lm[24].y - lm[11].y - lm[12].y) / 2;
+    if (!(T > 0)) return false;
+    const sees = (i) => (lm[i].visibility == null ? 1 : lm[i].visibility) > 0.5;
+    return [[11, 13, 15], [12, 14, 16]].some(([s, e, w]) =>
+      sees(e) && ((sees(w) && lm[w].y - lm[s].y > T * 0.15) || lm[e].y - lm[s].y > T * 0.6));
   }
   // Girth from widths seen all the way round. For any convex shape the
   // perimeter is pi times its average width over half a turn (Cauchy's
@@ -520,7 +548,7 @@
     return { value: Math.PI * avgW, pm, filled };
   }
 
-  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, spinAngles, spinGirth, BODY_SHAPE_K, SPIN_BINS };
+  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, spinGirth, BODY_SHAPE_K, SPIN_BINS };
   root.BodyScanGeometry = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -1216,7 +1244,8 @@
 
   // Is the person standing the way the scan needs? Returns a message to
   // show (and say), or "" when everything is right.
-  function inFrameProblem(lm) {
+  // turning: side-on, one foot hides behind the other, so one is enough.
+  function inFrameProblem(lm, turning) {
     if (!lm) return "Step into the picture.";
     const vis = (i) => (lm[i].visibility == null ? 1 : lm[i].visibility);
     const nose = lm[0];
@@ -1224,7 +1253,7 @@
     const feetY = Math.max(lm[27].y, lm[28].y, lm[29].y, lm[30].y, lm[31].y, lm[32].y);
     const headTop = nose.y - (sh.y - nose.y) * 0.9;
     if (headTop < 0.02) return "Step back. Show your head.";
-    if (feetY > 0.975 || vis(27) < 0.4 || vis(28) < 0.4) return "Step back. Show your feet.";
+    if (feetY > 0.975 || (turning ? Math.max(vis(27), vis(28)) : Math.min(vis(27), vis(28))) < 0.4) return "Step back. Show your feet.";
     const bodyH = feetY - headTop;
     if (bodyH < 0.5) return "Come closer.";
     if (bodyH > 0.94) return "Step back a little.";
@@ -1295,6 +1324,7 @@
       const lm = res && res.landmarks && res.landmarks[0];
       if (!lm) return;
       out = { lm: lm.map((p) => ({ x: p.x, y: p.y, visibility: p.visibility })) };
+      out.yaw = G.bodyYaw(res.worldLandmarks && res.worldLandmarks[0]);
       const mk = res.segmentationMasks && res.segmentationMasks[0];
       if (wantMask && mk) {
         // Some phones hand back an empty outline: then there's no outline.
@@ -1485,7 +1515,7 @@
         else if (!(state.lastFrontAt && ts - state.lastFrontAt < CAPTURE_GAP_MS)) {
           let f;
           try { f = G.measureFrontFrame(lm, d.mask); } catch (e) { f = { error: "math " + (e && e.message) }; }
-          if (!f.error) { state.fronts.push(f); state.lastFrontAt = ts; state.flashAt = performance.now(); cue.tick(); }
+          if (!f.error) { f.yaw = d.yaw; state.fronts.push(f); state.lastFrontAt = ts; state.flashAt = performance.now(); cue.tick(); }
           else why = "measure " + f.error;
         }
         if (why) state.capWhy = why;
@@ -1505,7 +1535,8 @@
         if (state.fronts.length < FRONT_FRAMES && !(state.fronts.length >= 3 && capFor > 1600) && !(state.fronts.length >= 1 && capFor > 2500)) return;
         state.base = G.combine(state.fronts);
         if (state.base.error) { state.fronts = []; state.lastFrontAt = 0; state.phase = "front"; return; }
-        state.frontSh2d = G.median(state.fronts.map((x) => x.sh2d));
+        state.turn = G.turnTracker(G.median(state.fronts.map((x) => x.yaw)));
+        state.armsDownSince = 0;
         // "You're being measured" moment: a gold sweep runs down the body
         // and measurement lines draw across shoulders, chest, waist, hips
         // and legs (drawn in drawGuide).
@@ -1538,17 +1569,22 @@
       }
 
       if (state.phase === "spin") {
-        const p = inFrameProblem(lm);
+        const p = inFrameProblem(lm, true);
+        // Only a real, lasting arm drop gets a reminder (Daniel 2026-12-22:
+        // it kept saying "arms up" while his arms were up).
+        if (lm && G.armsDropped(lm)) state.armsDownSince = state.armsDownSince || ts;
+        else state.armsDownSince = 0;
+        const armsDown = !!state.armsDownSince && ts - state.armsDownSince > 800;
         if (p) { if (setMsg(p)) say(p); }
-        else if (!armsUp(lm)) { if (setMsg("Keep your arms up.")) say("Arms up."); }
-        if (d && d.mask && !p) {
-          const f = G.measureSideFrame(lm, d.mask, state.base.sideFracs);
-          if (!f.error) {
-            state.spin.push(f);
-            const th = G.spinAngles(state.spin, state.frontSh2d);
-            const t = th[th.length - 1];
-            if (t > state.theta + 1) state.lastAngleTs = ts;
-            state.theta = t;
+        else if (armsDown) { if (setMsg("Keep your arms up.")) say("Arms up."); }
+        if (lm) {
+          // Keep following the turn even when a frame can't be measured.
+          const was = state.theta;
+          state.theta = state.turn.add(d.yaw, ts).theta;
+          if (state.theta > was + 1) state.lastAngleTs = ts;
+          if (d.mask && !p && !state.armsDownSince) {
+            const f = G.measureSideFrame(lm, d.mask, state.base.sideFracs);
+            if (!f.error) { f.angle = state.turn.angle; state.spin.push(f); }
           }
         }
         const pct = Math.min(100, Math.round((state.theta / 360) * 100));
@@ -1557,14 +1593,14 @@
         if (tenth > (state.tickTenth || 0)) { state.tickTenth = tenth; tone(1320, 45); }
         ring.querySelector(".bs-ring-fg").setAttribute("stroke-dasharray", pct + " 100");
         ring.querySelector("span").textContent = pct + "%";
-        if (!p && armsUp(lm)) {
+        if (!p && !armsDown) {
           const said = state.saidPct || 0;
           if (pct >= 25 && said < 25) { state.saidPct = 25; say("Keep turning, slowly.", true); }
           else if (pct >= 50 && said < 50) { state.saidPct = 50; say("Halfway.", true); }
           else if (pct >= 75 && said < 75) { state.saidPct = 75; say("Almost there.", true); }
           setMsg("Keep turning… " + pct + "%", true);
         }
-        if (state.theta >= 345) {
+        if (state.turn.done) {
           state.result = spinResult();
           if (!state.result) return;
           cue.done();
@@ -1578,7 +1614,7 @@
           say("Done. Now step out of the picture, for a few seconds.", true);
           return;
         }
-        if (ts - state.spinStart > SPIN_TIMEOUT_MS || (ts - state.lastAngleTs > 12000 && state.spin.length > 20)) {
+        if (ts - state.spinStart > SPIN_TIMEOUT_MS || ts - state.lastAngleTs > 12000) {
           state.phase = "done";
           stopCamera();
           showIntro("We didn't see a full turn. Try again, slowly.");
@@ -1800,7 +1836,7 @@
   // ---- step 3: the numbers ----
   // The numbers from the turn (null if the turn was too quick to use).
   function spinResult() {
-    const thetas = G.spinAngles(state.spin, state.frontSh2d);
+    const thetas = state.spin.map((f) => f.angle);
     const chestCover = G.spinGirth(state.spin, thetas, "chest", state.heightCm);
     if (!isFinite(chestCover.value)) {
       state.phase = "done";
@@ -1809,7 +1845,7 @@
       return null;
     }
     // Side-on frames give the leg depths (thigh, calf).
-    let sides = state.spin.filter((f) => f.sh2d / state.frontSh2d < 0.35);
+    let sides = state.spin.filter((f) => Math.abs(Math.cos((f.angle * Math.PI) / 180)) < 0.35);
     if (!sides.length) sides = state.spin;
     const result = G.finish(state.base, sides, state.heightCm, { spin: { frames: state.spin, thetas } });
     state.spin = [];
