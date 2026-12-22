@@ -3019,7 +3019,7 @@ async function loadAdminOrders() {
   adminOrdersList.innerHTML = '<p class="account-section-note">Loading...</p>';
   try {
     const client = getSupabase();
-    const [{ data, error }, live, pay, extras, protect, brands, fabrics, pictures, factory, promos, toMeasure, labels, outside] = await Promise.all([
+    const [{ data, error }, live, pay, extras, protect, brands, fabrics, pictures, factory, promos, toMeasure, labels, outside, costs] = await Promise.all([
       client.rpc("admin_list_orders"),
       client.rpc("admin_shipping_live"),
       client.rpc("admin_order_payments"),
@@ -3034,6 +3034,8 @@ async function loadAdminOrders() {
       client.rpc("admin_order_labels"),
       // Paid in person, cash or Zelle (supabase/sql/41).
       client.rpc("admin_order_paid_outside"),
+      // What the factory charged for each suit (supabase/sql/46).
+      client.rpc("admin_order_costs"),
     ]);
     adminMeasurePending = toMeasure;
     if (shippingLiveToggle) shippingLiveToggle.checked = !live.error && live.data === true;
@@ -3064,7 +3066,10 @@ async function loadAdminOrders() {
     if (!pictures.error && pictures.data) pictures.data.forEach((x) => (pics[x.order_id + "/" + (x.suit_number || 1)] = x.image_url));
     const facts = {};
     if (!factory.error && factory.data) factory.data.forEach((x) => (facts[x.order_id + "/" + (x.suit_number || 1)] = x));
+    const costOf = {};
+    if (!costs.error && costs.data) costs.data.forEach((x) => (costOf[x.order_id + "/" + (x.suit_number || 1)] = x));
     if (!fabrics.error && fabrics.data) fabrics.data.forEach((x) => {
+      x.cost = costOf[x.order_id + "/" + (x.suit_number || 1)] || null;
       x.image_url = pics[x.order_id + "/" + (x.suit_number || 1)] || null;
       x.factory = facts[x.order_id + "/" + (x.suit_number || 1)] || null;
       const p = (payments[x.order_id] = Object.assign({}, payments[x.order_id]));
@@ -4260,6 +4265,32 @@ if (promoAdminForm) {
   });
 }
 
+// The factory's exact charge for the whole order, or null until every suit on
+// it has one (kute-factory saves it from the factory's order detail).
+function adminOrderFactoryCost(o) {
+  const suits = o.fabrics || [];
+  if (!suits.length || suits.some((s) => !s.cost || s.cost.factory_cost_usd == null)) return null;
+  return suits.reduce((sum, s) => sum + Number(s.cost.factory_cost_usd), 0);
+}
+// What a paid order made: the money kept (no tax or shipping the customer
+// paid) minus the factory's charge and, for card payments, the card fee.
+// The shop's own shipping and import duty aren't known here. Null for unpaid
+// orders, so Daniel's own suits show their cost only.
+function adminOrderProfit(o) {
+  const cost = adminOrderFactoryCost(o);
+  if (cost == null || o.payment_status !== "paid" || !Number(o.amount_paid_usd)) return null;
+  const paid = Number(o.amount_paid_usd);
+  const sales = paid - Number(o.shipping_usd || 0) - Number(o.tax_usd || 0);
+  const fee = o.paid_outside ? 0 : cardFeeUsd(paid);
+  return { sales, cost, fee, profit: sales - cost - fee };
+}
+function adminProfitLabel(o) {
+  const p = adminOrderProfit(o);
+  if (!p) return "";
+  return (p.profit < 0 ? "\u2212" : "") + moneyText(Math.abs(p.profit)) + " (" + moneyText(p.sales) + " \u2212 " + moneyText(p.cost) + " factory" +
+    (p.fee ? " \u2212 " + moneyText(p.fee) + " card fee" : "") + "), before shipping and duty";
+}
+
 // Only "Paid" means Stripe confirmed the money. Orders from before Stripe,
 // or saved with the QA bar's skip button, say "Not paid".
 function adminPaymentLabel(o) {
@@ -4792,6 +4823,15 @@ function adminFabricList(o) {
       }
       lines.appendChild(line);
     });
+    // Two or more suits: each one's own factory cost next to its price (the
+    // order's details above show the total and the profit).
+    if (many && s.cost && s.cost.factory_cost_usd != null) {
+      const cost = document.createElement("p");
+      cost.className = "admin-suit-cost";
+      const price = Number(s.cost.item_price_usd) || 0;
+      cost.textContent = "Factory cost " + moneyText(Number(s.cost.factory_cost_usd)) + (price && !adminBrandHidesPrice(o.brand) ? " \u00b7 sold for " + moneyText(price) : "");
+      lines.appendChild(cost);
+    }
   });
   return box;
 }
@@ -5092,7 +5132,8 @@ function adminOrderRow(o) {
   const info = row.querySelector(".admin-order-info");
   const protection = adminProtectionLabel(o).replace(/^Alteration Protection: /, "");
   const eta = adminOrderEta(o);
-  [["Email", o.customer_email], ["Phone", o.customer_phone], ["Payment", adminPaymentLabel(o)], ["Alteration Protection", protection], [eta ? eta.label : "", eta ? eta.text : ""]].forEach(([k, v]) => {
+  const orderCost = adminOrderFactoryCost(o);
+  [["Email", o.customer_email], ["Phone", o.customer_phone], ["Payment", adminPaymentLabel(o)], ["Factory cost", orderCost == null ? "" : moneyText(orderCost)], ["Profit", adminProfitLabel(o)], ["Alteration Protection", protection], [eta ? eta.label : "", eta ? eta.text : ""]].forEach(([k, v]) => {
     if (!v) return;
     const dt = document.createElement("dt");
     dt.textContent = k;
