@@ -667,6 +667,166 @@ function checkSuitMeasurements(values, suitType, mode) {
   return { status, items };
 }
 // ---------------------------------------------------------------------------
+// Suggested numbers for Measure a Client (Daniel, 2026-12-22: "Add a checker
+// with suggestions in admin page for measure a client"). Runs the same check
+// as before the factory (checkSuitMeasurements) and, for each thing it finds,
+// works out a number that clears it without setting off another warning.
+//   fixes:  a fit number to change (thigh, knee, cuff, stomach, bicep, wrist),
+//           or a number clearly typed in inches / half way around.
+//   checks: numbers that depend on the client's body, so they need measuring
+//           again; about = what their other numbers point to.
+//   slim:   optional ideas for a slimmer fit. Never part of the fixes.
+// ---------------------------------------------------------------------------
+// What each number usually is next to the others (cm). Same proportions as
+// MEASURE_SET_RULES. v(id) = another number or null.
+const MEASURE_EXPECT = {
+  shoulder: (v) => v("chest") && v("chest") * 0.44,
+  sleeve_length: (v) => v("height") && v("height") * 2.54 * 0.36,
+  wrist: () => 27,
+  chest: (v) => {
+    const g = measureBodyChestGuess(v);
+    return g ? g + 8 : v("stomach") && v("stomach") + 7;
+  },
+  stomach: (v) => {
+    const c = v("chest"), w = v("waist");
+    return c && w ? Math.max(c - 10, w + 8) : c ? c - 8 : w && w + 9;
+  },
+  back_jacket: (v) => v("height") && v("height") * 2.54 * 0.42,
+  bicep: (v) => v("chest") && Math.max(35, v("chest") * 0.36),
+  hips: (v) => v("waist") && v("waist") * 1.13,
+  waist: (v) => v("stomach") && v("stomach") - 9,
+  leg_length: (v) => v("height") && v("height") * 2.54 * 0.56,
+  crotch: (v) => v("hips") && v("hips") * 0.66,
+  thigh: (v) => v("hips") && v("hips") * 0.61,
+  knee: (v) => (v("hips") ? v("hips") * 0.42 : v("thigh") && v("thigh") * 0.68),
+  cuff: (v) => (v("hips") > 115 ? 37 : 34),
+};
+// Fit choices: the suit can simply be made this size. Everything else is the
+// client's body, which only a tape measure can settle.
+const MEASURE_FIT_IDS = ["thigh", "knee", "cuff", "stomach", "bicep", "wrist"];
+function measureExpected(id, get) {
+  const e = MEASURE_EXPECT[id] && MEASURE_EXPECT[id](get);
+  const m = MEASUREMENTS.find((x) => x.id === id);
+  if (!(e > 0) || !m || !measureInRange(m, e)) return null;
+  return Math.round(e * 2) / 2;
+}
+function suggestMeasurements(values, suitType, mode, strict) {
+  mode = mode === "body" ? "body" : "finished";
+  const now = Object.assign({}, values);
+  const run = () => checkSuitMeasurements(now, suitType, mode);
+  // The same finding before and after a change, whatever numbers it quotes.
+  const key = (it) => it.level + "|" + it.ids.join() + "|" + it.text.replace(/\(.*?\)/g, "").replace(/[\d.]+/g, "#");
+  const keys = () => run().items.map(key);
+  const get = (id) => measureValuesGetter(now)(id);
+  const name = (id) => measurePartLabel(MEASUREMENTS.find((x) => x.id === id));
+  const start = run();
+  const fixes = [];
+  // Tries target first, then the nearest half centimeters, and keeps the
+  // first number that clears the finding and adds none. A wider thigh can
+  // make the knee look narrow: that is allowed when the knee is fixed after
+  // it (not in the strict run, used if something was still left over).
+  const later = (k, id) => !strict && k.indexOf("warn|") === 0 &&
+    k.split("|")[1].split(",").some((x) => MEASURE_FIT_IDS.indexOf(x) > MEASURE_FIT_IDS.indexOf(id));
+  const settle = (id, target, itemKey) => {
+    const m = MEASUREMENTS.find((x) => x.id === id);
+    const old = now[id];
+    const before = keys();
+    for (let d = 0; d <= 8; d += 0.5) {
+      for (const val of d ? [target + d, target - d] : [target]) {
+        if (val === old || !measureInRange(m, val)) continue;
+        now[id] = val;
+        const after = keys();
+        if ((!itemKey || after.indexOf(itemKey) < 0) && after.every((k) => before.indexOf(k) >= 0 || later(k, id))) return val;
+      }
+    }
+    now[id] = old;
+    return null;
+  };
+  const record = (id, from, to, why) => {
+    const f = fixes.find((x) => x.id === id);
+    if (f) { f.to = to; f.why += " " + why; } else fixes.push({ id, label: name(id), from, to, why });
+  };
+  // 1. A single number under its limits that is clearly inches or half way
+  // around: whichever lands nearer to what the other numbers point to.
+  start.items.forEach((it) => {
+    if (it.level !== "block") return;
+    it.ids.forEach((id) => {
+      const m = MEASUREMENTS.find((x) => x.id === id);
+      const from = now[id];
+      if (m.part === "body" || !(from > 0) || from >= m.min) return;
+      const e = measureExpected(id, get);
+      const tries = [{ to: r1(from * 2.54), why: "It looks like inches." }];
+      if (MEASURE_AROUND_IDS.indexOf(id) >= 0) tries.push({ to: r1(from * 2), why: "It looks like half way around." });
+      const fit = tries.filter((t) => measureInRange(m, t.to) && (e === null ? tries.length === 1 : Math.abs(t.to - e) <= e * 0.15));
+      fit.sort((x, y) => Math.abs(x.to - e) - Math.abs(y.to - e));
+      if (!fit.length) return;
+      now[id] = fit[0].to;
+      if (measureHardOk(m, fit[0].to, get)) record(id, from, fit[0].to, fit[0].why);
+      else now[id] = from;
+    });
+  });
+  // 2. Fit numbers (finished sizes only: body numbers are never adjusted).
+  if (mode === "finished") {
+    const tried = {};
+    for (let i = 0; i < 12; i++) {
+      // Thigh first, then knee and cuff, which follow from it. In a pair
+      // (thigh and knee) the later one is the one to change.
+      const fitOf = (x) => Math.max.apply(null, x.ids.map((id) => MEASURE_FIT_IDS.indexOf(id)));
+      const it = run().items.filter((x) => x.level === "warn" && !x.mixup && !tried[key(x)] && fitOf(x) >= 0).sort((a, b) => fitOf(a) - fitOf(b))[0];
+      if (!it) break;
+      tried[key(it)] = true;
+      if (/^Same number/.test(it.text)) continue;
+      const id = MEASURE_FIT_IDS[fitOf(it)];
+      const target = measureExpected(id, get);
+      if (target === null) continue;
+      const from = now[id];
+      const to = settle(id, target, key(it));
+      if (to !== null) record(id, from, to, it.text.replace(/ Please (double-check|check both)\.$/, ""));
+    }
+  }
+  // Fixing one thing must never leave a new warning behind.
+  const startKeys = start.items.map(key);
+  if (!strict && fixes.length && keys().some((k) => startKeys.indexOf(k) < 0)) return suggestMeasurements(values, suitType, mode, true);
+  // 3. What is left: measure again. The "about" number only leans on numbers
+  // that aren't in doubt themselves.
+  const left = run().items;
+  const doubted = (id, it) => left.some((x) => x !== it && !x.mixup && x.ids.length < 3 && x.ids.indexOf(id) >= 0) || (it.ids.length !== 2 && it.ids.indexOf(id) >= 0);
+  const checks = left.map((it) => {
+    const about = [];
+    const fit = it.ids.filter((id) => MEASURE_FIT_IDS.indexOf(id) >= 0);
+    if (!it.mixup && mode === "finished") (fit.length ? fit : it.ids).forEach((id) => {
+      if (id === "height" || id === "weight") return;
+      const used = [];
+      const e = measureExpected(id, (x) => { used.push(x); return get(x); });
+      const cur = get(id);
+      if (used.some((x) => x !== "height" && x !== "weight" && doubted(x, it))) return;
+      if (e !== null && (cur === null || Math.abs(e - cur) >= 2)) about.push({ id, label: name(id), value: e });
+    });
+    return { level: it.level, text: (it.labels.length ? it.labels.join(", ") + ": " : "") + it.text, about, ids: it.ids, mixup: it.mixup || null };
+  });
+  // 4. Slimmer, once the numbers above are right. Same test: no new warning.
+  const slim = [];
+  if (mode === "finished" && !checks.some((c) => c.level === "block" || c.mixup)) {
+    const idea = (id, target, why) => {
+      const from = get(id);
+      if (!from || !(target > 0) || from - target < 1 || checks.some((c) => c.ids.indexOf(id) >= 0) || fixes.some((f) => f.id === id)) return;
+      target = Math.round(target * 2) / 2;
+      const before = keys();
+      now[id] = target;
+      const ok = keys().every((k) => before.indexOf(k) >= 0);
+      now[id] = from;
+      if (ok) slim.push({ id, label: name(id), from, to: target, why });
+    };
+    const c = get("chest"), w = get("waist"), h = get("hips");
+    // 11 over the waist keeps room to button and sit.
+    if (c && w && get("stomach") - Math.max(c - 10, w + 11) >= 2) idea("stomach", Math.max(c - 10, w + 11), "Shapes the jacket at the waist. Still leaves 11 cm or more over the Pants Waist.");
+    if (h && get("thigh") > h * 0.65) idea("thigh", h * 0.62, "A slimmer leg, still in the usual range for these Hips.");
+    if (h && get("knee") > h * 0.45) idea("knee", h * 0.42, "A slimmer leg, still in the usual range for these Hips.");
+    if (h && get("cuff") > 33) idea("cuff", h > 115 ? 35 : 33, "A slim leg opening is 33 to 35.");
+  }
+  return { status: start.status, fixes, checks, slim };
+}
+// ---------------------------------------------------------------------------
 // HALF-WAY-AROUND NUMBERS (Daniel, 2026-11-17: "for measurements that should
 // be doubled, if it's not doubled, automatically double it"). Someone who
 // measures a garment laid flat types the side-to-side width, half the real
@@ -3676,6 +3836,7 @@ function mcRenderGrid(values, mode) {
     grid.querySelectorAll("input").forEach((o) => { if (o.value && o.measureCheck) o.measureCheck(true); });
   }
   fixSync();
+  mcCheckRefresh();
 }
 async function mcSave(manual) {
   clearTimeout(mcSaveTimer);
@@ -3711,6 +3872,7 @@ async function mcSave(manual) {
 function mcOpen(c) {
   mcClient = c;
   mcTypeOk = null;
+  mcCheckReset();
   const draft = mcReadDraft(c.id);
   mcRenderGrid(withVestFromJacket(Object.assign({}, c.measurements || {}, draft ? draft.values : {})), draft && draft.mode);
   document.getElementById("mcWhoName").textContent = c.name || "No name";
@@ -3892,6 +4054,148 @@ async function mcSearch(more, list) {
   window.addEventListener("pagehide", () => {
     if (mcSaveTimer) mcSave(false);
   });
+})();
+
+// Measure a Client > "Check these numbers" (Daniel, 2026-12-22): the factory
+// check plus a suggested number for each thing it finds
+// (suggestMeasurements). "Use" types the number into the client's box, so it
+// saves like typing it; every change has an Undo. Once opened it stays up to
+// date while the numbers change.
+var mcCheckRefresh = function () {};
+var mcCheckReset = function () {};
+(function initMeasureClientCheck() {
+  const btn = document.getElementById("mcCheckBtn");
+  const box = document.getElementById("mcCheck");
+  const grid = document.getElementById("mcGrid");
+  if (!btn || !box || !grid) return;
+  let open = false;
+  let undo = []; // [{ text, back: { id: value } }], newest last
+  let timer = null;
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  };
+  const small = (cls, text, on) => {
+    const b = el("button", "mc-fix-btn " + cls, text);
+    b.type = "button";
+    b.addEventListener("click", on);
+    return b;
+  };
+  // Which garments to check: only the ones with a number in them.
+  function suitType(v) {
+    const has = (part) => MEASUREMENTS.some((m) => m.part === part && !m.factoryOptional && (m.mode || "finished") === mcMode && v[m.id] !== undefined);
+    const j = has("jacket"), p = has("pants");
+    return j && p ? "full" : j ? "jacketOnly" : p ? "pantsOnly" : null;
+  }
+  function put(changes) {
+    Object.keys(changes).forEach((id) => {
+      const g = document.getElementById("cm_" + id);
+      if (!g) return;
+      g.value = changes[id];
+      g.dispatchEvent(new Event("input", { bubbles: true }));
+      g.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    grid.querySelectorAll("input").forEach((o) => { if (o.value && o.measureCheck) o.measureCheck(true); });
+    grid.dispatchEvent(new Event("focusout"));
+  }
+  function use(list) {
+    const now = mcCollect();
+    const to = {};
+    list.forEach((f) => { to[f.id] = f.to; });
+    // Vest sizes that were worked out from the jacket follow it.
+    VEST_FROM_JACKET.forEach(([vest, jacket, diff]) => {
+      if (to[jacket] === undefined || now[vest] === undefined) return;
+      if (now[vest] === Math.round((now[jacket] + diff) * 2) / 2) to[vest] = Math.round((to[jacket] + diff) * 2) / 2;
+    });
+    const back = {};
+    Object.keys(to).forEach((id) => { back[id] = now[id]; });
+    undo.push({ text: list.map((f) => f.label + " " + f.from + " → " + f.to).join(", "), back });
+    put(to);
+    render();
+  }
+  function row(f, cls) {
+    const li = el("li", "mc-check-row " + (cls || ""));
+    const t = el("div", "mc-check-text");
+    const b = el("b", "", f.label + ": " + f.from + " → " + f.to + " cm");
+    t.append(b, el("span", "", f.why));
+    li.append(t, small("", "Use " + f.to, () => use([f])));
+    return li;
+  }
+  function render() {
+    if (!open || !mcClient) return;
+    box.innerHTML = "";
+    const v = mcCollect();
+    const type = suitType(v);
+    if (!type) {
+      box.appendChild(el("p", "mc-check-head", "Type some measurements first."));
+      return;
+    }
+    const r = suggestMeasurements(v, type, mcMode);
+    const n = r.fixes.length + r.checks.length;
+    const what = type === "jacketOnly" ? "Jacket only. " : type === "pantsOnly" ? "Pants only. " : "";
+    box.appendChild(el("p", "mc-check-head" + (n ? "" : " mc-check-ok"), what + (n ? n + (n === 1 ? " thing" : " things") + " to look at." : "✓ All checks pass.")));
+    if (undo.length) {
+      const last = undo[undo.length - 1];
+      const u = el("div", "mc-check-undo");
+      u.append(el("span", "", "Changed " + last.text + "."), small("", "Undo", () => {
+        undo.pop();
+        put(last.back);
+        render();
+      }));
+      box.appendChild(u);
+    }
+    const section = (title, note, rows) => {
+      if (!rows.length) return;
+      box.appendChild(el("h4", "mc-check-title", title));
+      if (note) box.appendChild(el("p", "mc-check-note", note));
+      const ul = el("ul", "mc-check-list");
+      rows.forEach((x) => ul.appendChild(x));
+      box.appendChild(ul);
+    };
+    const checkRow = (c) => {
+      const li = el("li", "mc-check-row" + (c.level === "block" ? " mc-check-red" : ""));
+      const t = el("div", "mc-check-text");
+      t.appendChild(el("span", "", c.text));
+      if (c.about.length) t.appendChild(el("b", "", "Expect about " + c.about.map((a) => (c.about.length > 1 || c.ids.length > 1 ? a.label + " " : "") + a.value).join(", ") + " cm"));
+      li.appendChild(t);
+      return li;
+    };
+    // Body or fitted comes first: if it's the wrong kind, nothing below counts.
+    section("Confirm first", "", r.checks.filter((c) => c.mixup).map(checkRow));
+    section("Suggested changes", "", r.fixes.map((f) => row(f)));
+    if (r.fixes.length > 1) box.appendChild(small("mc-check-all", "Use all " + r.fixes.length, () => use(r.fixes)));
+    section("Measure again", "These depend on the client's body. If you measure the same number twice, keep it.", r.checks.filter((c) => !c.mixup).map(checkRow));
+    section("Slimmer fit (optional)", "", r.slim.map((f) => row(f)));
+  }
+  mcCheckRefresh = () => {
+    clearTimeout(timer);
+    if (open) timer = setTimeout(render, 250);
+  };
+  mcCheckReset = () => {
+    clearTimeout(timer);
+    open = false;
+    undo = [];
+    box.hidden = true;
+    box.innerHTML = "";
+    btn.classList.remove("open");
+    btn.setAttribute("aria-expanded", "false");
+  };
+  btn.addEventListener("click", () => {
+    if (open) return mcCheckReset();
+    open = true;
+    box.hidden = false;
+    btn.classList.add("open");
+    btn.setAttribute("aria-expanded", "true");
+    render();
+  });
+  grid.addEventListener("input", (e) => {
+    // Typing over a number by hand: an old Undo must not bring back others.
+    if (e.isTrusted) undo = [];
+    mcCheckRefresh();
+  });
+  grid.addEventListener("change", () => mcCheckRefresh());
 })();
 
 // Measure a Client > "Measure yourself" with the videos (Daniel 2026-12-20):

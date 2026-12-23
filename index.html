@@ -180,7 +180,7 @@
 <meta property="og:image:alt" content="Scott Suits logo with the words Custom-made suits, from anywhere, beside a stack of suit fabrics">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://scottssuits.com/assets/share-image.jpg?v=20261119cream2">
-<link rel="stylesheet" href="./style.css?v=20261222measphoto">
+<link rel="stylesheet" href="./style.css?v=20261223check">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261119cmsuits"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
@@ -1263,6 +1263,14 @@
             <div class="size-estimate-panel mc-self" id="mcSelf" hidden></div>
           </div>
           <div class="measure-grid" id="mcGrid"></div>
+          <!-- Factory check with suggested numbers (Daniel 2026-12-22). -->
+          <div class="size-estimate fq-box mc-check-box">
+            <button type="button" class="size-estimate-toggle" id="mcCheckBtn" aria-expanded="false" aria-controls="mcCheck">
+              <span>Done measuring?</span>
+              <span class="size-estimate-toggle-cta">Check these numbers</span>
+            </button>
+            <div class="size-estimate-panel mc-check" id="mcCheck" aria-live="polite" hidden></div>
+          </div>
           <button type="button" class="btn-primary" id="mcSaveBtn">Save to client's account</button>
           <p class="account-status-msg" id="mcMsg" role="status" hidden></p>
         </div>
@@ -1435,7 +1443,7 @@
 <script src="./catalog.js?v=20261216calm"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261030matte"></script>
-<script src="./main.js?v=20261223steady"></script>
+<script src="./main.js?v=20261223check"></script>
 <script src="./fit-quiz.js?v=20261220art"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
