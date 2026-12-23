@@ -11387,6 +11387,7 @@ function renderMeasurementFields() {
   prefillVestFromJacket();
   if (typeof renderMeasureChrome === "function") renderMeasureChrome();
   if (typeof renderTailorChecklist === "function") renderTailorChecklist();
+  if (measureFieldsRebuilt) measureFieldsRebuilt();
 }
 
 // Finished vest sizes from the jacket's (Daniel 2026-11-18, "Yes"): the
@@ -11573,7 +11574,8 @@ if (applyEstimateBtn) {
 // short summary. Tapping it opens #measWizard full screen: first "How
 // would you like to measure?" (suit you own = finished sizes, your body =
 // body measurements, usual size = the size estimator), then one page per
-// measurement, then a review page. Each page borrows the real field from
+// measurement, then a review page. "I know my measurements" shows them all
+// on one page instead. Each page borrows the real field from
 // #measureGrid (the hidden store) and puts it back when leaving, so the
 // values, drafts, prefill, saved profile, body scan and order text all
 // keep using the same m_<id> inputs as before.
@@ -11755,6 +11757,11 @@ function reopenMeasureFirstForAdmin() {
 }
 var tailorChooseSync = null;
 function refreshMeasHub() {}
+// Set by initMeasureWizard: the full list on screen picks up the new fields.
+var measureFieldsRebuilt = null;
+// This tab is measuring a suit with the videos ("Measure yourself"), so a
+// refresh continues there and not in the full list.
+var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
 (function initMeasureWizard() {
   const startBtn = document.getElementById("measStartBtn");
   if (!startBtn || !measureGrid) return;
@@ -11794,10 +11801,13 @@ function refreshMeasHub() {}
   const tailorPanel = document.getElementById("tailorFinderPanel");
   const checklistEl = document.getElementById("tailorChecklist");
 
-  // Pages: "start", "know" / "dontknow", "pro" / "estimate", a measurement id, or "review".
+  // Pages: "start", "know" / "dontknow", "pro" / "estimate", "list" or a measurement id, or "review".
   let pages = [];
   let idx = 0;
   let borrowed = null; // { field, marker }
+  let listFields = []; // the full list page's fields: { m, field, marker, label, hint }
+  let listFocusId = ""; // the measurement the full list opens at
+  let listSync = null;
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -11833,6 +11843,15 @@ function refreshMeasHub() {}
   // Route picked on the first two pages: "finished" / "body" (I know my
   // measurements) or "pro" / "self" / "estimate" (I don't). "self" =
   // measure a suit you own yourself, with a video on every page.
+  // "I know my measurements" (Daniel, 2026-12-23): every measurement on one
+  // page ("list"), no videos and not one at a time.
+  const listRoute = () => wiz.dataset.route === "finished" || wiz.dataset.route === "body";
+  // Index of the page a measurement is typed on.
+  const pageOf = (id) => {
+    if (!listRoute()) return pages.indexOf(id);
+    listFocusId = id;
+    return pages.indexOf("list");
+  };
   const dontKnowRoute = (r) => r === "pro" || r === "estimate" || r === "self";
   function buildPages() {
     const route = wiz.dataset.route || "";
@@ -11842,7 +11861,8 @@ function refreshMeasHub() {}
     if (dontKnowRoute(route)) pages.push(route);
     if (route === "pro") pages.push("pro-bring", "pro-ready");
     if (wiz.dataset.photo === "1" && branch) pages.push("photo");
-    if (route) list().forEach((m) => pages.push(m.id));
+    if (listRoute()) pages.push("list");
+    else if (route) list().forEach((m) => pages.push(m.id));
     if (route) pages.push("review");
     if (route && accountAsk()) pages.push("account");
     if (route && measureFirst) pages.push("saved");
@@ -11892,13 +11912,89 @@ function refreshMeasHub() {}
     }
   }
 
-  function returnBorrowed() {
-    if (!borrowed) return;
-    const { field, marker } = borrowed;
-    field.classList.remove("meas-wiz-field");
+  function putBack({ field, marker }) {
+    field.classList.remove("meas-wiz-field", "meas-list-field");
     if (marker.parentNode) marker.parentNode.replaceChild(field, marker);
     else field.remove();
+  }
+  function takeField(m, cls) {
+    const input = document.getElementById("m_" + m.id);
+    const field = input && input.closest(".measure-field");
+    if (!field) return null;
+    const marker = document.createComment("meas");
+    field.parentNode.replaceChild(marker, field);
+    field.classList.add(cls);
+    field.querySelectorAll("input:not([type=hidden])").forEach((i) => i.setAttribute("inputmode", "decimal"));
+    return { field, marker };
+  }
+  function returnBorrowed() {
+    listSync = null;
+    listFields.forEach((x) => {
+      if (x.label) x.label.textContent = x.m.label;
+      if (x.hint) x.hint.remove();
+      putBack(x);
+    });
+    listFields = [];
+    if (borrowed) putBack(borrowed);
     borrowed = null;
+  }
+  measureFieldsRebuilt = () => {
+    if (!listFields.length) return;
+    const top = body.scrollTop;
+    render();
+    body.scrollTop = top;
+  };
+
+  // Every measurement on one page.
+  function renderListPage(ms) {
+    page.append(
+      el("p", "meas-wiz-eyebrow", "I know my measurements"),
+      el("h2", "meas-wiz-q", measureMode === "body" ? "Body measurements" : "Finished suit sizes"),
+      el("p", "meas-wiz-hint", (measureMode === "body" ? "Measured around your body." : "Measured on a suit that fits you well.") +
+        " Enter centimeters. 1 inch = 2.54 cm.")
+    );
+    let group = null;
+    let card = null;
+    ms.forEach((m) => {
+      const got = takeField(m, "meas-list-field");
+      if (!got) return;
+      if (groupName(m) !== group) {
+        group = groupName(m);
+        card = el("div", "meas-sum-list meas-list");
+        card.appendChild(el("h3", "meas-sum-head", group));
+        page.appendChild(card);
+      }
+      const label = got.field.querySelector("label");
+      if (label) label.textContent = nameOf(m);
+      let hint = null;
+      if (!m.hint && MEAS_WIZ_HINTS[m.id]) {
+        hint = el("p", "measure-field-hint", MEAS_WIZ_HINTS[m.id]);
+        got.field.appendChild(hint);
+      }
+      card.appendChild(got.field);
+      listFields.push({ m, field: got.field, marker: got.marker, label, hint });
+    });
+    listSync = () => {
+      const done = ms.filter(isDone).length;
+      countEl.textContent = done + " of " + ms.length;
+      progFill.style.width = (done / Math.max(ms.length, 1)) * 100 + "%";
+    };
+    listSync();
+    setNext("Done &check;", true);
+    const at = listFields.find((x) => x.m.id === listFocusId);
+    listFocusId = "";
+    if (at) showListField(at.field);
+  }
+  function showListField(field) {
+    field.scrollIntoView({ block: "center" });
+    const input = field.querySelector("input:not([type=hidden])");
+    if (input) try { input.focus({ preventScroll: true }); } catch (e) {}
+  }
+  // Marks every box that is empty or wrong and goes to the first one.
+  function listOk() {
+    const bad = listFields.filter((x) => !fieldOk(x.m, x.field));
+    if (bad.length) showListField(bad[0].field);
+    return !bad.length;
   }
 
   // How many items in the tailor list have a number typed in.
@@ -11907,6 +12003,7 @@ function refreshMeasHub() {}
   wiz.addEventListener("input", () => {
     if (photoRead) photoRead.saved = ""; // changed since "Save to my account"
     if (tailorTypedSync) tailorTypedSync();
+    if (listSync) listSync();
   });
   // Next page after "Use these measurements": the next measurement still
   // missing, or the review page.
@@ -11914,7 +12011,7 @@ function refreshMeasHub() {}
     const ms = list();
     const from = ms.findIndex((m) => m.id === fromKey);
     const m = ms.find((x, i) => i > from && !isDone(x)) || ms.find((x) => !isDone(x) && x.id !== fromKey);
-    return m ? pages.indexOf(m.id) : pages.indexOf("review");
+    return m ? pageOf(m.id) : pages.indexOf("review");
   }
 
   // Admin body scan from the first page: body measurements mode, run the
@@ -12319,6 +12416,10 @@ function refreshMeasHub() {}
       delete wiz.dataset.fromQuiz;
       dropPhoto();
       wiz.dataset.route = route;
+      try {
+        if (route === "self") sessionStorage.setItem(MEAS_SELF_KEY, "1");
+        else sessionStorage.removeItem(MEAS_SELF_KEY);
+      } catch (e) { /* storage unavailable */ }
       if (route !== "pro") measuredBy = null;
       const mode = route === "body" ? "body" : "finished";
       if (measureMode !== mode) {
@@ -12341,7 +12442,7 @@ function refreshMeasHub() {}
       const br = wiz.dataset.branch || "";
       const startOpts = [
         [br === "dontknow", "I don't know my measurements", "Have a pro measure you, measure yourself, or start from your usual size.", pickBranch("dontknow")],
-        [br === "know", "I know my measurements", "Upload a picture of them, or enter them one at a time.", pickBranch("know")],
+        [br === "know", "I know my measurements", "Upload a picture of them, or type them in on one page.", pickBranch("know")],
       ];
       // Admin-only test of the phone body scan (Daniel 2026-12-14).
       if (currentIsAdmin) startOpts.push([false, "Scan my body with my phone", "Admin test. Customers don't see this.", startBodyScan]);
@@ -12469,6 +12570,11 @@ function refreshMeasHub() {}
       return;
     }
 
+    if (key === "list") {
+      renderListPage(ms);
+      return;
+    }
+
     if (key === "self") {
       page.append(el("p", "meas-wiz-eyebrow", "Measure yourself"), el("h2", "meas-wiz-q", "Measure a suit that fits you"));
       const need = el("ul", "meas-wiz-need");
@@ -12539,7 +12645,6 @@ function refreshMeasHub() {}
 
     const m = ms[qIndex];
     if (!m) return;
-    const field = document.getElementById("m_" + m.id) && document.getElementById("m_" + m.id).closest(".measure-field");
     page.appendChild(el("p", "meas-wiz-eyebrow", groupName(m)));
     const q = el("h2", "meas-wiz-q", nameOf(m));
     page.appendChild(q);
@@ -12547,16 +12652,10 @@ function refreshMeasHub() {}
     if (hint) page.appendChild(el("p", "meas-wiz-hint", hint + (/[.!?]$/.test(hint) ? "" : ".")));
     const vid = m.mode !== "body" && m.part !== "body" ? measVideoEl(m.id) : null;
     if (vid) page.appendChild(vid);
-    if (field) {
-      const marker = document.createComment("meas");
-      field.parentNode.replaceChild(marker, field);
-      borrowed = { field, marker };
-      field.classList.add("meas-wiz-field");
+    borrowed = takeField(m, "meas-wiz-field");
+    if (borrowed) {
+      const field = borrowed.field;
       page.appendChild(field);
-      const inputs = field.querySelectorAll("input:not([type=hidden]), select");
-      inputs.forEach((i) => {
-        if (i.tagName === "INPUT") i.setAttribute("inputmode", "decimal");
-      });
       if (m.part !== "body") {
         const conv = el("p", "meas-wiz-conv");
         const upd = () => {
@@ -12591,8 +12690,8 @@ function refreshMeasHub() {}
       row.addEventListener("click", () => {
         if (!inWizard) open();
         buildPages();
-        idx = pages.indexOf(m.id);
-        wiz.dataset.returnToReview = "1";
+        idx = pageOf(m.id);
+        wiz.dataset.returnToReview = listRoute() ? "" : "1";
         render();
       });
       box.appendChild(row);
@@ -12603,12 +12702,15 @@ function refreshMeasHub() {}
   function currentFieldOk() {
     const key = pages[idx];
     const m = list().find((x) => x.id === key);
-    if (!m) return true;
+    return !m || fieldOk(m, borrowed && borrowed.field);
+  }
+  // Is this measurement ready to go on? Shows what's wrong under its box.
+  function fieldOk(m, field) {
     // Half way around (typed then Enter, without leaving the box): double
     // it and stay on the page once so the note is seen.
     const inp = document.getElementById("m_" + m.id);
-    if (borrowed && inp) {
-      if (measureAutoDouble(inp, m, measureFieldGetter("m_"), borrowed.field, () => inp.measureCheck && inp.measureCheck(true))) {
+    if (field && inp) {
+      if (measureAutoDouble(inp, m, measureFieldGetter("m_"), field, () => inp.measureCheck && inp.measureCheck(true))) {
         inp.dataset.halfAck = inp.value;
         return false;
       }
@@ -12618,19 +12720,19 @@ function refreshMeasHub() {}
       }
     }
     const v = valueOf(m);
-    const err = borrowed && borrowed.field.querySelector(".measure-field-error");
+    const err = field && field.querySelector(".measure-field-error");
     const issue = v === null ? null : measureIssue(m, v, measureFieldGetter("m_"));
     if (v !== null && (!issue || !issue.hard)) {
       // An unusual (but possible) number: show the warning and make Next
       // need a second tap, so it isn't skipped past unseen.
-      if (issue && borrowed && borrowed.field.dataset.warnAck !== String(v)) {
-        borrowed.field.dataset.warnAck = String(v);
+      if (issue && field && field.dataset.warnAck !== String(v)) {
+        field.dataset.warnAck = String(v);
         if (err) {
-          err.textContent = issue.text + " Tap Next again if it's right.";
+          err.textContent = issue.text + " Tap " + (listFields.length ? "Done" : "Next") + " again if it's right.";
           err.classList.add("measure-field-warn");
           err.hidden = false;
         }
-        borrowed.field.classList.add("measure-field-unusual");
+        field.classList.add("measure-field-unusual");
         return false;
       }
       return true;
@@ -12638,9 +12740,9 @@ function refreshMeasHub() {}
     if (err) {
       err.textContent = v === null ? "Please enter a number." : issue.text;
       err.classList.remove("measure-field-warn");
-      borrowed.field.classList.remove("measure-field-unusual");
+      field.classList.remove("measure-field-unusual");
       err.hidden = false;
-      borrowed.field.classList.add("measure-field-invalid");
+      field.classList.add("measure-field-invalid");
     }
     return false;
   }
@@ -12702,6 +12804,12 @@ function refreshMeasHub() {}
       render();
       return;
     }
+    // Back to the page that shows the picture the numbers came from.
+    if (step < 0 && key === "list" && photoRead) {
+      idx = pages.indexOf("review");
+      render();
+      return;
+    }
     if (step < 0 && key === "review" && photoRead) {
       idx = pages.indexOf("photo");
       render();
@@ -12740,7 +12848,20 @@ function refreshMeasHub() {}
       return;
     }
     if (step > 0 && !currentFieldOk()) return;
-    if (step > 0 && (key === "review" || list().some((m) => m.id === key)) && mixupGate(() => go(step, force))) return;
+    if (step > 0 && key === "list" && !listOk()) return;
+    if (step > 0 && (key === "review" || key === "list" || list().some((m) => m.id === key)) && mixupGate(() => go(step, force))) return;
+    // The full list is its own review. Numbers read from a picture go back
+    // to the page that shows the picture.
+    if (step > 0 && key === "list") {
+      if (!photoRead) {
+        finishMeasurements();
+        return;
+      }
+      idx = pages.indexOf("review");
+      saveDraft();
+      render();
+      return;
+    }
     if (step > 0 && wiz.dataset.fillMissing === "1" && list().some((m) => m.id === key)) {
       idx = nextMissing(key);
       saveDraft();
@@ -12751,7 +12872,7 @@ function refreshMeasHub() {}
       const firstMissing = list().find((m) => !isDone(m));
       if (firstMissing) {
         wiz.dataset.fillMissing = "1";
-        idx = pages.indexOf(firstMissing.id);
+        idx = pageOf(firstMissing.id);
         render();
         return;
       }
@@ -12804,12 +12925,14 @@ function refreshMeasHub() {}
       wiz.dataset.branch = "dontknow";
     }
     if (anyDone && !wiz.dataset.route) {
-      wiz.dataset.route = measureMode === "body" ? "body" : "finished";
-      wiz.dataset.branch = "know";
+      let self = false;
+      try { self = measureMode !== "body" && sessionStorage.getItem(MEAS_SELF_KEY) === "1"; } catch (e) { /* storage unavailable */ }
+      wiz.dataset.route = self ? "self" : measureMode === "body" ? "body" : "finished";
+      wiz.dataset.branch = self ? "dontknow" : "know";
     }
     buildPages();
     const firstMissing = ms.find((m) => !isDone(m));
-    idx = atId ? pages.indexOf(atId) : !anyDone && measuredBy && firstMissing ? pages.indexOf(firstMissing.id) : !anyDone ? 0 : firstMissing ? pages.indexOf(firstMissing.id) : pages.indexOf("review");
+    idx = atId ? pageOf(atId) : !anyDone && measuredBy && firstMissing ? pageOf(firstMissing.id) : !anyDone ? 0 : firstMissing ? pageOf(firstMissing.id) : pages.indexOf("review");
     if (idx < 0) idx = 0;
     wiz.hidden = false;
     document.documentElement.classList.add("meas-wiz-lock");
@@ -12843,7 +12966,11 @@ function refreshMeasHub() {}
     if (e.key === "Escape") close();
     if (e.key === "Enter" && e.target.tagName === "INPUT") {
       e.preventDefault();
-      go(1);
+      // In the full list Enter goes to the next box.
+      const boxes = listFields.length ? Array.from(page.querySelectorAll("input:not([type=hidden])")).filter((i) => i.offsetParent) : [];
+      const next = boxes[boxes.indexOf(e.target) + 1];
+      if (next) next.focus();
+      else go(1);
     }
   });
   startBtn.addEventListener("click", () => open());
