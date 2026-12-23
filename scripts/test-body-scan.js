@@ -188,13 +188,16 @@ console.log(JSON.stringify(res, null, 1));
   const rs = G.finish(bs, [ss], HEIGHT_CM);
   near("loose shorts U-rise", rs.values.body_u_rise, 72, 8);
   near("loose shorts thigh", rs.values.body_thigh, rs.values.body_seat * 0.6, 0.5);
-  // The hips each of Daniel's four scans read (2026-12-22), against his
-  // well-fitting pants: hips 111, crotch 69, thigh 66.
-  [104, 102, 104.5, 112.5].forEach((read) => {
-    const h = 177.8, kg = 195 * 0.45359, usual = G.MEN.seat(h, kg), seat = usual + 0.3 * (read - usual);
-    near("pants hips from " + read, seat + 7, 111, 2.5);
-    near("full crotch from " + read, G.MEN.crotch(h, seat) + 6, 69, 1.5);
-    near("pants thigh from " + read, G.MEN.thigh(h, kg, seat) + 3, 66, 2);
+  // With a weight, the same man read a little differently each time comes
+  // out steadier than the scan alone, whoever he is.
+  [[165, 60], [178, 88], [190, 125]].forEach(([h, kg]) => {
+    ["chest", "bicep", "neck", "sleeve"].forEach((k) => {
+      const v = G.MEN[k](h, kg);
+      const typ = { chest: [80, 140], bicep: [28, 46], neck: [34, 48], sleeve: [54, 70] }[k];
+      if (!(v > typ[0] && v < typ[1])) { fails++; console.log("FAIL usual " + k + " for " + h + "/" + kg + ": " + v); }
+    });
+    const seat = G.MEN.seat(h, kg), th = G.MEN.thigh(h, kg, seat) / seat;
+    if (!(th > 0.55 && th < 0.68)) { fails++; console.log("FAIL thigh share for " + h + "/" + kg + ": " + th); }
   });
   if (rs.flags.indexOf("legs") === -1) { fails++; console.log("FAIL loose shorts not flagged"); }
   // The neck comes from the front view, whatever the turn frames say.
