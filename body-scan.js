@@ -76,7 +76,19 @@
     thigh: (h, kg, seat) => 17.61 - 0.111 * h + 0.1357 * kg + 0.5179 * seat,
     crotch: (h, seat) => -0.7 + 0.1292 * h + 0.3948 * seat,
     calf: (h, kg) => 35.1 - 0.0684 * h + 0.1888 * kg,
+    chest: (h, kg) => 103.64 - 0.2909 * h + 0.6235 * kg,
+    bicep: (h, kg) => 38.03 - 0.1223 * h + 0.2253 * kg, // flexed
+    neck: (h, kg) => 40.78 - 0.0851 * h + 0.1629 * kg,
+    // Shoulder bone to wrist bone, plus 1.5 to where our arm length ends.
+    sleeve: (h, kg) => -4.26 + 0.3628 * h - 0.0017 * kg + 1.5,
   };
+  // One scan of a person differs from the next by a few cm (breathing, how
+  // high the arms are, an elbow pointing at the phone). So each of these is
+  // mostly the scan, steadied by the usual size for that height and weight:
+  // share of the scan = survey miss^2 / (survey miss^2 + scan-to-scan spread^2),
+  // spreads from one man's five scans. Same rule for everyone; nothing here
+  // is set from anyone's own suit numbers.
+  const SCAN_SHARE = { chest: 0.7, bicep: 0.6, neck: 0.5, sleeve: 0.45, thigh: 0.3 };
   // How far the scan moves the hips away from the height-and-weight size:
   // the survey's miss against how much the scans differ.
   const SEAT_SCAN_SHARE = 0.3;
@@ -403,6 +415,24 @@
     return { levels, sideFracs, flags, fronts };
   }
 
+  // The upper thigh from the scan, just below where the legs meet. Thighs
+  // that touch are one outline from the front, so half of it is one leg.
+  // Side-on, the two legs only line up now and then: the narrowest views are
+  // the ones that show a single leg.
+  function thighGirth(fronts, spin, heightCm) {
+    const vs = [0.56, 0.58].map((q) => {
+      const row = Math.round(q * 100) - 44, key = "lg" + Math.round(q * 100);
+      const width = median(fronts.map((f) => {
+        const legs = f.legRows[row], joined = legs[0] > f.seatW * 0.7;
+        return ((joined ? legs[0] / 2 : avg(legs[0], legs[1])) / f.Hpx) * heightCm;
+      }));
+      const side = spin.frames.filter((f, i) => Math.abs(Math.cos((spin.thetas[i] * Math.PI) / 180)) < 0.5)
+        .map((f) => (f.depth[key] / f.Hpx) * heightCm).filter((v) => isFinite(v) && v > 0).sort((a, b) => a - b);
+      return side.length >= 4 ? ellipsePerimeter(width, side[Math.floor(side.length * 0.15)]) : NaN;
+    });
+    return avg(vs[0], vs[1]);
+  }
+
   // Final numbers from front frames and measured side frames.
   // opts.spin: { thetas, frames } from a turn-around video: the girths
   // then come from every angle (spinGirth) instead of an ellipse, and the
@@ -520,13 +550,22 @@
       const usual = MEN.seat(heightCm, kg);
       if (!isFinite(seat)) seat = usual;
       values.body_seat = lerp(usual, seat, SEAT_SCAN_SHARE);
-      values.body_thigh = MEN.thigh(heightCm, kg, values.body_seat);
+      const steady = (id, k, scanned) => {
+        const usualSize = k === "thigh" ? MEN.thigh(heightCm, kg, values.body_seat) : MEN[k](heightCm, kg);
+        values[id] = isFinite(scanned) ? lerp(usualSize, scanned, SCAN_SHARE[k]) : usualSize;
+      };
+      steady("body_chest", "chest", values.body_chest);
+      steady("body_bicep", "bicep", values.body_bicep);
+      steady("body_neck", "neck", values.body_neck);
+      steady("body_sleeve", "sleeve", values.body_sleeve);
+      const thighScan = thighGirth(fronts, opts.spin, heightCm);
+      steady("body_thigh", "thigh", thighScan);
       values.body_u_rise = MEN.crotch(heightCm, values.body_seat);
       extras.calf = MEN.calf(heightCm, kg);
       pm.body_seat = 3; pm.body_thigh = 3; pm.body_u_rise = 4;
       // What the camera saw, kept to tune the scan with.
       const cmMed = (key) => Math.round(median(fronts.map((f) => cm(f, key))) * 10) / 10;
-      raw = { seat: Math.round(seat * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10,
+      raw = { seat: Math.round(seat * 10) / 10, thigh: Math.round(thighScan * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10,
         // Widths in mm: front = [left, right] per LEG_ROWS row; turn = one
         // row per frame, its angle and then the outline at LEG_LEVELS.
         front: LEG_ROWS.map((q, i) => [0, 1].map((leg) => Math.round(10 * median(fronts.map((f) => (f.legRows[i][leg] / f.Hpx) * heightCm))) || 0)),
@@ -691,22 +730,23 @@
     ["front_chest_width", "Front Chest Width"],
     ["calf", "Calf"],
   ];
-  // Finished suit sizes from the body numbers: body + slim-fit room (cm), the
-  // way Daniel's own suits fit. Tuned on his three scans on 2026-12-22 (the
-  // old Regular-fit room read 3 to 10 cm big). Jacket length: a little
-  // shorter than the classic half of nape to floor.
+  // Finished suit sizes from the body numbers: body + room (cm). Jacket
+  // chest and length, bicep, hips, crotch and thigh: the middle value, over
+  // 11 clients, of their saved suit size less the usual body size for their
+  // height and weight (2026-12-23), so no one person sets them. The others
+  // are the slim-fit rule and still need more people scanned.
   const FINISHED_FROM_BODY = [
     ["shoulder", "body_shoulder", 1, "jacket", "Jacket Shoulder"],
     ["sleeve_length", "body_sleeve", 1.5, "jacket", "Sleeve Length"],
     ["chest", "body_chest", 6, "jacket", "Jacket Chest"],
     ["stomach", "body_stomach", 7, "jacket", "Jacket Stomach"],
-    ["back_jacket", "body_back_length", -2.5, "jacket", "Jacket Length"],
-    ["bicep", "body_bicep", 4.5, "jacket", "Jacket Bicep"],
+    ["back_jacket", "body_back_length", -2, "jacket", "Jacket Length"],
+    ["bicep", "body_bicep", 4, "jacket", "Jacket Bicep"],
     ["waist", "body_waist", 0, "pants", "Pants Waist"],
-    ["hips", "body_seat", 7, "pants", "Pants Hips"],
+    ["hips", "body_seat", 4.5, "pants", "Pants Hips"],
     ["leg_length", "body_outseam", 0, "pants", "Pants Length"],
-    ["crotch", "body_u_rise", 6, "pants", "Full Crotch"],
-    ["thigh", "body_thigh", 3, "pants", "Pants Thigh"],
+    ["crotch", "body_u_rise", 8, "pants", "Full Crotch"],
+    ["thigh", "body_thigh", 2, "pants", "Pants Thigh"],
   ];
   function finishedFrom(values) {
     const out = {};
