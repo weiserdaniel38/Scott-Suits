@@ -4061,6 +4061,11 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
 .mc-check-red .mc-check-text span{color:#a8402f;}
 .mc-check .mc-fix-btn{flex:0 0 auto;min-height:40px;white-space:nowrap;}
 .mc-check-all{margin-top:8px;}
+.mc-check-made{width:100%;border-collapse:collapse;font-size:14px;color:var(--ivory);font-variant-numeric:tabular-nums;}
+.mc-check-made th,.mc-check-made td{padding:7px 0;border-top:1px solid rgba(var(--brass-rgb),0.25);text-align:right;font-weight:400;}
+.mc-check-made th{border-top:0;color:var(--ivory-dim);}
+.mc-check-made th:first-child,.mc-check-made td:first-child{text-align:left;}
+.mc-check-made td:last-child{font-weight:600;}
 .mc-check-undo{font-size:13.5px;line-height:1.45;color:var(--ivory-dim);}
 .mc-self-page{padding-top:4px;}
 .mc-self .meas-wiz-q{font-size:24px;margin-bottom:8px;}

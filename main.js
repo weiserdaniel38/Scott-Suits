@@ -701,6 +701,75 @@ const MEASURE_EXPECT = {
   knee: (v) => (v("hips") ? v("hips") * 0.42 : v("thigh") && v("thigh") * 0.68),
   cuff: (v) => (v("hips") > 115 ? 37 : 34),
 };
+// Body measurements: what a man this height and weight usually measures
+// (straight lines through the same 4,082-man survey as body-scan.js), or what
+// his other numbers point to. Only ever shown as "expect about".
+const bodyExpect = (f) => (v) => {
+  const h = v("height"), w = v("weight");
+  return h && w ? f(h * 2.54, w / 2.20462) : null;
+};
+Object.assign(MEASURE_EXPECT, {
+  body_neck: bodyExpect((h, kg) => 42.78 - 0.0851 * h + 0.1629 * kg), // 2 cm added, as our tip says
+  body_chest: bodyExpect((h, kg) => 103.64 - 0.2909 * h + 0.6235 * kg),
+  body_stomach: (v) => v("body_waist") && v("body_waist") - 2,
+  body_seat: bodyExpect((h, kg) => 80.84 - 0.1401 * h + 0.5346 * kg),
+  body_bicep: bodyExpect((h, kg) => 36.53 - 0.1223 * h + 0.2253 * kg), // relaxed arm
+  body_shoulder: (v) => v("body_chest") && v("body_chest") * 0.465,
+  body_sleeve: (v) => v("height") && v("height") * 2.54 * 0.36,
+  body_nape_waist: (v) => v("height") && v("height") * 2.54 * 0.253,
+  body_back_length: (v) => v("height") && v("height") * 2.54 * 0.42,
+  body_front_waist: (v) => v("height") && v("height") * 2.54 * 0.28,
+  body_waist: (v) => v("body_stomach") && v("body_stomach") + 2,
+  body_thigh: (v) => v("body_seat") && (v("body_seat") + 6) * 0.61 - 7.5,
+  body_u_rise: (v) => v("body_seat") && (v("body_seat") + 6) * 0.66 - 1.5,
+  body_outseam: (v) => v("height") && v("height") * 2.54 * 0.56,
+});
+// ---------------------------------------------------------------------------
+// THE ROOM THE FACTORY ADDS to body measurements (Daniel, 2026-12-22: "Find
+// out how much the factory changes and adds for body measurements"). Read off
+// the factory's own order page, which shows the finished sizes it works out,
+// for about 35 sets of body numbers at Slim / Regular / Loose. Lengths,
+// shoulder and pants waist get nothing.
+// ---------------------------------------------------------------------------
+const lerpTable = (t, x) => {
+  if (x <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) {
+    if (x <= t[i][0]) return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (x - t[i - 1][0])) / (t[i][0] - t[i - 1][0]);
+  }
+  return t[t.length - 1][1];
+};
+// Regular fit. Stomach goes by how much smaller the stomach is than the
+// chest; from 6.5 cm or less the factory cuts for a belly and adds only 5.
+const ROOM_STOMACH = [[7, 10], [9, 10], [12, 11], [14, 12], [15, 12], [18, 14], [23, 16], [29, 19], [37, 22], [44, 29]];
+const ROOM_BICEP = [[28, 10.75], [30, 9.75], [32, 8.25], [34, 8.25], [36, 7.25], [40, 7.25], [43, 6]];
+const ROOM_BY_FIT = {
+  Slim: { chest: 8, stomach: -5, belly: 3, bicep: -1, seat: 5, thigh: 6.5, rise: 1.5 },
+  Regular: { chest: 12, stomach: 0, belly: 5, bicep: 0, seat: 6, thigh: 7.5, rise: 1.5 },
+  Loose: { chest: 16, stomach: 4, belly: 8, bicep: 0.75, seat: 8, thigh: 8.5, rise: 2 },
+};
+// Body numbers -> the finished suit sizes the factory will make, by the
+// finished ids (MEASURE_TYPE_MAP). Numbers that aren't filled in are left out.
+function factoryFinished(values, jacketFit, pantsFit) {
+  const get = measureValuesGetter(values);
+  const j = ROOM_BY_FIT[jacketFit] || ROOM_BY_FIT.Regular;
+  const p = ROOM_BY_FIT[pantsFit] || ROOM_BY_FIT.Regular;
+  const out = {};
+  const put = (id, body, room) => { if (body) out[id] = r1(body + room); };
+  const c = get("body_chest"), st = get("body_stomach"), b = get("body_bicep"), seat = get("body_seat"), th = get("body_thigh");
+  put("shoulder", get("body_shoulder"), 0);
+  put("sleeve_length", get("body_sleeve"), 0);
+  put("chest", c, j.chest);
+  if (c) put("stomach", st, c - st < 7 ? j.belly : lerpTable(ROOM_STOMACH, c - st) + j.stomach);
+  put("back_jacket", get("body_back_length"), 0);
+  if (c) put("bicep", b, lerpTable(ROOM_BICEP, b) + j.bicep + 0.08 * (c - 99));
+  put("hips", seat, p.seat);
+  put("waist", get("body_waist"), 0);
+  put("leg_length", get("body_outseam"), 0);
+  put("crotch", get("body_u_rise"), p.rise);
+  // The factory never cuts the thigh under 57% of the finished hips.
+  if (th) out.thigh = r1(Math.max(th + p.thigh, seat ? (seat + p.seat) * 0.57 : 0));
+  return out;
+}
 // Fit choices: the suit can simply be made this size. Everything else is the
 // client's body, which only a tape measure can settle.
 const MEASURE_FIT_IDS = ["thigh", "knee", "cuff", "stomach", "bicep", "wrist"];
@@ -784,6 +853,37 @@ function suggestMeasurements(values, suitType, mode, strict) {
       if (to !== null) record(id, from, to, it.text.replace(/ Please (double-check|check both)\.$/, ""));
     }
   }
+  // Body numbers: work out the suit the factory will make from them (with the
+  // room it adds) and look at THAT. A body number is changed so the suit
+  // comes out right.
+  const jFit = ROOM_BY_FIT[values.jacket_fit] ? values.jacket_fit : "Regular";
+  const pFit = ROOM_BY_FIT[values.pants_fit] ? values.pants_fit : "Regular";
+  const suit = () => factoryFinished(now, jFit, pFit);
+  const inForce = (id) => MEASUREMENTS.some((m) => m.id === id && measurementForType(m, suitType)) && get(id) && measureHardOk(MEASUREMENTS.find((x) => x.id === id), get(id), get);
+  if (mode === "body") {
+    // The nearest half cm that brings the finished number to at least want.
+    const raise = (id, fin, want, why) => {
+      const from = now[id];
+      for (let val = Math.ceil(from * 2) / 2; val <= from + 12; val += 0.5) {
+        now[id] = val;
+        const got = suit()[fin];
+        now[id] = from;
+        if (val === from || got < want) continue;
+        const to = settle(id, val, null);
+        if (to !== null && suit()[fin] >= want - 0.5) return record(id, from, to, why + " With " + to + " it comes out " + suit()[fin] + ".");
+        now[id] = from;
+        return;
+      }
+    };
+    let f = suit();
+    if (inForce("body_thigh") && inForce("body_seat") && f.thigh < f.hips * 0.59) {
+      raise("body_thigh", "thigh", f.hips * 0.61, "The pants would come out " + f.thigh + " at the thigh, tight next to Hips " + f.hips + " (usually " + Math.round(f.hips * 0.59) + " to " + Math.round(f.hips * 0.64) + ").");
+    }
+    f = suit();
+    if (inForce("body_stomach") && inForce("body_waist") && inForce("body_chest") && f.stomach - f.waist < (jFit === "Slim" ? 5 : 6) && f.stomach >= f.waist * 0.9) {
+      raise("body_stomach", "stomach", f.waist + 7, "The jacket would come out " + f.stomach + " at the stomach, only " + r1(f.stomach - f.waist) + " over the pants waist (usually 6 to 14).");
+    }
+  }
   // Fixing one thing must never leave a new warning behind.
   const startKeys = start.items.map(key);
   if (!strict && fixes.length && keys().some((k) => startKeys.indexOf(k) < 0)) return suggestMeasurements(values, suitType, mode, true);
@@ -794,7 +894,7 @@ function suggestMeasurements(values, suitType, mode, strict) {
   const checks = left.map((it) => {
     const about = [];
     const fit = it.ids.filter((id) => MEASURE_FIT_IDS.indexOf(id) >= 0);
-    if (!it.mixup && mode === "finished") (fit.length ? fit : it.ids).forEach((id) => {
+    if (!it.mixup) (fit.length ? fit : it.ids).forEach((id) => {
       if (id === "height" || id === "weight") return;
       const used = [];
       const e = measureExpected(id, (x) => { used.push(x); return get(x); });
@@ -823,6 +923,17 @@ function suggestMeasurements(values, suitType, mode, strict) {
     if (h && get("thigh") > h * 0.65) idea("thigh", h * 0.62, "A slimmer leg, still in the usual range for these Hips.");
     if (h && get("knee") > h * 0.45) idea("knee", h * 0.42, "A slimmer leg, still in the usual range for these Hips.");
     if (h && get("cuff") > 33) idea("cuff", h > 115 ? 35 : 33, "A slim leg opening is 33 to 35.");
+  }
+  // Body numbers: a slimmer suit is the factory's Slim fit, not smaller
+  // body numbers.
+  if (mode === "body" && !checks.some((c) => c.level === "block" || c.mixup)) {
+    const a = suit(), b = factoryFinished(now, "Slim", "Slim");
+    if (a.chest && jFit !== "Slim" && !(b.stomach && b.waist && b.stomach - b.waist < 5)) {
+      slim.push({ fit: "jacket_fit", label: "Jacket fit", from: jFit, to: "Slim", why: "Comes out " + b.chest + " at the chest instead of " + a.chest + (a.stomach ? ", and " + b.stomach + " at the stomach instead of " + a.stomach : "") + "." });
+    }
+    if (a.hips && pFit !== "Slim") {
+      slim.push({ fit: "pants_fit", label: "Pants fit", from: pFit, to: "Slim", why: "Comes out " + b.hips + " at the hips instead of " + a.hips + (a.thigh ? ", and " + b.thigh + " at the thigh instead of " + a.thigh : "") + "." });
+    }
   }
   return { status: start.status, fixes, checks, slim };
 }
@@ -3559,6 +3670,8 @@ async function renderAdminPictures() {
 const MC_DRAFT_KEY = "scottSuitsClientMeasDraft";
 let mcClient = null; // { id, email, name, measurements }
 let mcMode = "finished";
+// The factory fit saved with body measurements ("Slim" from the checker).
+let mcFits = {};
 let mcSaveTimer = null;
 let mcTypeOk = null;
 async function mcCall(payload) {
@@ -3626,6 +3739,7 @@ function mcKeepDraft() {
     const el = document.getElementById("cm_" + m.id);
     if (el && el.value !== "") values[m.id] = el.value;
   });
+  if (mcMode === "body") Object.assign(values, mcFits);
   try {
     localStorage.setItem(MC_DRAFT_KEY, JSON.stringify({ clientId: mcClient.id, savedAt: Date.now(), mode: mcMode, values }));
   } catch (e) {
@@ -3639,7 +3753,10 @@ function mcCollect() {
     const val = el ? parseFloat(el.value) : NaN;
     if (!isNaN(val) && val > 0) values[m.id] = val;
   });
-  if (Object.keys(values).length) values.measure_type = mcMode;
+  if (Object.keys(values).length) {
+    values.measure_type = mcMode;
+    if (mcMode === "body") Object.assign(values, mcFits);
+  }
   return values;
 }
 function mcRenderGrid(values, mode) {
@@ -3874,6 +3991,11 @@ function mcOpen(c) {
   mcTypeOk = null;
   mcCheckReset();
   const draft = mcReadDraft(c.id);
+  mcFits = {};
+  ["jacket_fit", "pants_fit"].forEach((k) => {
+    const f = (draft && draft.values[k]) || (c.measurements && c.measurements[k]);
+    if (f) mcFits[k] = f;
+  });
   mcRenderGrid(withVestFromJacket(Object.assign({}, c.measurements || {}, draft ? draft.values : {})), draft && draft.mode);
   document.getElementById("mcWhoName").textContent = c.name || "No name";
   document.getElementById("mcWhoEmail").textContent = c.email;
@@ -4029,6 +4151,12 @@ async function mcSearch(more, list) {
   };
   grid.addEventListener("input", typed);
   grid.addEventListener("change", typed);
+  // The checker changed the fit (no box on the page): save it too.
+  grid.addEventListener("mcfit", () => {
+    mcKeepDraft();
+    clearTimeout(mcSaveTimer);
+    mcSaveTimer = setTimeout(() => mcSave(false), 1500);
+  });
   // Body vs fitted mix-up, checked when a box is left.
   let mixTimer = null;
   grid.addEventListener("focusout", () => {
@@ -4090,6 +4218,13 @@ var mcCheckReset = function () {};
     return j && p ? "full" : j ? "jacketOnly" : p ? "pantsOnly" : null;
   }
   function put(changes) {
+    // A fit isn't a box on the page: keep it, and let the save pick it up.
+    ["jacket_fit", "pants_fit"].forEach((k) => {
+      if (!(k in changes)) return;
+      if (changes[k]) mcFits[k] = changes[k];
+      else mcFits[k] = "Regular";
+      grid.dispatchEvent(new Event("mcfit"));
+    });
     Object.keys(changes).forEach((id) => {
       const g = document.getElementById("cm_" + id);
       if (!g) return;
@@ -4103,7 +4238,7 @@ var mcCheckReset = function () {};
   function use(list) {
     const now = mcCollect();
     const to = {};
-    list.forEach((f) => { to[f.id] = f.to; });
+    list.forEach((f) => { to[f.fit || f.id] = f.to; });
     // Vest sizes that were worked out from the jacket follow it.
     VEST_FROM_JACKET.forEach(([vest, jacket, diff]) => {
       if (to[jacket] === undefined || now[vest] === undefined) return;
@@ -4118,10 +4253,34 @@ var mcCheckReset = function () {};
   function row(f, cls) {
     const li = el("li", "mc-check-row " + (cls || ""));
     const t = el("div", "mc-check-text");
-    const b = el("b", "", f.label + ": " + f.from + " → " + f.to + " cm");
+    const b = el("b", "", f.label + ": " + f.from + " → " + f.to + (f.fit ? "" : " cm"));
     t.append(b, el("span", "", f.why));
     li.append(t, small("", "Use " + f.to, () => use([f])));
     return li;
+  }
+  // Body numbers: what the factory adds and the suit that comes out.
+  function made(v) {
+    const f = factoryFinished(v, v.jacket_fit, v.pants_fit);
+    const rows = Object.keys(MEASURE_TYPE_MAP).filter((id) => f[id] !== undefined);
+    if (!rows.length) return;
+    box.appendChild(el("h4", "mc-check-title", "What the factory will make"));
+    const has = (part) => MEASUREMENTS.some((m) => rows.indexOf(m.id) >= 0 && m.part === part);
+    box.appendChild(el("p", "mc-check-note", [has("jacket") && "Jacket: " + (v.jacket_fit || "Regular") + " fit", has("pants") && "Pants: " + (v.pants_fit || "Regular") + " fit"].filter(Boolean).join(". ") + ". In cm. Bicep is within about 2. Knee, cuff and sleeve opening are the factory's choice."));
+    const t = el("table", "mc-check-made");
+    const tr = (cells, tag) => {
+      const n = el("tr");
+      cells.forEach((c) => n.appendChild(el(tag, "", String(c))));
+      return n;
+    };
+    const head = el("thead");
+    head.appendChild(tr(["", "Body", "Adds", "Suit"], "th"));
+    const body = el("tbody");
+    rows.forEach((id) => {
+      const b = v[MEASURE_TYPE_MAP[id]];
+      body.appendChild(tr([measurePartLabel(MEASUREMENTS.find((m) => m.id === id)), b, "+" + r1(f[id] - b), f[id]], "td"));
+    });
+    t.append(head, body);
+    box.appendChild(t);
   }
   function render() {
     if (!open || !mcClient) return;
@@ -4168,6 +4327,7 @@ var mcCheckReset = function () {};
     if (r.fixes.length > 1) box.appendChild(small("mc-check-all", "Use all " + r.fixes.length, () => use(r.fixes)));
     section("Measure again", "These depend on the client's body. If you measure the same number twice, keep it.", r.checks.filter((c) => !c.mixup).map(checkRow));
     section("Slimmer fit (optional)", "", r.slim.map((f) => row(f)));
+    if (mcMode === "body") made(v);
   }
   mcCheckRefresh = () => {
     clearTimeout(timer);
