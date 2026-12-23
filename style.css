@@ -4104,3 +4104,15 @@ button.meas-photo-thumb{cursor:zoom-in;}
 .meas-sum-label small{display:block;margin-top:2px;font-size:12.5px;color:var(--ivory-dim);}
 .meas-sum-label small.meas-photo-unsure{color:#b3402f;font-weight:600;}
 @media (prefers-reduced-motion:reduce){.meas-photo-strip.busy{animation:none;}}
+
+/* "I know my measurements": every measurement on one page (renderListPage() in main.js) */
+.meas-wiz-page .meas-list{margin-top:14px;padding-bottom:4px;}
+.meas-list-field{display:grid;grid-template-columns:minmax(0,1fr) 124px;column-gap:16px;row-gap:3px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line);}
+.meas-list-field:last-child{border-bottom:none;}
+.meas-list-field > label{grid-column:1;font-size:16px;font-weight:600;color:var(--ivory);}
+.meas-list-field > .measure-field-hint{grid-column:1;margin:0;font-size:13px;opacity:1;}
+.meas-list-field > .measure-input-wrap{grid-column:2;grid-row:1 / span 2;border-radius:12px;background:var(--surface);}
+.meas-list-field .measure-input-wrap input{min-width:0;font-size:18px;font-weight:600;padding:12px 0;}
+.meas-list-field > .measure-body-row{grid-column:1 / -1;order:1;margin-top:6px;}
+.meas-list-field .measure-body-row .measure-input-wrap{border-radius:12px;background:var(--surface);}
+.meas-list-field > .measure-field-error,.meas-list-field > .measure-half-note,.meas-list-field > .measure-prefill-note{grid-column:1 / -1;order:2;margin:4px 0 0;font-size:13.5px;}
