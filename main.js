@@ -3442,9 +3442,10 @@ function fabricSearchCard(o) {
   const meta = document.createElement("span");
   meta.className = "fs-meta";
   const m = fabricSearchStock ? fabricSearchStock[o.name] : undefined;
+  const lowNote = FABRIC_ALWAYS_SHOW.indexOf(o.name) !== -1 ? "still shown to customers" : "hidden from customers";
   let stock;
-  if (typeof m === "number") stock = m < FABRIC_MIN_STOCK_M ? Math.floor(m) + " m at factory, hidden from customers" : Math.floor(m) + " m at factory";
-  else if (o.outOfStock) stock = "Low stock, hidden from customers";
+  if (typeof m === "number") stock = m < FABRIC_MIN_STOCK_M ? Math.floor(m) + " m at factory, " + lowNote : Math.floor(m) + " m at factory";
+  else if (o.outOfStock) stock = "Low stock, " + lowNote;
   else stock = fabricSearchStock ? "Stock unknown" : "Checking stock...";
   meta.textContent = (o.pattern ? o.pattern + " · " : "") + stock;
   if ((typeof m === "number" && m < FABRIC_MIN_STOCK_M) || o.outOfStock) meta.classList.add("fs-low");
@@ -11133,8 +11134,13 @@ const FABRIC_STOCK_EXCEPTIONS = {
   // Hershy Farkas, 2026-11-18: Charcoal Herringbone (factory had 0 m).
   "f61f7b09-d4e7-48e3-9e7b-75cccfd2f45d": ["26SU118.DBV386A"],
 };
+// Low-stock fabrics Daniel wants every customer to keep seeing anyway.
+const FABRIC_ALWAYS_SHOW = [
+  "26SU188.DZZ0109", // Smoky Eggplant, 2026-12-24 (factory had 3.37 m)
+];
 function fabricHiddenForCustomer(opt, currentPick) {
   if (!opt.outOfStock || currentPick === opt.name) return false;
+  if (FABRIC_ALWAYS_SHOW.indexOf(opt.name) !== -1) return false;
   const allowed = currentUser && FABRIC_STOCK_EXCEPTIONS[currentUser.id];
   return !(allowed && allowed.indexOf(opt.name) !== -1);
 }
