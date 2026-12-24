@@ -4105,14 +4105,49 @@ button.meas-photo-thumb{cursor:zoom-in;}
 .meas-sum-label small.meas-photo-unsure{color:#b3402f;font-weight:600;}
 @media (prefers-reduced-motion:reduce){.meas-photo-strip.busy{animation:none;}}
 
-/* "I know my measurements": every measurement on one page (renderListPage() in main.js) */
-.meas-wiz-page .meas-list{margin-top:14px;padding-bottom:4px;}
-.meas-list-field{display:grid;grid-template-columns:minmax(0,1fr) 124px;column-gap:16px;row-gap:3px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line);}
-.meas-list-field:last-child{border-bottom:none;}
-.meas-list-field > label{grid-column:1;font-size:16px;font-weight:600;color:var(--ivory);}
-.meas-list-field > .measure-field-hint{grid-column:1;margin:0;font-size:13px;opacity:1;}
-.meas-list-field > .measure-input-wrap{grid-column:2;grid-row:1 / span 2;border-radius:12px;background:var(--surface);}
-.meas-list-field .measure-input-wrap input{min-width:0;font-size:18px;font-weight:600;padding:12px 0;}
-.meas-list-field > .measure-body-row{grid-column:1 / -1;order:1;margin-top:6px;}
-.meas-list-field .measure-body-row .measure-input-wrap{border-radius:12px;background:var(--surface);}
-.meas-list-field > .measure-field-error,.meas-list-field > .measure-half-note,.meas-list-field > .measure-prefill-note{grid-column:1 / -1;order:2;margin:4px 0 0;font-size:13.5px;}
+/* "I know my measurements": every measurement on one phone screen (renderListPage() in main.js) */
+.meas-wiz-page.meas-list-page{padding:8px 16px 6px;}
+.meas-list-tip{margin:0 0 4px;min-height:3.9em;font-size:12.5px;line-height:1.3;color:var(--ivory-dim);}
+.meas-list-tip-alert{color:#a8402f;font-weight:600;}
+html[data-brand="sw"] .meas-list-tip-alert{color:#e2826e;}
+.meas-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px;}
+.meas-list-page .meas-list-head{grid-column:1 / -1;margin:3px 0 0;font-size:12px;font-weight:600;line-height:1.2;color:var(--brass);}
+.meas-list-field{display:flex;flex-direction:column;gap:1px;}
+.meas-list-field.measure-field-body{grid-column:auto;}
+.meas-list-field.measure-field-wide{grid-column:span 2;}
+/* Sentence case: "Front Waist Length" has to fit a third of a phone. */
+.meas-list-page .meas-list-field > label{font-size:11.5px;line-height:1.2;font-weight:500;color:var(--ivory);text-transform:none !important;letter-spacing:0 !important;white-space:nowrap;}
+.meas-list-field .measure-input-wrap{border-radius:10px;background:var(--surface);padding:0 10px;}
+.meas-list-field .measure-body-row{gap:5px;}
+.meas-list-field .measure-body-row .measure-input-wrap{padding:0 7px;}
+.meas-list-field .measure-unit-pick select{padding-right:0;}
+.meas-list-field > .measure-input-wrap .unit{display:none;}
+.meas-list-field .measure-input-wrap input,.meas-list-field .measure-input-wrap select{min-width:0;height:32px;font-size:16px;padding:0;}
+.meas-list-field .measure-input-wrap input{font-weight:600;}
+.meas-list-field > .measure-field-hint,.meas-list-field.meas-list-empty > .measure-field-error{display:none;}
+.meas-list-field > .measure-field-error,.meas-list-field > .measure-half-note{margin:0;font-size:11.5px;line-height:1.25;}
+@media(max-height:600px){
+  .meas-wiz-page.meas-list-page{padding-top:4px;padding-bottom:2px;}
+  .meas-list-tip{min-height:2.5em;margin-bottom:1px;font-size:12px;line-height:1.25;}
+  .meas-list{row-gap:2px;}
+  .meas-list-page .meas-list-head{margin-top:0;font-size:11px;line-height:1.1;}
+  .meas-list-field .measure-input-wrap input,.meas-list-field .measure-input-wrap select{height:27px;}
+}
+@media(min-height:730px){
+  .meas-list{row-gap:8px;}
+  .meas-list-field{gap:3px;}
+  .meas-list-field .measure-input-wrap input,.meas-list-field .measure-input-wrap select{height:36px;}
+}
+@media(min-width:600px){
+  .meas-list-page .meas-list-field > label{font-size:13.5px;}
+  .meas-list-tip{min-height:2.6em;font-size:14px;}
+}
+@media(max-width:385px){.meas-list-page .meas-list-field > label{font-size:10.8px;}}
+.meas-list-field.measure-field-invalid .measure-input-wrap{box-shadow:0 0 0 1.5px #c8604d;}
+.meas-list-field.measure-field-unusual .measure-input-wrap{box-shadow:0 0 0 1.5px #d1a035;}
+.meas-list-page-long .meas-list-tip{min-height:2.6em;margin-bottom:0;}
+.meas-list.meas-list-long{row-gap:2px;}
+.meas-list-long .meas-list-field{gap:0;}
+.meas-list-long .meas-list-head{margin-top:0;}
+@media(min-height:601px){.meas-list-long .meas-list-field .measure-input-wrap input,.meas-list-long .meas-list-field .measure-input-wrap select{height:29px;}}
+@media(max-height:600px){.meas-list-long .meas-list-field .measure-input-wrap input,.meas-list-long .meas-list-field .measure-input-wrap select{height:24px;}}
