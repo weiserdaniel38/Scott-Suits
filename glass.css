@@ -386,3 +386,12 @@ html[data-brand="scott"] #accountLogoutBtn:not(#ss#ss){margin-left:6px;}
 }
 /* two buttons side by side in the small pop-ups: keep each on one line */
 html[data-brand="scott"] .confirm-actions :is(.btn-primary,.btn-ghost):not(#ss#ss){white-space:nowrap;padding-left:14px;padding-right:14px;font-size:13px;}
+
+/* === SOFT IVORY PAGE (Daniel, 2026-12-24) ===
+   "Only change the page ... to soft ivory." The page colour goes from the
+   warm pink cream to a soft ivory; nothing else changes (lettering, buttons,
+   cards and the landing photo stay as they were). The warm glow is switched
+   off away from the landing photo so the ivory is not tinted pink. */
+html[data-brand="scott"]{--ink:#F7F5F1;--ink-rgb:247,245,241;}
+html[data-brand="scott"] body:not(.home-page)::before,
+html[data-brand="scott"] body.home-page:is(.designing,.order-done-view)::before{background:none;opacity:0;}
