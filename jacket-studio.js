@@ -214,16 +214,6 @@
   // already shows its light. Daniel 2026-11-23: "darker fabrics get B
   // lighting, lighter get C" (B/C from the test renders, both ~0.2 here).
   function liftFor(hex) { const d = Math.max(0, Math.min(1, (160 - lum(hex)) / 70)); return 0.21 * d; }
-  // Exposure for dark cloth (Daniel 2026-12-24, navy on the ivory page: "too
-  // dark still"). A near-black navy painted at its swatch colour reads as a
-  // black shape on a pale page, so dark cloth is shown as it looks in good
-  // light: up to 1.4x brighter for the darkest (1.8x was "too light now", same day), fading to no change by the
-  // mid tones (the curve keeps darker cloth darker than lighter cloth).
-  // A colour-dodge with grey scales every channel alike, so the hue stays.
-  function gainFor(hex) { const d = Math.max(0, Math.min(1, (95 - lum(hex)) / 70)); return 1 + 0.4 * d * d; }
-  function exposeHex(hex, gain) {
-    return "#" + hexRgb(hex).map((v) => Math.min(255, Math.round(v * gain)).toString(16).padStart(2, "0")).join("");
-  }
   function liftHighlightPaint(g, hex, w, h) {
     const lift = liftFor(hex);
     if (lift <= 0.01) return;
@@ -295,7 +285,7 @@
   function fabricPaint(fab) {
     const hex = (fab && fab.hex) || "#1F2B4D";
     const tex = texUrlFor(fab);
-    const p = { key: "f:" + (fab ? fab.name : ""), hex: hex, strength: strengthFor(hex), size: TILE, ready: true, gain: gainFor(hex) };
+    const p = { key: "f:" + (fab ? fab.name : ""), hex: hex, strength: strengthFor(hex), size: TILE, ready: true };
     // Only a solid: a stripe or check keeps its real pattern scale.
     if (fab && fab.pattern === "Solid") { p.flat = true; p.key += ":s"; }
     if (tex && !imgBad(tex)) {
@@ -424,19 +414,12 @@
       tg.drawImage(p.img, iw * c, ih * c, iw * (1 - 2 * c), ih * (1 - 2 * c), 0, 0, px, px);
       if (p.even) evenTile(t, p.even);
       if (p.flat) flattenTile(t, Math.max(1, Math.round(2 * px / 512)));
-      if (p.gain > 1.01) {
-        const v = Math.round(255 * (1 - 1 / p.gain));
-        tg.globalCompositeOperation = "color-dodge";
-        tg.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
-        tg.fillRect(0, 0, px, px);
-        tg.globalCompositeOperation = "source-over";
-      }
       tileCache[k] = t;
     }
     return t;
   }
   function paintStyle(g, p) {
-    if (!p.img || !p.size) return p.gain > 1.01 ? exposeHex(p.hex, p.gain) : p.hex;
+    if (!p.img || !p.size) return p.hex;
     return g.createPattern(tileCanvas(p), "repeat");
   }
 
