@@ -395,3 +395,6 @@ html[data-brand="scott"] .confirm-actions :is(.btn-primary,.btn-ghost):not(#ss#s
 html[data-brand="scott"]{--ink:#F7F5F1;--ink-rgb:247,245,241;}
 html[data-brand="scott"] body:not(.home-page)::before,
 html[data-brand="scott"] body.home-page:is(.designing,.order-done-view)::before{background:none;opacity:0;}
+/* The suit picture sits on the same ivory as the page (Daniel, 2026-12-24:
+   "background of suit in preview should match color"). */
+html[data-brand="scott"] :is(.suit-stage-pic,.suit-peek-pic){background:var(--ink);}
