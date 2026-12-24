@@ -11805,9 +11805,10 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
   let pages = [];
   let idx = 0;
   let borrowed = null; // { field, marker }
-  let listFields = []; // the full list page's fields: { m, field, marker, label, hint }
+  let listFields = []; // the full list page's fields: { m, field, marker, label }
   let listFocusId = ""; // the measurement the full list opens at
   let listSync = null;
+  let listTip = null; // the line on top of the full list
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -11835,7 +11836,7 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
     return v + " cm";
   };
   const groupName = (m) =>
-    m.part === "body" ? "About you" : m.mode === "body" ? (m.part === "pants" ? "Lower body" : "Upper body")
+    m.part === "body" ? "About you" : m.mode === "body" ? (m.part === "pants" ? "Lower body" : m.part === "vest" ? "Vest" : "Upper body")
       : m.part === "vest" || isVestOnlyType(currentSuitType) ? "Vest" : isPantsOnlyType(currentSuitType) || m.part === "pants" ? "Pants" : "Jacket";
   // Plainer names for the customer (the stored labels stay as they are).
   const nameOf = (m) => ({ back_jacket: "Jacket Length" })[m.id] || m.label;
@@ -11913,7 +11914,7 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
   }
 
   function putBack({ field, marker }) {
-    field.classList.remove("meas-wiz-field", "meas-list-field");
+    field.classList.remove("meas-wiz-field", "meas-list-field", "meas-list-empty");
     if (marker.parentNode) marker.parentNode.replaceChild(field, marker);
     else field.remove();
   }
@@ -11929,9 +11930,9 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
   }
   function returnBorrowed() {
     listSync = null;
+    listTip = null;
     listFields.forEach((x) => {
       if (x.label) x.label.textContent = x.m.label;
-      if (x.hint) x.hint.remove();
       putBack(x);
     });
     listFields = [];
@@ -11947,37 +11948,34 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
 
   // Every measurement on one page.
   function renderListPage(ms) {
-    page.append(
-      el("p", "meas-wiz-eyebrow", "I know my measurements"),
-      el("h2", "meas-wiz-q", measureMode === "body" ? "Body measurements" : "Finished suit sizes"),
-      el("p", "meas-wiz-hint", (measureMode === "body" ? "Measured around your body." : "Measured on a suit that fits you well.") +
-        " Enter centimeters. 1 inch = 2.54 cm.")
-    );
+    // Fits one phone screen (Daniel, 2026-12-23): three columns, the title in
+    // the top bar, and one line says how to measure the box being typed in.
+    const intro = (measureMode === "body" ? "Measured around your body, in centimeters." : "Measured on a suit that fits you well, in centimeters.") +
+      " Tap a box to see how to measure it.";
+    listTip = el("p", "meas-list-tip", intro);
+    page.appendChild(listTip);
+    // A 3-piece suit has one more group to fit.
+    const grid = el("div", "meas-list" + (ms.some((m) => m.part === "vest") && ms.length > 18 ? " meas-list-long" : ""));
+    page.classList.toggle("meas-list-page-long", grid.classList.contains("meas-list-long"));
+    page.appendChild(grid);
     let group = null;
-    let card = null;
     ms.forEach((m) => {
       const got = takeField(m, "meas-list-field");
       if (!got) return;
       if (groupName(m) !== group) {
         group = groupName(m);
-        card = el("div", "meas-sum-list meas-list");
-        card.appendChild(el("h3", "meas-sum-head", group));
-        page.appendChild(card);
+        if (m.part !== "body") grid.appendChild(el("h3", "meas-list-head", group));
       }
       const label = got.field.querySelector("label");
       if (label) label.textContent = nameOf(m);
-      let hint = null;
-      if (!m.hint && MEAS_WIZ_HINTS[m.id]) {
-        hint = el("p", "measure-field-hint", MEAS_WIZ_HINTS[m.id]);
-        got.field.appendChild(hint);
-      }
-      card.appendChild(got.field);
-      listFields.push({ m, field: got.field, marker: got.marker, label, hint });
+      grid.appendChild(got.field);
+      listFields.push({ m, field: got.field, marker: got.marker, label });
     });
     listSync = () => {
       const done = ms.filter(isDone).length;
-      countEl.textContent = done + " of " + ms.length;
+      countEl.textContent = (measureMode === "body" ? "Body measurements" : "Finished suit sizes") + ": " + done + " of " + ms.length;
       progFill.style.width = (done / Math.max(ms.length, 1)) * 100 + "%";
+      listFields.forEach((x) => { if (valueOf(x.m) !== null) x.field.classList.remove("meas-list-empty"); });
     };
     listSync();
     setNext("Done &check;", true);
@@ -11993,9 +11991,25 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
   // Marks every box that is empty or wrong and goes to the first one.
   function listOk() {
     const bad = listFields.filter((x) => !fieldOk(x.m, x.field));
-    if (bad.length) showListField(bad[0].field);
-    return !bad.length;
+    if (!bad.length) return true;
+    // Empty boxes only turn red; one line on top says so for all of them.
+    const empty = bad.filter((x) => valueOf(x.m) === null);
+    empty.forEach((x) => x.field.classList.add("meas-list-empty"));
+    showListField(bad[0].field);
+    if (empty.length && listTip) {
+      listTip.textContent = empty.length === 1 ? nameOf(empty[0].m) + " is still empty." : empty.length + " boxes are still empty.";
+      listTip.classList.add("meas-list-tip-alert");
+    }
+    return false;
   }
+  page.addEventListener("focusin", (e) => {
+    const x = listFields.find((f) => f.field.contains(e.target));
+    if (!x || !listTip) return;
+    const how = x.m.hint || MEAS_WIZ_HINTS[x.m.id] || "";
+    const note = x.field.querySelector(".measure-prefill-note");
+    listTip.textContent = nameOf(x.m) + ": " + how + (/[.!?]$/.test(how) ? "" : ".") + (note ? " " + note.textContent : "");
+    listTip.classList.remove("meas-list-tip-alert");
+  });
 
   // How many items in the tailor list have a number typed in.
   const tailorTyped = () => list().filter((m) => m.part !== "body" && valueOf(m) !== null).length;
@@ -12390,6 +12404,7 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
     tailorChooseSync = null;
     tailorTypedSync = null;
     const key = pages[idx];
+    page.classList.toggle("meas-list-page", key === "list");
     if (key === "review") wiz.dataset.fillMissing = "";
     const ms = list();
     const qIndex = ms.findIndex((m) => m.id === key);
