@@ -4027,7 +4027,7 @@ let mcSearchTimer = null;
 function mcCreatedText(c) {
   const d = new Date(c.created || NaN);
   if (isNaN(d)) return "";
-  return "Account created " + d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  return "Created " + d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 function mcClientButton(c, onPick) {
   const b = document.createElement("button");
