@@ -217,10 +217,10 @@
   // Exposure for dark cloth (Daniel 2026-12-24, navy on the ivory page: "too
   // dark still"). A near-black navy painted at its swatch colour reads as a
   // black shape on a pale page, so dark cloth is shown as it looks in good
-  // light: up to 1.8x brighter for the darkest, fading to no change by the
+  // light: up to 1.4x brighter for the darkest (1.8x was "too light now", same day), fading to no change by the
   // mid tones (the curve keeps darker cloth darker than lighter cloth).
   // A colour-dodge with grey scales every channel alike, so the hue stays.
-  function gainFor(hex) { const d = Math.max(0, Math.min(1, (95 - lum(hex)) / 70)); return 1 + 0.8 * d * d; }
+  function gainFor(hex) { const d = Math.max(0, Math.min(1, (95 - lum(hex)) / 70)); return 1 + 0.4 * d * d; }
   function exposeHex(hex, gain) {
     return "#" + hexRgb(hex).map((v) => Math.min(255, Math.round(v * gain)).toString(16).padStart(2, "0")).join("");
   }
