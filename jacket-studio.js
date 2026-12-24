@@ -1278,6 +1278,8 @@
     let layer = cachedLayer("front|" + shadeUrl + "|" + fp.key, () => shadedLayer(shade, [{ path: null, paint: fp, grain: frontGrain(f2) }]));
     const fabricHex = fp.hex;
     g.drawImage(tiePhoto(photo, photoUrl, tieHex(fabricHex), f2.tieBox), 0, 0, VBW, VBH);
+    // Lift the photo's cream card to the page ivory before the cloth goes on.
+    relight(g.canvas);
     // (The photo keeps its own soft shadow on the floor.)
     // Once a lining is picked it shows in the opening under the bottom
     // button (Daniel 2026-11-20). Unlined jackets show the cloth's back there.
@@ -1949,7 +1951,7 @@
     const truthF = img(PANTS_FV_TRUE_IMG);
     const truth = back ? img(PANTS_BV_TRUE_IMG) : truthF;
     if (!fp.ready || !shade || !sheet || !truth || !truthF) return false;
-    g.fillStyle = "#ECE6DF"; g.fillRect(0, 0, VBW, PSTAND_VH);
+    g.fillStyle = CARD_BG; g.fillRect(0, 0, VBW, PSTAND_VH);
     const st = fp.strength, hex = fp.hex;
     const s = PSTAND_SCALE, k = s * RES;
     const W = Math.round(PSTAND_W * k), H = Math.round(PSTAND_H * k);
@@ -2743,6 +2745,7 @@
     edgeA = edgeFor(fp.hex);
     const layer = cachedLayer("back|" + shadeUrl + "|" + fp.key, () => shadedLayer(shade, [{ path: null, paint: fp, grain: BACK_GRAIN }]));
     g.drawImage(photo, 0, 0, VBW, VBH);
+    relight(g.canvas);
     floorShadow(g);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.restore();
     // Sleeve heads (Naples / close seam), along the photo's armhole seam.
@@ -2801,6 +2804,7 @@
     if (lined) regions.push({ path: linPath, paint: lp, highlight: 0.9 });
     const layer = cachedLayer("inside|" + fp.key + "|" + (pp ? pp.key : "") + "|" + lp.key + "|" + facing, () => shadedLayer(shade, regions));
     g.drawImage(tiePhoto(photo, PHOTO_INSIDE, tieHex(fp.hex), [340, 70, 116, 600]), 0, 0, VBW, VBH);
+    relight(g.canvas);
     floorShadow(g);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.restore();
     if (half && lined) {
@@ -2925,6 +2929,30 @@
   function shownKeys(area) { return area.keys.filter((k) => D.isShown(k)); }
 
   // -- drawing --
+  // The front photo was shot on a warm cream card (about #EDE4DD). The page
+  // is now soft ivory (#F7F5F1; Daniel, 2026-12-24: "background of suit in
+  // preview should match color", "update the lighting for full preview"), so
+  // the photo gets a small, cool lift of light before the cloth is painted: a
+  // colour-dodge that takes the cream card exactly to the page ivory and
+  // brightens the shirt, tie and floor shadow by the same few percent, as if
+  // the light in the room had changed. The chosen cloth goes on afterwards,
+  // so fabric colours stay true. Scott's Suits only.
+  const SCOTT = document.documentElement.getAttribute("data-brand") === "scott";
+  const RELIGHT = "rgb(11,18,21)";
+  // The plain card behind pants or a vest on their own.
+  const CARD_BG = SCOTT ? "#F7F5F1" : "#ECE6DF";
+  function relight(cv) {
+    if (!SCOTT) return;
+    try {
+      const t = mk(cv.width, cv.height), tg = t.getContext("2d");
+      tg.fillStyle = RELIGHT; tg.fillRect(0, 0, t.width, t.height);
+      tg.globalCompositeOperation = "destination-in"; tg.drawImage(cv, 0, 0);
+      const c = cv.getContext("2d");
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = "color-dodge"; c.drawImage(t, 0, 0);
+      c.restore();
+    } catch (e) { /* keep the photo as shot */ }
+  }
   let drawRaf = 0;
   function scheduleDraw() {
     if (drawRaf) return;
@@ -2954,7 +2982,7 @@
         const y0 = lay.jacket ? VBH : 0;
         // (The back and inside views have no photo behind them: no fill, so
         // the pants sit on the same plain card as the jacket.)
-        let bg = lay.jacket ? null : "#ECE6DF";
+        let bg = lay.jacket ? null : CARD_BG;
         if (lay.jacket) {
           try {
             const d = g.getImageData(4 * RES, (VBH - 3) * RES, 1, 1).data;
