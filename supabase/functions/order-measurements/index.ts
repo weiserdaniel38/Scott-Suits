@@ -20,7 +20,7 @@
 // Measure a Client (Daniel, 2026-11-17: "an option for me when I measure
 // clients"). Shop admin only; My Account > Measure a Client.
 //   { action: "find_clients", q, offset }
-//       -> { ok, clients: [{ id, email, name, measurements }], total, more }
+//       -> { ok, clients: [{ id, email, name, measurements, created }], total, more }
 //       20 at a time from offset, newest first, matching email or name.
 //       Empty q = every account. Test accounts never show (isTestAccount;
 //       Daniel, 2026-11-17).
@@ -131,7 +131,7 @@ async function caller(req: Request) {
 }
 
 // ---- Measure a Client (admin) ----
-type Client = { id: string; email: string; name: string; measurements: Record<string, unknown> | null };
+type Client = { id: string; email: string; name: string; measurements: Record<string, unknown> | null; created: string };
 
 async function allUsers() {
   const out: { id: string; email?: string; created_at?: string; user_metadata?: Record<string, unknown> }[] = [];
@@ -276,7 +276,7 @@ async function clientAction(input: Record<string, unknown>) {
       .sort((a, b) => (a.created < b.created ? 1 : -1));
     const offset = Math.max(0, Math.floor(Number(input.offset) || 0));
     const PAGE = 20;
-    const clients = list.slice(offset, offset + PAGE).map(({ created: _c, ...c }) => c as Client);
+    const clients = list.slice(offset, offset + PAGE);
     return { ok: true, clients, total: list.length, more: offset + PAGE < list.length };
   }
 
@@ -314,7 +314,7 @@ async function clientAction(input: Record<string, unknown>) {
     }
     const id = data.user!.id;
     await supabase.from("profiles").upsert({ id, email, full_name: name || null, updated_at: new Date().toISOString() });
-    return { ok: true, client: { id, email, name, measurements: null } };
+    return { ok: true, client: { id, email, name, measurements: null, created: data.user!.created_at || "" } };
   }
   if (input.action === "client_cart") {
     const id = String(input.user_id || "");

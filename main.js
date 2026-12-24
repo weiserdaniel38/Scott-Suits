@@ -3999,6 +3999,7 @@ function mcOpen(c) {
   mcRenderGrid(withVestFromJacket(Object.assign({}, c.measurements || {}, draft ? draft.values : {})), draft && draft.mode);
   document.getElementById("mcWhoName").textContent = c.name || "No name";
   document.getElementById("mcWhoEmail").textContent = c.email;
+  document.getElementById("mcWhoCreated").textContent = mcCreatedText(c);
   document.getElementById("mcFind").hidden = true;
   document.getElementById("mcPanel").hidden = false;
   mcSay("mcFindMsg", "");
@@ -4021,6 +4022,13 @@ let mcSearchTimer = null;
 // Every account, 20 at a time with "Show more" (Daniel, 2026-11-17: "go
 // through every single account created"). Test accounts are left out by
 // the server (isTestAccount in order-measurements).
+// When the client's account was made, shown everywhere a client is picked
+// (Daniel, 2026-12-24).
+function mcCreatedText(c) {
+  const d = new Date(c.created || NaN);
+  if (isNaN(d)) return "";
+  return "Account created " + d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
 function mcClientButton(c, onPick) {
   const b = document.createElement("button");
   b.type = "button";
@@ -4036,6 +4044,8 @@ function mcClientButton(c, onPick) {
   tag.textContent = status === "full" ? "Full measurements" : status === "partial" ? "Partial measurements" : "No measurements yet";
   sub.appendChild(tag);
   b.append(name, sub);
+  const made = mcCreatedText(c);
+  if (made) b.appendChild(Object.assign(document.createElement("span"), { textContent: made }));
   b.addEventListener("click", () => (onPick || mcOpen)(c));
   return b;
 }
