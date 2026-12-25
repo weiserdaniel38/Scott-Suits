@@ -59,8 +59,9 @@
   const CROTCH_BELOW_HIP = 0.24, CROTCH_LIMIT = 0.36;
   // Neck girth from its front width: a neck is a little deeper than wide.
   const NECK_FROM_WIDTH = Math.PI * 1.1;
-  // Raised arms spread the upper back and flex the upper arm, so the chest
-  // and bicep read bigger than a tape with the arms down. Set from Daniel's
+  // Raised arms flex the upper arm, so the bicep reads bigger than a tape
+  // with the arms down. The chest goes the other way: Dovid's tape says 99.5
+  // with his arms up and 106 with them down (Daniel, 2026-12-25). Set from Daniel's
   // three scans on 2026-12-22 against his well-fitting suit; check them again
   // when other people with known sizes have scanned.
   // Chest was 0.96 from Daniel alone; Dovid's two scans (2026-12-25) read his
@@ -89,10 +90,12 @@
   // high the arms are, an elbow pointing at the phone). So each of these is
   // mostly the scan, steadied by the usual size for that height and weight:
   // share of the scan = survey miss^2 / (survey miss^2 + scan-to-scan spread^2),
-  // spreads from repeat scans (one man's five; for the chest also another
-  // man's two, which came out 8 cm apart, so it counts for less). Same rule for everyone; nothing here
+  // spreads from repeat scans (one man's five). The chest counts least: against
+  // a tape with the arms down, Dovid's read 13 cm small (92.9, tape 106) while
+  // Daniel's read a few cm big, so the scan's own miss is about 8 cm against
+  // the survey's 4 (4^2 / (4^2 + 8^2) = 0.2). Same rule for everyone; nothing here
   // is set from anyone's own suit numbers.
-  const SCAN_SHARE = { chest: 0.4, bicep: 0.6, neck: 0.5, sleeve: 0.45, thigh: 0.3, waist: 0.85 };
+  const SCAN_SHARE = { chest: 0.2, bicep: 0.6, neck: 0.5, sleeve: 0.45, thigh: 0.3, waist: 0.85 };
   // An arm that points a little at the phone only ever looks shorter, never
   // longer, so a short reading counts for less than a long one.
   const SLEEVE_SHORT_SHARE = 0.2;
