@@ -228,6 +228,7 @@ console.log(JSON.stringify(res, null, 1));
   if (!cloth.raw.loose || cloth.flags.indexOf("loose") === -1) { fails++; console.log("FAIL baggy shorts not seen, hem " + cloth.raw.hem); }
   near("loose: hips from height and weight", cloth.values.body_seat, G.MEN.seat(HEIGHT_CM, 85), 0.3);
   near("loose: waist leans on height and weight", cloth.values.body_waist, G.MEN.waist(HEIGHT_CM, 85) * 0.55 + cloth.raw.waist * 0.45, 0.3);
+  if (bare.raw.seen.chestAt.length !== 5 || !bare.raw.seen.chestAt.every((x) => isFinite(x[1]))) { fails++; console.log("FAIL chest levels " + JSON.stringify(bare.raw.seen.chestAt)); }
   near("tight: waist is mostly the scan", bare.values.body_waist, G.MEN.waist(HEIGHT_CM, 85) * 0.15 + bare.raw.waist * 0.85, 0.3);
 }
 // Arms during the turn: the shapes the scanner really reports.

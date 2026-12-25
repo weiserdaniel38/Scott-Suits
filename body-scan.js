@@ -118,6 +118,11 @@
   // Leg heights (share of height from the top of the head) saved with each
   // admin comparison, to work out a real thigh reading from.
   const LEG_ROWS = [], LEG_LEVELS = [];
+  // Raised arms lift the shoulder joints, so the chest level (a share of the
+  // torso below them) may sit above the fullest part. Bare-chested, Dovid read
+  // 93 twice (2026-12-25). The girth at each of these is saved with an admin
+  // comparison, to find the right level against a tape; it changes no number.
+  const CHEST_LEVELS = [0.26, 0.31, 0.36, 0.41, 0.46];
   for (let q = 44; q <= 80; q++) LEG_ROWS.push(q / 100);
   for (let q = 46; q <= 68; q += 2) LEG_LEVELS.push(q / 100);
   // Nape (the bone at the back of the neck) above the shoulder joints, as a
@@ -434,6 +439,7 @@
     for (let t = LEVEL.highStomach[0]; t <= LEVEL.highStomach[1] + 1e-9; t += 0.05) {
       sideFracs["hs" + Math.round(t * 100)] = frT(t);
     }
+    CHEST_LEVELS.forEach((t) => { sideFracs["ch" + Math.round(t * 100)] = frT(t); });
     LEG_LEVELS.forEach((q) => { sideFracs["lg" + Math.round(q * 100)] = q; });
     return { levels, sideFracs, flags, fronts };
   }
@@ -586,6 +592,7 @@
       };
       const seen = { chest: values.body_chest, bicep: values.body_bicep, sleeve: values.body_sleeve };
       Object.keys(seen).forEach((k) => { seen[k] = Math.round(seen[k] * 10) / 10; });
+      seen.chestAt = CHEST_LEVELS.map((t) => [t, Math.round(10 * spinGirth(opts.spin.frames, opts.spin.thetas, "ch" + Math.round(t * 100), heightCm).value) / 10]);
       // Each frame's angle and chest width (mm), to see why chests vary.
       seen.chestTurn = opts.spin.frames.filter((f, i, all) => i % Math.ceil(all.length / 90) === 0).map((f) => [Math.round(f.angle), Math.round(((f.depth.chest || 0) / f.Hpx) * heightCm * 10)]);
       steady("body_chest", "chest", values.body_chest);
