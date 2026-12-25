@@ -206,6 +206,30 @@ console.log(JSON.stringify(res, null, 1));
   near("raised arms: chest corrected", rn.values.body_chest / G.spinGirth(sp, sp.map((_, i) => i * 15), "chest", HEIGHT_CM).value, 0.96, 0.01);
   near("neck ignores the arms behind it", rn.values.body_neck, 13 * Math.PI * 1.1, 1.5);
 }
+// Loose shorts are seen from the step at their hem. Real outlines (mm):
+// baggy boxers (hem step), then tight boxers (narrows smoothly).
+{
+  const loose = [420, 421, 425, 428, 428].map((w) => [w, w]).concat([[204, 199], [145, 148], [136, 133], [128, 133]]);
+  const tight = [402, 398, 400, 398, 389].map((w) => [w, w]).concat([[194, 195], [183, 185], [172, 178], [164, 169]]);
+  near("hem step, baggy", G.hemStep(loose), 1.59, 0.03);
+  near("hem step, tight", G.hemStep(tight), 1.11, 0.03);
+  // The whole calculation, same man, with and without baggy shorts.
+  const run = (mk) => {
+    const f = G.measureFrontFrame(landmarks(false, true), mk), b = G.combine([f, f]);
+    const side = G.measureSideFrame(landmarks(true), draw(true), b.sideFracs);
+    const sp = []; for (let i = 0; i < 24; i++) sp.push(Object.assign({ angle: i * 15 }, side));
+    return G.finish(b, [side], HEIGHT_CM, { spin: { frames: sp, thetas: sp.map((_, i) => i * 15) }, weightKg: 85 });
+  };
+  const bare = run(draw(false, true));
+  const mk = draw(false, true);
+  for (let y = top + 540; y < top + 720; y++) for (let x = 300 - 28 * cmPx / 2 - 40; x <= 300 + 28 * cmPx / 2 + 40; x++) mk.data[y * W + Math.round(x)] = 1;
+  const cloth = run(mk);
+  if (bare.raw.loose || bare.flags.indexOf("loose") !== -1) { fails++; console.log("FAIL bare legs read as loose, hem " + bare.raw.hem); }
+  if (!cloth.raw.loose || cloth.flags.indexOf("loose") === -1) { fails++; console.log("FAIL baggy shorts not seen, hem " + cloth.raw.hem); }
+  near("loose: hips from height and weight", cloth.values.body_seat, G.MEN.seat(HEIGHT_CM, 85), 0.3);
+  near("loose: waist leans on height and weight", cloth.values.body_waist, G.MEN.waist(HEIGHT_CM, 85) * 0.55 + cloth.raw.waist * 0.45, 0.3);
+  near("tight: waist is mostly the scan", bare.values.body_waist, G.MEN.waist(HEIGHT_CM, 85) * 0.15 + bare.raw.waist * 0.85, 0.3);
+}
 // Arms during the turn: the shapes the scanner really reports.
 {
   const pose = (l, r) => {

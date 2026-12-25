@@ -76,6 +76,7 @@
     thigh: (h, kg, seat) => 17.61 - 0.111 * h + 0.1357 * kg + 0.5179 * seat,
     crotch: (h, seat) => -0.7 + 0.1292 * h + 0.3948 * seat,
     calf: (h, kg) => 35.1 - 0.0684 * h + 0.1888 * kg,
+    waist: (h, kg) => 102.49 - 0.4358 * h + 0.7962 * kg, // at the navel; typical miss 4.4
     chest: (h, kg) => 103.64 - 0.2909 * h + 0.6235 * kg,
     bicep: (h, kg) => 38.03 - 0.1223 * h + 0.2253 * kg, // flexed
     neck: (h, kg) => 40.78 - 0.0851 * h + 0.1629 * kg,
@@ -88,7 +89,26 @@
   // share of the scan = survey miss^2 / (survey miss^2 + scan-to-scan spread^2),
   // spreads from one man's five scans. Same rule for everyone; nothing here
   // is set from anyone's own suit numbers.
-  const SCAN_SHARE = { chest: 0.7, bicep: 0.6, neck: 0.5, sleeve: 0.45, thigh: 0.3 };
+  const SCAN_SHARE = { chest: 0.7, bicep: 0.6, neck: 0.5, sleeve: 0.45, thigh: 0.3, waist: 0.85 };
+  // An arm that points a little at the phone only ever looks shorter, never
+  // longer, so a short reading counts for less than a long one.
+  const SLEEVE_SHORT_SHARE = 0.2;
+  // Baggy shorts and a loose shirt (Dovid, 2026-12-25, in boxers and an
+  // undershirt) are wider than the body: the waist read 7 cm big and the thigh
+  // was all cloth. With loose clothes the waist and stomach count for less,
+  // and the hips and thigh come from height and weight alone.
+  const LOOSE_WAIST_SHARE = 0.45;
+  // Loose shorts end in a step: the outline is far wider at the hem than the
+  // two bare legs just under it. On skin or tight shorts it narrows smoothly
+  // (1.1 on Daniel in tight boxers, 1.6 on Dovid in baggy ones).
+  const LOOSE_HEM = 1.3;
+  function hemStep(rows) {
+    for (let i = 1; i + 2 < rows.length; i++) {
+      const above = rows[i - 1][0], legs = rows[i + 2][0] + rows[i + 2][1];
+      if (rows[i - 1][0] === rows[i - 1][1] && rows[i][0] < above * 0.75 && legs > 0) return above / legs;
+    }
+    return NaN;
+  }
   // How far the scan moves the hips away from the height-and-weight size:
   // the survey's miss against how much the scans differ.
   const SEAT_SCAN_SHARE = 0.3;
@@ -547,16 +567,27 @@
         const g = spinGirth(opts.spin.frames, opts.spin.thetas, k, heightCm).value;
         if (isFinite(g)) seat = Math.max(seat, g);
       });
+      const front10 = LEG_ROWS.map((q, i) => [0, 1].map((leg) => Math.round(10 * median(fronts.map((f) => (f.legRows[i][leg] / f.Hpx) * heightCm))) || 0));
+      const hem = hemStep(front10), loose = hem >= LOOSE_HEM;
+      if (loose) front.flags.loose = true;
       const usual = MEN.seat(heightCm, kg);
       if (!isFinite(seat)) seat = usual;
-      values.body_seat = lerp(usual, seat, SEAT_SCAN_SHARE);
+      values.body_seat = lerp(usual, seat, loose ? 0 : SEAT_SCAN_SHARE);
       const steady = (id, k, scanned) => {
         const usualSize = k === "thigh" ? MEN.thigh(heightCm, kg, values.body_seat) : MEN[k](heightCm, kg);
-        values[id] = isFinite(scanned) ? lerp(usualSize, scanned, SCAN_SHARE[k]) : usualSize;
+        let share = SCAN_SHARE[k];
+        if (k === "sleeve" && scanned < usualSize) share = SLEEVE_SHORT_SHARE;
+        if (loose && k === "thigh") share = 0;
+        if (loose && k === "waist") share = LOOSE_WAIST_SHARE;
+        values[id] = isFinite(scanned) ? lerp(usualSize, scanned, share) : usualSize;
       };
       steady("body_chest", "chest", values.body_chest);
       steady("body_bicep", "bicep", values.body_bicep);
       steady("body_neck", "neck", values.body_neck);
+      const waistScan = values.body_waist, stomachScan = values.body_stomach;
+      steady("body_waist", "waist", waistScan);
+      steady("body_stomach", "waist", stomachScan);
+      if (loose) { pm.body_waist = Math.max(4, pm.body_waist); pm.body_stomach = Math.max(4, pm.body_stomach); }
       steady("body_sleeve", "sleeve", values.body_sleeve);
       const thighScan = thighGirth(fronts, opts.spin, heightCm);
       steady("body_thigh", "thigh", thighScan);
@@ -565,10 +596,10 @@
       pm.body_seat = 3; pm.body_thigh = 3; pm.body_u_rise = 4;
       // What the camera saw, kept to tune the scan with.
       const cmMed = (key) => Math.round(median(fronts.map((f) => cm(f, key))) * 10) / 10;
-      raw = { seat: Math.round(seat * 10) / 10, thigh: Math.round(thighScan * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10,
+      raw = { hem: Math.round(hem * 100) / 100, loose, waist: Math.round(waistScan * 10) / 10, stomach: Math.round(stomachScan * 10) / 10, seat: Math.round(seat * 10) / 10, thigh: Math.round(thighScan * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10,
         // Widths in mm: front = [left, right] per LEG_ROWS row; turn = one
         // row per frame, its angle and then the outline at LEG_LEVELS.
-        front: LEG_ROWS.map((q, i) => [0, 1].map((leg) => Math.round(10 * median(fronts.map((f) => (f.legRows[i][leg] / f.Hpx) * heightCm))) || 0)),
+        front: front10,
         turn: opts.spin.frames.filter((f, i, all) => i % Math.ceil(all.length / 90) === 0).map((f) => [Math.round(f.angle)].concat(LEG_LEVELS.map((q) => Math.round(((f.depth["lg" + Math.round(q * 100)] || 0) / f.Hpx) * heightCm * 10)))),
       };
     }
@@ -680,7 +711,7 @@
     return { value: Math.PI * avgW, pm, filled };
   }
 
-  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, personThere, spinGirth, MEN, BODY_SHAPE_K, SPIN_BINS };
+  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, personThere, spinGirth, hemStep, MEN, BODY_SHAPE_K, SPIN_BINS };
   root.BodyScanGeometry = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -959,7 +990,20 @@
 
   // ---- step 1: one simple instruction per page (Daniel: "easy ... very
   // simple instructions ... each page just one instruction") ----
-  const intro = { who: "self", ft: "", inch: "", lb: "" };
+  const intro = { who: "self", ft: "", inch: "", lb: "", client: null };
+  const isAdminNow = () => typeof currentIsAdmin !== "undefined" && !!currentIsAdmin && !!currentProfile;
+  const myself = () => ({ id: currentProfile.id, name: currentProfile.full_name || "", email: currentProfile.email || "", measurements: currentProfile.measurements });
+  const clientNumber = (id) => { const c = intro.client; return c && c.measurements ? parseFloat(c.measurements[id]) : NaN; };
+  // Who is being scanned (admin): their saved height and weight fill the
+  // pickers, and the results compare with their numbers (Daniel 2026-12-24:
+  // "have it automatically match him").
+  function pickClient(c) {
+    intro.client = c;
+    const inches = Math.round(clientNumber("height")), lb = Math.round(clientNumber("weight"));
+    intro.ft = inches >= 48 && inches < 96 ? Math.floor(inches / 12) : "";
+    intro.inch = intro.ft === "" ? "" : inches % 12;
+    intro.lb = lb >= 90 && lb <= 450 ? lb : "";
+  }
   const ICON = {
     shorts: '<svg viewBox="0 0 64 64"><path d="M18 14h28l4 36H36l-4-20-4 20H14z"/><path d="M18 20h28"/></svg>',
     wall: '<svg viewBox="0 0 64 64"><rect x="12" y="18" width="40" height="36" rx="2"/><circle cx="32" cy="9" r="4"/><path d="M32 1v2M24 9h-2M42 9h-2M26 4l1.5 1.5M38 4l-1.5 1.5"/></svg>',
@@ -1004,12 +1048,12 @@
     preloadModel();
     if (page == null) page = msg ? PAGES.length - 1 : 0;
     if (intro.ft === "") {
-      const h = state && isFinite(state.heightCm) ? state.heightCm : formHeightCm();
+      const h = intro.client ? NaN : state && isFinite(state.heightCm) ? state.heightCm : formHeightCm();
       if (isFinite(h)) { intro.ft = Math.floor(h / 2.54 / 12); intro.inch = Math.round((h / 2.54 - intro.ft * 12) * 2) / 2; }
     }
     // Weight too (Daniel 2026-12-15: "Ask for weight on body scan too").
     if (intro.lb === "") {
-      const w = state && isFinite(state.weightLb) ? state.weightLb : formWeightLb();
+      const w = intro.client ? NaN : state && isFinite(state.weightLb) ? state.weightLb : formWeightLb();
       if (isFinite(w)) intro.lb = w;
     }
     const pg = PAGES[page];
@@ -1030,7 +1074,11 @@
       // Scroll-wheel pickers, not typed boxes: the iPhone keyboard covered
       // the card (Daniel 2026-11-04: "This keyboard is a problem").
       (pg.height ? '<div class="bs-height bs-page-height">' + heightSelect("bsFt", [4, 5, 6, 7], intro.ft, "ft") + heightSelect("bsIn", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], intro.inch === "" ? "" : Math.round(parseFloat(intro.inch)) % 12, "in") + "</div>" +
-        '<div class="bs-height bs-page-height bs-page-weight">' + heightSelect("bsLb", WEIGHT_LBS, intro.lb, "lb") + "</div>" : "") +
+        '<div class="bs-height bs-page-height bs-page-weight">' + heightSelect("bsLb", WEIGHT_LBS, intro.lb, "lb") + "</div>" +
+        (isAdminNow() ? '<div class="bs-who"><p class="bs-small">Scanning <b>' + esc((intro.client || myself()).name || (intro.client || myself()).email) + '</b></p>' +
+          '<button type="button" class="btn-ghost bs-who-btn">Scan someone else</button>' +
+          '<div class="bs-cmp-find" hidden><div class="measure-field fs-field"><label for="bsWhoSearch">Client name or email</label><div class="measure-input-wrap"><input type="search" id="bsWhoSearch" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>' +
+          '<div id="bsWhoResults" class="mc-results brand-keep" aria-live="polite"></div><p class="account-status-msg" id="bsWhoMsg" hidden></p></div></div>' : "") : "") +
       '<div class="bs-dots" aria-hidden="true">' + dots + "</div>" +
       "</div>" +
       '<div class="ps-actions">' +
@@ -1044,7 +1092,11 @@
     sheet.querySelector(".bs-card").classList.add("bs-framed");
     const readHeight = () => {
       const f = parseFloat(intro.ft), i = parseFloat(intro.inch) || 0;
-      const cm = (f * 12 + i) * 2.54;
+      let total = f * 12 + i;
+      // The pickers show whole inches: use the client's exact saved height.
+      const exact = clientNumber("height");
+      if (isFinite(exact) && Math.round(exact) === total) total = exact;
+      const cm = total * 2.54;
       return isFinite(cm) && cm >= 122 && cm <= 244 ? cm : NaN;
     };
     const readWeight = () => {
@@ -1059,6 +1111,16 @@
     };
     const friend = sheet.querySelector(".bs-friend");
     if (friend) friend.onclick = () => { intro.who = intro.who === "friend" ? "self" : "friend"; showIntro(null, page); };
+    const whoBtn = sheet.querySelector(".bs-who-btn");
+    if (whoBtn) {
+      const find = sheet.querySelector(".bs-who .bs-cmp-find"), input = sheet.querySelector("#bsWhoSearch");
+      const list = { input: "bsWhoSearch", box: "bsWhoResults", msg: "bsWhoMsg", seq: 0, pick: (c) => { pickClient(c); showIntro(null, page); } };
+      whoBtn.onclick = () => {
+        find.hidden = !find.hidden;
+        if (!find.hidden) { mcSearch(false, list); input.focus(); }
+      };
+      input.oninput = () => { clearTimeout(list.timer); list.timer = setTimeout(() => mcSearch(false, list), 300); };
+    }
     const next = sheet.querySelector(".bs-next");
     if (next) next.onclick = () => {
       keepHeight();
@@ -2088,8 +2150,8 @@
   // for a client whose saved numbers are body measurements.
   function mountCompare(box, result) {
     if (!box || typeof currentIsAdmin === "undefined" || !currentIsAdmin || !currentProfile) return;
-    const me = { id: currentProfile.id, name: currentProfile.full_name || "", email: currentProfile.email || "", measurements: currentProfile.measurements };
-    let client = me;
+    const me = myself();
+    let client = intro.client || me;
     const r5 = (v) => Math.round(v * 2) / 2;
     const list = { input: "bsCmpSearch", box: "bsCmpResults", msg: "bsCmpMsg", seq: 0, pick: (c) => { client = c; render(); } };
     const render = () => {
@@ -2116,7 +2178,7 @@
         '<div class="fq-table"><div class="fq-row fq-side fq-th"><span>cm</span><span>Scan</span><span>' + esc(name.split(/[\s@]/)[0]) + "</span><span>Diff</span></div>" + html + "</div>" +
         '<p class="bs-small">' + (body ? "Body sizes." : "Finished suit sizes. Scan = body plus slim-fit room.") + "</p>" +
         '<button type="button" class="btn-ghost bs-cmp-switch">Switch client</button>' +
-        (client !== me ? '<button type="button" class="btn-ghost bs-cmp-me">Back to my measurements</button>' : "") +
+        (client.id !== me.id ? '<button type="button" class="btn-ghost bs-cmp-me">Back to my measurements</button>' : "") +
         '<div class="bs-cmp-find" hidden><div class="measure-field fs-field"><label for="bsCmpSearch">Client name or email</label><div class="measure-input-wrap"><input type="search" id="bsCmpSearch" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div></div>' +
         '<div id="bsCmpResults" class="mc-results brand-keep" aria-live="polite"></div><p class="account-status-msg" id="bsCmpMsg" hidden></p></div>';
       const find = box.querySelector(".bs-cmp-find"), input = box.querySelector("#bsCmpSearch");
@@ -2145,6 +2207,7 @@
     state.result = result;
     const warn = [];
     if (result.flags.indexOf("arms") !== -1) warn.push("Your arms looked close to your sides, so the chest may read big.");
+    if (result.flags.indexOf("loose") !== -1) warn.push("Loose shorts seen. Hips and thigh come from height and weight; waist and stomach lean on them too. Tight shorts give a real reading.");
     const row = (id, label, val, pm, note) => {
       const def = mDef(id);
       const bad = !isFinite(val) || (def && (val < def.min || val > def.max));
