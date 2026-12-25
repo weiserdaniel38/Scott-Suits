@@ -527,12 +527,17 @@ function measureHardOk(m, val, get) {
 // ---------------------------------------------------------------------------
 // Proportions from real orders; only ever "double-check". v.h = height in
 // cm. Each test returns a message or a falsy value.
+const THIGH_MIN = 0.61; // of finished Hips; under this is "tight"
+const THIGH_GOOD = 0.625; // what a tight thigh is raised to
+const thighTight = (thigh, hips) => thigh < hips * THIGH_MIN - 0.05;
+const thighUsual = (hips) => Math.ceil(hips * THIGH_MIN - 0.05) + " to " + Math.round(hips * 0.64);
 const MEASURE_SET_RULES = [
   { ids: ["knee", "thigh"], test: (v) => v.knee > v.thigh * 0.8 && "Knee is wide next to Thigh (" + v.knee + " vs " + v.thigh + "; knee is usually under 80% of thigh)" },
   { ids: ["cuff", "knee"], test: (v) => v.cuff > v.knee * 0.95 && "Cuff is almost as wide as Knee (" + v.cuff + " vs " + v.knee + ")" },
   // Factory size chart: finished thigh is 61-64% of Hips, knee 40-44%.
-  // Real orders at 56-58% came back tight at thigh, knee and calf.
-  { ids: ["thigh", "hips"], test: (v) => (v.thigh < v.hips * 0.59 ? "Thigh " + v.thigh + " looks tight next to Hips " + v.hips + " (pants thigh is usually " + Math.round(v.hips * 0.59) + " to " + Math.round(v.hips * 0.64) + ")" : v.thigh > v.hips * 0.7 && "Thigh is large next to Hips (" + v.thigh + " vs " + v.hips + ")") },
+  // Real orders at 56-58% came back tight at thigh, knee and calf, and Dovid's
+  // pants at 60% (62 on Hips 104) still pinched at the top of the thigh.
+  { ids: ["thigh", "hips"], test: (v) => (thighTight(v.thigh, v.hips) ? "Thigh " + v.thigh + " looks tight next to Hips " + v.hips + " (pants thigh is usually " + thighUsual(v.hips) + ")" : v.thigh > v.hips * 0.7 && "Thigh is large next to Hips (" + v.thigh + " vs " + v.hips + ")") },
   { ids: ["knee", "hips"], test: (v) => v.knee < v.hips * 0.4 && "Knee " + v.knee + " looks tight next to Hips " + v.hips + " (pants knee is usually " + Math.round(v.hips * 0.4) + " or more; a tight knee also makes the calf tight)" },
   { ids: ["knee", "thigh"], test: (v) => v.knee < v.thigh * 0.6 && "Knee " + v.knee + " is narrow next to Thigh " + v.thigh + " (knee is usually about 2/3 of thigh)" },
   // No calf field: the factory tapers straight from knee to cuff, so a
@@ -697,7 +702,7 @@ const MEASURE_EXPECT = {
   waist: (v) => v("stomach") && v("stomach") - 9,
   leg_length: (v) => v("height") && v("height") * 2.54 * 0.56,
   crotch: (v) => v("hips") && v("hips") * 0.66,
-  thigh: (v) => v("hips") && v("hips") * 0.61,
+  thigh: (v) => v("hips") && v("hips") * THIGH_GOOD,
   knee: (v) => (v("hips") ? v("hips") * 0.42 : v("thigh") && v("thigh") * 0.68),
   cuff: (v) => (v("hips") > 115 ? 37 : 34),
 };
@@ -720,7 +725,7 @@ Object.assign(MEASURE_EXPECT, {
   body_back_length: (v) => v("height") && v("height") * 2.54 * 0.42,
   body_front_waist: (v) => v("height") && v("height") * 2.54 * 0.28,
   body_waist: (v) => v("body_stomach") && v("body_stomach") + 2,
-  body_thigh: (v) => v("body_seat") && (v("body_seat") + 6) * 0.61 - 7.5,
+  body_thigh: (v) => v("body_seat") && (v("body_seat") + 6) * THIGH_GOOD - 7.5,
   body_u_rise: (v) => v("body_seat") && (v("body_seat") + 6) * 0.66 - 1.5,
   body_outseam: (v) => v("height") && v("height") * 2.54 * 0.56,
 });
@@ -876,8 +881,8 @@ function suggestMeasurements(values, suitType, mode, strict) {
       }
     };
     let f = suit();
-    if (inForce("body_thigh") && inForce("body_seat") && f.thigh < f.hips * 0.59) {
-      raise("body_thigh", "thigh", f.hips * 0.61, "The pants would come out " + f.thigh + " at the thigh, tight next to Hips " + f.hips + " (usually " + Math.round(f.hips * 0.59) + " to " + Math.round(f.hips * 0.64) + ").");
+    if (inForce("body_thigh") && inForce("body_seat") && thighTight(f.thigh, f.hips)) {
+      raise("body_thigh", "thigh", f.hips * THIGH_GOOD, "The pants would come out " + f.thigh + " at the thigh, tight next to Hips " + f.hips + " (usually " + thighUsual(f.hips) + ").");
     }
     f = suit();
     if (inForce("body_stomach") && inForce("body_waist") && inForce("body_chest") && f.stomach - f.waist < (jFit === "Slim" ? 5 : 6) && f.stomach >= f.waist * 0.9) {
