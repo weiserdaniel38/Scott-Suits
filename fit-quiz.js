@@ -149,7 +149,7 @@
     else if (waistKnown) conf("hips", 3.8);
     else if (a.seat) conf("hips", 3.5);
 
-    o.thigh = o.hips * ({ slim: 0.59, full: 0.64 }[a.thighs] || 0.61);
+    o.thigh = o.hips * ({ slim: 0.61, full: 0.64 }[a.thighs] || 0.625);
     o.knee = Math.max(0.42 * o.hips, 0.67 * o.thigh);
     o.crotch = M.crotchR * o.hips + ({ round: 1, big: 3 }[a.belly] || 0) + ({ low: -3, high: 3 }[a.rise] || 0);
     if (sure.hips !== "rough") { conf("thigh", a.thighs ? 2.5 : 3.5); conf("knee", 2.2); conf("crotch", 2.8); }
@@ -176,6 +176,7 @@
     const kp = { vslim: -0.5, classic: 1, straight: 0.5 }[a.pantsFit] || 0;
     o.hips += 2 * kp; o.thigh += 2 * kp; o.knee += 1.5 * kp; o.cuff += 1.5 * kp;
     if (a.pantsFit === "straight") o.cuff = Math.max(o.cuff, o.knee - 5);
+    o.thigh = Math.max(o.thigh, 0.61 * o.hips); // under 61% of hips pinches
     if (a.fabric === "soft") { o.thigh -= 3; o.knee -= 2; }
     if (o.cuff < 33 && o.knee < 43) o.cuff = 33;
 
