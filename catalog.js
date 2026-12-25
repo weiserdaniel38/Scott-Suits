@@ -655,11 +655,11 @@ const MEASUREMENTS = [
   // without a `mode` is a finished-garment measurement. Each id is its
   // orders column; kute-factory maps them to the factory's body positions.
   { id: "body_neck", vestToo: true, label: "Neck", part: "jacket", mode: "body", hint: "Just below the Adam's apple. Leave room for one finger. Add 2 cm to what you see", min: 30, max: 55, typ: [37, 49] },
-  { id: "body_chest", vestToo: true, label: "Chest", part: "jacket", mode: "body", hint: "Around the widest part of the chest. Tape flat and level. Leave room for two fingers", min: 76, max: 165, typ: [88, 130] },
+  { id: "body_chest", vestToo: true, label: "Chest", part: "jacket", mode: "body", hint: "Around the widest part of the chest, with your arms down. Tape flat and level. Leave room for two fingers", min: 76, max: 165, typ: [88, 130] },
   { id: "body_stomach", vestToo: true, label: "Stomach", part: "jacket", mode: "body", hint: "Around the thinnest part of your waist, just under the ribs. Not around the belly. Relax and leave room for two fingers", min: 60, max: 170, typ: [75, 130] },
   { id: "body_seat", label: "Seat", part: "jacket", pantsToo: true, mode: "body", hint: "Around the widest part of your seat. Empty pockets. Leave room for two fingers", min: 76, max: 165, typ: [88, 125] },
   { id: "body_bicep", label: "Bicep", part: "jacket", mode: "body", hint: "Around the thickest part of your upper arm. Leave room for one finger", min: 22, max: 55, typ: [27, 42] },
-  { id: "body_shoulder", label: "Shoulder Width", part: "jacket", mode: "body", hint: "Across your back, from the outside edge of one shoulder to the other", min: 36, max: 60, typ: [41, 51] },
+  { id: "body_shoulder", label: "Shoulder Width", part: "jacket", mode: "body", hint: "Across your back, from the outside edge of one shoulder, over the bump at the bottom of your neck, to the other", min: 36, max: 60, typ: [41, 51] },
   { id: "body_sleeve", label: "Arm Length", part: "jacket", mode: "body", hint: "From the outside edge of your shoulder, down your arm, to the big knuckle of your middle finger. Take away 4 cm", min: 48, max: 78, typ: [55, 70] },
   { id: "body_nape_waist", vestToo: true, label: "Nape to Waist", part: "jacket", mode: "body", hint: "From the bump at the bottom of your neck, straight down your back to the thinnest part of your waist", min: 33, max: 55, typ: [40, 50] },
   { id: "body_back_length", label: "Jacket Length", part: "jacket", mode: "body", hint: "From the bump at the bottom of your neck, straight down your back to where your seat starts. Take away 2 cm", min: 60, max: 90, typ: [68, 80] },

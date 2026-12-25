@@ -2007,7 +2007,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // Loads body-scan.js once (admin only). Resolves when its scan button works.
-const BODY_SCAN_SRC = "./body-scan.js?v=20261225levels";
+const BODY_SCAN_SRC = "./body-scan.js?v=20261225bodyvideos";
 let bodyScanLoading = null;
 function loadBodyScan() {
   if (bodyScanLoading) return bodyScanLoading;
@@ -4377,14 +4377,22 @@ var mcCheckReset = function () {};
 // Measure a Client > "Measure yourself" with the videos (Daniel 2026-12-20):
 // the same flat-lay steps as the customer's Measure yourself route, one
 // measurement per page with its factory clip, for the open client. Each
-// number goes into that client's finished-size grid and saves to their
-// account like typing there (autosave, limits, half-width doubling).
+// number goes into that client's grid and saves to their account like
+// typing there (autosave, limits, half-width doubling).
+// Body or fitted (Daniel 2026-12-25, admin only): "Body measurements" runs
+// the same steps on the client's body, each with the factory's body
+// measuring instructions and clip.
 var mcSelfOpen = false;
 (function initMeasureClientSelf() {
   const btn = document.getElementById("mcSelfBtn");
   const box = document.getElementById("mcSelf");
   if (!btn || !box) return;
   const PARTS = { both: ["jacket", "pants"], jacket: ["jacket"], pants: ["pants"] };
+  // The body lengths all start or end at the waist line, so it is marked
+  // once, before the first of them. A page of its own with nothing to type.
+  const WAIST_LINE = { id: "body_waist_line", setup: true };
+  const FROM_WAIST_LINE = ["body_nape_waist", "body_back_length", "body_front_waist", "body_front_waist_h", "body_back_waist_h"];
+  let mode = "finished";
   let steps = [];
   let idx = -1;
   const el = (tag, cls, html) => {
@@ -4406,13 +4414,15 @@ var mcSelfOpen = false;
   }
   function start(parts) {
     if (!mcClient) return;
-    // The videos measure a suit, so the client's grid switches to
-    // finished sizes (their body numbers stay saved on the account).
-    if (mcMode !== "finished") {
-      mcRenderGrid(Object.assign({}, mcClient.measurements || {}, mcCollect()), "finished");
+    // The client's grid switches to the kind being measured (the other
+    // kind's numbers stay saved on the account).
+    if (mcMode !== mode) {
+      mcRenderGrid(Object.assign({}, mcClient.measurements || {}, mcCollect()), mode);
       mcKeepDraft();
     }
-    steps = MEASUREMENTS.filter((m) => PARTS[parts].includes(m.part) && (m.mode || "finished") === "finished" && !m.factoryOptional && gridBox(m));
+    steps = MEASUREMENTS.filter((m) => (PARTS[parts].includes(m.part) || (parts === "pants" && m.pantsToo)) && (m.mode || "finished") === mode && !m.factoryOptional && gridBox(m));
+    const at = steps.findIndex((m) => FROM_WAIST_LINE.includes(m.id));
+    if (at >= 0) steps.splice(at, 0, WAIST_LINE);
     idx = 0;
     render();
   }
@@ -4430,11 +4440,27 @@ var mcSelfOpen = false;
     if (g.measureCheck) g.measureCheck(true);
   }
   function intro() {
+    const body = mode === "body";
     const page = el("div", "mc-self-page");
-    page.append(el("p", "meas-wiz-eyebrow", "Measure yourself"), el("h4", "meas-wiz-q", "Measure a suit that fits " + who().replace(/[<>&]/g, "")));
+    const name = who().replace(/[<>&]/g, "");
+    page.append(el("p", "meas-wiz-eyebrow", "Measure yourself"), el("h4", "meas-wiz-q", body ? "Measure " + name + "'s body" : "Measure a suit that fits " + name));
+    const kinds = el("div", "measure-mode-pick mc-self-kind");
+    [["finished", "Fitted measurements", "A suit that fits them"], ["body", "Body measurements", "Measured on their body"]].forEach(([k, label, sub]) => {
+      const b = el("button", "measure-mode-btn profile-mode-btn" + (k === mode ? " active" : ""), "<b>" + label + "</b><span>" + sub + "</span>");
+      b.type = "button";
+      b.setAttribute("aria-pressed", k === mode ? "true" : "false");
+      b.addEventListener("click", () => { mode = k; render(); });
+      kinds.appendChild(b);
+    });
+    page.appendChild(kinds);
     const need = el("ul", "meas-wiz-need");
-    ["A jacket and pants that fit them well", "A soft tape measure", "A table or flat floor"].forEach((t) => need.appendChild(el("li", "", t)));
-    page.append(need, el("p", "meas-wiz-hint", "Lay each piece flat and smooth. Every step has a short video. Numbers save to their account as you go."));
+    (body
+      ? ["A shirt and pants that fit close, with empty pockets", "A soft tape measure", "A narrow belt or elastic to mark the waist"]
+      : ["A jacket and pants that fit them well", "A soft tape measure", "A table or flat floor"]
+    ).forEach((t) => need.appendChild(el("li", "", t)));
+    page.append(need, el("p", "meas-wiz-hint", (body
+      ? "They stand straight and relaxed, arms down. Keep the tape level."
+      : "Lay each piece flat and smooth.") + " Every step has a short video. Numbers save to their account as you go."));
     const picks = el("div", "mc-self-parts");
     [["both", "Jacket and pants"], ["jacket", "Jacket only"], ["pants", "Pants only"]].forEach(([k, label], i) => {
       const b = el("button", i ? "btn-ghost" : "btn-primary", label);
@@ -4445,11 +4471,31 @@ var mcSelfOpen = false;
     page.appendChild(picks);
     return page;
   }
+  function waistLinePage() {
+    const page = el("div", "mc-self-page");
+    page.append(
+      el("p", "meas-wiz-eyebrow", "Body &middot; Before the lengths"),
+      el("h4", "meas-wiz-q", "Mark the waist line"),
+      el("p", "meas-wiz-hint", "Put a narrow belt or elastic around the thinnest part of the waist, just under the ribs. Make it level all around: the same height from the floor at the front and back. Leave it on for the next steps."),
+      measVideoEl(WAIST_LINE.id)
+    );
+    const nav = el("div", "mc-self-nav");
+    const back = el("button", "btn-ghost", "&larr; Back");
+    const next = el("button", "btn-primary", "Next &rarr;");
+    back.type = next.type = "button";
+    back.addEventListener("click", () => { idx--; render(); });
+    next.addEventListener("click", () => { idx++; render(); });
+    nav.append(back, next);
+    page.appendChild(nav);
+    return page;
+  }
   function stepPage(m) {
+    if (m.setup) return waistLinePage();
     const page = el("div", "mc-self-page");
     const label = m.id === "back_jacket" ? "Jacket Length" : m.label;
-    const partName = m.part === "pants" ? "Pants" : "Jacket";
-    page.append(el("p", "meas-wiz-eyebrow", partName + " &middot; " + (idx + 1) + " of " + steps.length), el("h4", "meas-wiz-q", label));
+    const partName = m.mode === "body" ? "Body" : m.part === "pants" ? "Pants" : "Jacket";
+    const real = steps.filter((x) => !x.setup);
+    page.append(el("p", "meas-wiz-eyebrow", partName + " &middot; " + (real.indexOf(m) + 1) + " of " + real.length), el("h4", "meas-wiz-q", label));
     const hint = m.hint || MEAS_WIZ_HINTS[m.id];
     if (hint) page.appendChild(el("p", "meas-wiz-hint", String(hint).replace(/\.?$/, ".")));
     const vid = measVideoEl(m.id);
@@ -4527,8 +4573,9 @@ var mcSelfOpen = false;
     box.innerHTML = "";
     if (!mcClient) return close();
     if (idx >= steps.length && steps.length) {
-      const filled = steps.filter((m) => { const g = gridBox(m); return g && g.value !== ""; }).length;
-      close(filled + " of " + steps.length + " measurements filled in for " + who() + ". They save to their account automatically.");
+      const real = steps.filter((m) => !m.setup);
+      const filled = real.filter((m) => { const g = gridBox(m); return g && g.value !== ""; }).length;
+      close(filled + " of " + real.length + " measurements filled in for " + who() + ". They save to their account automatically.");
       const grid = document.getElementById("mcGrid");
       if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -4547,6 +4594,7 @@ var mcSelfOpen = false;
     btn.classList.add("open");
     mcSelfOpen = true;
     idx = -1;
+    mode = mcMode === "body" ? "body" : "finished";
     render();
   });
   // A new client (or Change client) starts over.
@@ -11630,6 +11678,16 @@ var MEAS_VIDEOS = {
   wrist: "sleeve-end", waist: "waist", hips: "hips", thigh: "thigh", knee: "knee",
   crotch: "crotch", leg_length: "pants-length", cuff: "cuff",
   vest_chest: "chest", vest_stomach: "stomach", vest_length: "jacket-length",
+  // Body clips, from the factory's men's body measuring video. Only the
+  // admin's Measure a Client steps show them (Daniel 2026-12-25); the
+  // customer's body pages stay without a clip.
+  body_neck: "body-neck", body_chest: "body-chest", body_stomach: "body-stomach",
+  body_seat: "body-seat", body_bicep: "body-bicep", body_shoulder: "body-shoulder",
+  body_sleeve: "body-sleeve", body_nape_waist: "body-nape-waist",
+  body_back_length: "body-back-length", body_front_waist: "body-front-waist-length",
+  body_waist: "body-waist", body_thigh: "body-thigh", body_u_rise: "body-u-rise",
+  body_front_waist_h: "body-front-waist-height", body_back_waist_h: "body-back-waist-height",
+  body_outseam: "body-outseam", body_waist_line: "body-waist-line",
 };
 // Sound stays on for the next clips once the customer turns it on.
 // Websites can't read the phone's volume buttons (iPhone gives them to the
