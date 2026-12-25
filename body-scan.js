@@ -63,7 +63,9 @@
   // and bicep read bigger than a tape with the arms down. Set from Daniel's
   // three scans on 2026-12-22 against his well-fitting suit; check them again
   // when other people with known sizes have scanned.
-  const ARMS_UP_K = { chest: 0.96, bicep: 0.94 };
+  // Chest was 0.96 from Daniel alone; Dovid's two scans (2026-12-25) read his
+  // chest low already, so across both men there is nothing to take off.
+  const ARMS_UP_K = { chest: 1, bicep: 0.94 };
   // The first leg readings were not steady: Daniel's four scans, all in tight
   // boxers, read his hips 107-116.5 and his thigh 51-75 (side-on both legs
   // counted as one, and thighs that touch hide the crotch). For now those
@@ -87,9 +89,10 @@
   // high the arms are, an elbow pointing at the phone). So each of these is
   // mostly the scan, steadied by the usual size for that height and weight:
   // share of the scan = survey miss^2 / (survey miss^2 + scan-to-scan spread^2),
-  // spreads from one man's five scans. Same rule for everyone; nothing here
+  // spreads from repeat scans (one man's five; for the chest also another
+  // man's two, which came out 8 cm apart, so it counts for less). Same rule for everyone; nothing here
   // is set from anyone's own suit numbers.
-  const SCAN_SHARE = { chest: 0.7, bicep: 0.6, neck: 0.5, sleeve: 0.45, thigh: 0.3, waist: 0.85 };
+  const SCAN_SHARE = { chest: 0.4, bicep: 0.6, neck: 0.5, sleeve: 0.45, thigh: 0.3, waist: 0.85 };
   // An arm that points a little at the phone only ever looks shorter, never
   // longer, so a short reading counts for less than a long one.
   const SLEEVE_SHORT_SHARE = 0.2;
@@ -581,6 +584,10 @@
         if (loose && k === "waist") share = LOOSE_WAIST_SHARE;
         values[id] = isFinite(scanned) ? lerp(usualSize, scanned, share) : usualSize;
       };
+      const seen = { chest: values.body_chest, bicep: values.body_bicep, sleeve: values.body_sleeve };
+      Object.keys(seen).forEach((k) => { seen[k] = Math.round(seen[k] * 10) / 10; });
+      // Each frame's angle and chest width (mm), to see why chests vary.
+      seen.chestTurn = opts.spin.frames.filter((f, i, all) => i % Math.ceil(all.length / 90) === 0).map((f) => [Math.round(f.angle), Math.round(((f.depth.chest || 0) / f.Hpx) * heightCm * 10)]);
       steady("body_chest", "chest", values.body_chest);
       steady("body_bicep", "bicep", values.body_bicep);
       steady("body_neck", "neck", values.body_neck);
@@ -596,7 +603,7 @@
       pm.body_seat = 3; pm.body_thigh = 3; pm.body_u_rise = 4;
       // What the camera saw, kept to tune the scan with.
       const cmMed = (key) => Math.round(median(fronts.map((f) => cm(f, key))) * 10) / 10;
-      raw = { hem: Math.round(hem * 100) / 100, loose, waist: Math.round(waistScan * 10) / 10, stomach: Math.round(stomachScan * 10) / 10, seat: Math.round(seat * 10) / 10, thigh: Math.round(thighScan * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10,
+      raw = { seen, hem: Math.round(hem * 100) / 100, loose, waist: Math.round(waistScan * 10) / 10, stomach: Math.round(stomachScan * 10) / 10, seat: Math.round(seat * 10) / 10, thigh: Math.round(thighScan * 10) / 10, thighW: cmMed("thighW"), calfW: cmMed("calfW"), crotchUp: Math.round(median(fronts.map((f) => lenCm(f, f.crotchY, f.floor))) * 10) / 10,
         // Widths in mm: front = [left, right] per LEG_ROWS row; turn = one
         // row per frame, its angle and then the outline at LEG_LEVELS.
         front: front10,

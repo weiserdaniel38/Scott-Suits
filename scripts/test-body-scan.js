@@ -203,7 +203,7 @@ console.log(JSON.stringify(res, null, 1));
   // The neck comes from the front view, whatever the turn frames say.
   const sp = []; for (let i = 0; i < 24; i++) sp.push(Object.assign({}, ss, { depth: Object.assign({}, ss.depth, { neck: 200 }) }));
   const rn = G.finish(bs, [ss], HEIGHT_CM, { spin: { frames: sp, thetas: sp.map((_, i) => i * 15) } });
-  near("raised arms: chest corrected", rn.values.body_chest / G.spinGirth(sp, sp.map((_, i) => i * 15), "chest", HEIGHT_CM).value, 0.96, 0.01);
+  near("chest without a weight is the scan", rn.values.body_chest / G.spinGirth(sp, sp.map((_, i) => i * 15), "chest", HEIGHT_CM).value, 1, 0.01);
   near("neck ignores the arms behind it", rn.values.body_neck, 13 * Math.PI * 1.1, 1.5);
 }
 // Loose shorts are seen from the step at their hem. Real outlines (mm):
