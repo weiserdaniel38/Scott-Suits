@@ -203,7 +203,24 @@ console.log(JSON.stringify(res, null, 1));
   // The neck comes from the front view, whatever the turn frames say.
   const sp = []; for (let i = 0; i < 24; i++) sp.push(Object.assign({}, ss, { depth: Object.assign({}, ss.depth, { neck: 200 }) }));
   const rn = G.finish(bs, [ss], HEIGHT_CM, { spin: { frames: sp, thetas: sp.map((_, i) => i * 15) } });
-  near("chest without a weight is the scan", rn.values.body_chest / G.spinGirth(sp, sp.map((_, i) => i * 15), "chest", HEIGHT_CM).value, 1, 0.01);
+  near("chest without a weight is the scan, arms-down", rn.values.body_chest / G.spinGirth(sp, sp.map((_, i) => i * 15), "chest", HEIGHT_CM).value, 1.06, 0.01);
+  // Side-on the arms cut into the chest, or get counted in: both are undone,
+  // and a turn that saw the whole chest is left alone.
+  {
+    const deg = sp.map((_, i) => i * 15);
+    const turn = (bad) => deg.map((t) => {
+      const c = Math.cos((t * Math.PI) / 180), n = Math.sin((t * Math.PI) / 180);
+      const real = 10 * Math.hypot(35 * c, 26 * n);
+      return { Hpx: 1000, depth: { waist: 10 * Math.hypot(32 * c, 25 * n), chest: bad && Math.abs(n) > 0.9 ? bad : real } };
+    });
+    const whole = G.spinGirth(turn(false), deg, "chest", 170).value;
+    const fix = (fr) => G.spinGirth(G.chestFrames({ frames: fr, thetas: deg }, [], 170), deg, "chest", 170).value;
+    near("a whole chest is left alone", fix(turn(false)), whole, 0.3);
+    const cut = turn(190), was = whole - G.spinGirth(cut, deg, "chest", 170).value, now = whole - fix(cut);
+    console.log("     (chest cut off side-on: " + was.toFixed(1) + " cm short untreated, " + now.toFixed(1) + " treated)");
+    if (!(was > 5 && now >= 0 && now < was * 0.7)) { fails++; console.log("FAIL a chest cut off side-on"); }
+    near("an arm counted in is held to the front width", fix(turn(430)), fix(turn(350)), 0.1);
+  }
   near("neck ignores the arms behind it", rn.values.body_neck, 13 * Math.PI * 1.1, 1.5);
 }
 // Loose shorts are seen from the step at their hem. Real outlines (mm):
