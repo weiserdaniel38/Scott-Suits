@@ -2007,7 +2007,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // Loads body-scan.js once (admin only). Resolves when its scan button works.
-const BODY_SCAN_SRC = "./body-scan.js?v=20261225bodyvideos";
+const BODY_SCAN_SRC = "./body-scan.js?v=20261225chestside";
 let bodyScanLoading = null;
 function loadBodyScan() {
   if (bodyScanLoading) return bodyScanLoading;

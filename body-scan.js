@@ -64,9 +64,8 @@
   // with his arms up and 106 with them down (Daniel, 2026-12-25). Set from Daniel's
   // three scans on 2026-12-22 against his well-fitting suit; check them again
   // when other people with known sizes have scanned.
-  // Chest was 0.96 from Daniel alone; Dovid's two scans (2026-12-25) read his
-  // chest low already, so across both men there is nothing to take off.
-  const ARMS_UP_K = { chest: 1, bicep: 0.94 };
+  // 1.06 is that tape's own ratio, a fact about arms, not about the camera.
+  const ARMS_UP_K = { chest: 1.06, bicep: 0.94 };
   // The first leg readings were not steady: Daniel's four scans, all in tight
   // boxers, read his hips 107-116.5 and his thigh 51-75 (side-on both legs
   // counted as one, and thighs that touch hide the crotch). For now those
@@ -465,6 +464,25 @@
     return avg(vs[0], vs[1]);
   }
 
+  // Side-on, the raised arms leave part of the chest out of the outline:
+  // Dovid's chest read 18-21 cm deep in his last two scans while his
+  // waist in the same frames read 25-26 (2026-12-25). Nobody's chest is that
+  // much flatter than his waist, so side-on it counts as at least 90% as deep
+  // (a big belly can be a little deeper than the chest). And no view of a chest is wider than the front one: a wider
+  // reading has an arm in it. Both hold for every body.
+  function chestFrames(spin, fronts, heightCm) {
+    const facing = median(spin.frames.filter((f, i) => Math.abs(Math.sin((spin.thetas[i] * Math.PI) / 180)) < 0.17).map((f) => f.depth.chest / f.Hpx));
+    const most = isFinite(facing) ? facing : median(fronts.map((f) => f.chestW / f.Hpx));
+    return spin.frames.map((f, i) => {
+      let w = f.depth.chest;
+      if (!isFinite(w) || w <= 0) return f;
+      const side = Math.abs(Math.sin((spin.thetas[i] * Math.PI) / 180)) > 0.7;
+      if (side && f.depth.waist * 0.9 > w) w = f.depth.waist * 0.9;
+      if (isFinite(most)) w = Math.min(w, most * f.Hpx);
+      return { Hpx: f.Hpx, depth: { chest: w } };
+    });
+  }
+
   // Final numbers from front frames and measured side frames.
   // opts.spin: { thetas, frames } from a turn-around video: the girths
   // then come from every angle (spinGirth) instead of an ellipse, and the
@@ -493,7 +511,7 @@
     if (opts.spin) {
       const sp = opts.spin;
       [["body_chest", "chest", 2.5], ["body_stomach", "stomach", 2.5], ["body_waist", "waist", 2.5], ["body_seat", "seat", 2.5]].forEach(([id, k, base]) => {
-        const g = spinGirth(sp.frames, sp.thetas, k, heightCm);
+        const g = spinGirth(k === "chest" ? chestFrames(sp, fronts, heightCm) : sp.frames, sp.thetas, k, heightCm);
         if (isFinite(g.value)) { values[id] = g.value; pm[id] = Math.max(base, g.pm); }
       });
       // Not the neck: side-on, the raised arms stand right behind it and
@@ -728,7 +746,7 @@
     return { value: Math.PI * avgW, pm, filled };
   }
 
-  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, personThere, spinGirth, hemStep, MEN, BODY_SHAPE_K, SPIN_BINS };
+  const api = { ellipsePerimeter, median, maskTools, measureFrontFrame, measureSideFrame, combine, finish, bodyYaw, turnTracker, armsDropped, personThere, spinGirth, chestFrames, hemStep, MEN, BODY_SHAPE_K, SPIN_BINS };
   root.BodyScanGeometry = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
