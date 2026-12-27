@@ -4,3 +4,17 @@ html[data-brand="scott"] body.home-page .hero-text{position:relative;}
 .landing-thread .lt-trail,.landing-thread .lt-line{fill:none;stroke:#74444D;stroke-width:1.1;}
 .landing-thread .lt-needle path{fill:#A87A45;}
 body:is(.designing,.order-done-view) .landing-thread{display:none !important;}
+
+/* The Start Designing arrow bounces to the right for as long as the landing
+   page is open (Daniel, 2026-12-26: "have the start designing arrow bounce
+   repeatedly"). Still for visitors who ask for less motion. */
+@media (prefers-reduced-motion:no-preference){
+  html[data-brand="scott"] body.home-page:not(.designing) #heroStartDesigningBtn span[aria-hidden]{animation:start-arrow-bounce 1.5s infinite;}
+}
+@keyframes start-arrow-bounce{
+  0%{transform:translateX(0);animation-timing-function:cubic-bezier(.2,.6,.35,1);}
+  28%{transform:translateX(10px);animation-timing-function:cubic-bezier(.6,0,.8,.4);}
+  52%{transform:translateX(0);animation-timing-function:cubic-bezier(.2,.6,.35,1);}
+  66%{transform:translateX(4px);animation-timing-function:cubic-bezier(.6,0,.8,.4);}
+  80%,100%{transform:translateX(0);}
+}

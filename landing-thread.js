@@ -19,7 +19,6 @@
   var TRAVEL = 2300, SEW = 1700, FINISH = 900;
   var STITCH = 9, GAP = 5, NEEDLE = 30;
 
-  var arrow = btn.querySelector("span[aria-hidden]");
   var words = document.createRange();
   words.selectNodeContents(btn.firstChild);
 
@@ -122,7 +121,6 @@
       trail.style.opacity = 0;
       drawStitches(width, ease(clamp(q * 1.6)));
       placeNeedle(geo.x1 + ease(q) * 26, geo.y - ease(q) * 5, -ease(q) * 14, 1 - clamp(q * 1.8));
-      if (arrow) arrow.style.transform = "translateX(" + Math.sin(q * Math.PI) * 7 + "px)";
     } else {
       rest();
       if (repeats < MAX_REPEATS) { repeats++; timer = setTimeout(play, REPEAT_EVERY, false); }
@@ -138,7 +136,6 @@
     frame = timer = 0;
     svg.style.display = "none";
     btn.style.removeProperty("text-decoration-color");
-    if (arrow) arrow.style.transform = "";
   }
 
   function play(whole) {
