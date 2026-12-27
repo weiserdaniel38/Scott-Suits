@@ -17,6 +17,7 @@
 
   var FIRST_DELAY = 700, REPEAT_EVERY = 9000, MAX_REPEATS = 5;
   var TRAVEL = 2300, SEW = 1700, FINISH = 900;
+  var TAIL = 130, TAIL_STEPS = 12;
   var STITCH = 9, GAP = 5, NEEDLE = 30;
 
   var words = document.createRange();
@@ -32,12 +33,24 @@
   var svg = document.createElementNS(NS, "svg");
   svg.setAttribute("class", "landing-thread");
   svg.setAttribute("aria-hidden", "true");
-  var trail = make("path", { "class": "lt-trail" }, svg);
+  // the thread behind the needle: short pieces, each fainter than the one ahead
+  var trail = [];
+  for (var i = 0; i < TAIL_STEPS; i++) trail.push(make("path", { "class": "lt-trail", opacity: (i + 1) / TAIL_STEPS }, svg));
   var line = make("path", { "class": "lt-line" }, svg);
   var needle = make("g", { "class": "lt-needle" }, svg);
   // tip at the right (x = NEEDLE), thread tied through the eye near x = 0
   make("path", { d: "M0 0C1 -1.5 5 -1.7 9 -1.3L" + NEEDLE + " 0L9 1.3C5 1.7 1 1.5 0 0ZM2.4 0C3.4 .6 5.4 .6 6.6 0C5.4 -.6 3.4 -.6 2.4 0Z", "fill-rule": "evenodd" }, needle);
   host.appendChild(svg);
+
+  // The gold star plays it again (Daniel, 2026-12-26: "have a subtle way to get
+  // the thread graphic back"). It turns slowly now and then as a hint.
+  var replay = document.createElement("button");
+  replay.type = "button";
+  replay.className = "lt-replay";
+  replay.title = "Play again";
+  replay.setAttribute("aria-label", "Play the needle and thread again");
+  replay.addEventListener("click", function () { repeats = 0; play(true); });
+  star.appendChild(replay);
 
   var full = true, startedAt = 0, frame = 0, timer = 0, repeats = 0, layout = "", geo = null;
 
@@ -75,14 +88,26 @@
       d += "C" + g.sx + " " + (g.sy + drop * 0.42) + " " + (turn + 34) + " " + (mid - drop * 0.12) + " " + turn + " " + mid +
         "C" + (turn - 30) + " " + (mid + drop * 0.12) + " " + (turn - 24) + " " + g.y + " " + g.x0 + " " + g.y;
     }
-    trail.setAttribute("d", d);
+    trail.forEach(function (piece) { piece.setAttribute("d", d); });
     line.setAttribute("d", "M" + g.x0 + " " + g.y + "H" + g.x1);
-    g.length = trail.getTotalLength();
+    g.length = trail[0].getTotalLength();
   }
 
   function placeNeedle(x, y, angle, opacity) {
     needle.setAttribute("transform", "translate(" + x + " " + y + ") rotate(" + angle + ")");
     needle.style.opacity = opacity;
+  }
+
+  // Only the last stretch of thread shows, vanishing as the needle moves on
+  // (Daniel, 2026-12-26). `head` may run past the end of the path: the rest of
+  // the thread then slips away into the first stitches.
+  function drawTrail(head) {
+    var tail = Math.min(TAIL, geo.length * 0.6), step = tail / TAIL_STEPS;
+    trail.forEach(function (piece, n) {
+      var from = Math.max(0, head - tail + n * step), to = Math.min(geo.length, head - tail + (n + 1) * step);
+      piece.style.display = to > from ? "" : "none";
+      if (to > from) piece.setAttribute("stroke-dasharray", "0 " + from + " " + (to - from) + " 9999");
+    });
   }
 
   // Stitches laid from the left up to `reach`; the gaps close as `tight` goes 0 to 1.
@@ -104,21 +129,19 @@
 
     if (t < travel) {
       var at = ease(clamp(t / travel)) * geo.length;
-      var a = trail.getPointAtLength(Math.max(0, at - 1)), b = trail.getPointAtLength(Math.min(geo.length, at + 1));
-      trail.setAttribute("stroke-dasharray", at + " 9999");
-      trail.style.opacity = 1;
+      var a = trail[0].getPointAtLength(Math.max(0, at - 1)), b = trail[0].getPointAtLength(Math.min(geo.length, at + 1));
+      drawTrail(at);
       drawStitches(0, 0);
       placeNeedle(b.x, b.y, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, clamp(t / 300));
     } else if (t < travel + SEW) {
       var p = clamp((t - travel) / SEW), reach = ease(p) * width;
       var phase = reach / (STITCH + GAP) * Math.PI * 2, swell = Math.min(1, p * 8, (1 - p) * 8);
-      trail.setAttribute("stroke-dasharray", "none");
-      trail.style.opacity = full ? 1 - p : 0;
+      drawTrail(full ? geo.length + reach * 1.5 : Infinity);
       drawStitches(reach, 0);
       placeNeedle(geo.x0 + reach, geo.y + Math.sin(phase) * 2 * swell, Math.cos(phase) * 11 * swell, full ? 1 : clamp(p * 6));
     } else if (t < travel + SEW + FINISH) {
       var q = clamp((t - travel - SEW) / FINISH);
-      trail.style.opacity = 0;
+      drawTrail(Infinity);
       drawStitches(width, ease(clamp(q * 1.6)));
       placeNeedle(geo.x1 + ease(q) * 26, geo.y - ease(q) * 5, -ease(q) * 14, 1 - clamp(q * 1.8));
     } else {
@@ -135,6 +158,7 @@
     clearTimeout(timer);
     frame = timer = 0;
     svg.style.display = "none";
+    star.classList.remove("lt-playing");
     btn.style.removeProperty("text-decoration-color");
   }
 
@@ -144,6 +168,7 @@
     full = whole;
     layout = "";
     svg.style.display = "block";
+    star.classList.add("lt-playing");
     // a faint line stays, so it always reads as a button
     btn.style.setProperty("text-decoration-color", "rgba(116,68,77,0.22)", "important");
     startedAt = performance.now();
