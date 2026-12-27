@@ -1,0 +1,51 @@
+/* No pills (Daniel, 2026-12-26: "Remove as many pills as possible across
+   site"). Replaces the rounded pill look on Scott's Suits: main buttons are
+   square, small second choices are plain underlined text, switches are
+   underlined words and tags are plain text. Loaded last; :not(#np...) only
+   lifts these rules above the older ones. The sliding "Show my suit" switch
+   keeps its round shape because that is what makes it read as a switch.
+   A new button that sets border-radius:999px should be added to this list. */
+html[data-brand="scott"] :is(
+  .admin-badge, .admin-suit-head .admin-factory-state, .admin-redraw-cancel, .admin-suit-due,
+  .wiz-back, .wiz-next, .wiz-continue, .designer-grid .back-to-families-btn,
+  #measurementsSection .size-estimate .btn-primary, .admin-order-btn, #lightbox .lightbox-confirm-btn, #heroStartDesigningBtn,
+  .how-it-works-cta, .nav-cta, .nav-startover-btn, .confirm-actions .btn-primary,
+  .confirm-actions .btn-ghost, .suit-type-go, .hiw-nav-btn, .hiw-perks li,
+  .navlinks .hiw-nav-btn, #accountOverlay .btn-google, #accountOverlay .account-tabs, #accountOverlay .account-tab,
+  #accountOverlay .account-form .btn-primary, #accountOverlay #saveProfileMeasurementsBtn, #designPreview .suit-preview-btn, .nav-cart-checkout-btn,
+  .editing-cart-notice, .wiz-more, .studio-modes, .studio-modes button,
+  .studio-chip, .mono-font-chip, .past-order-reorder-btn, .suit-reveal-details li,
+  .suit-reveal-go, .lb-view-toggle, .lb-view-toggle button, .ps-type,
+  .ps-type button, .body-scan-new, .bs-cam-bottom button, .bs-checks span,
+  .bs-friend, .meas-hub-start, .meas-wiz-sound, .meas-wiz-next,
+  .level-rec, .designer-grid .opt-badge.opt-badge-rec, .opt-badge.opt-badge-rec, .tailor-card-choose,
+  .meas-pro-btn, .tc-copy, .tc-print, #heroMeasureFirstBtn,
+  .preview-add-cart, .cart-item-measure, .checkout-measure-btn, .past-order-measure-btn,
+  #designPreview.is-drawing .suit-preview-wait-notice, .admin-past-count, .wishlist-edit-bar, .mc-results .mc-more,
+  .meas-fix-save, .meas-fix-accept, .mcheck-fix, .mc-fix-btn,
+  .preview-switch-btn, .designer.stage-on .designer-grid .options.color-list .back-to-families-btn, .btn-primary, .btn-ghost,
+  .contact-form button,
+  .btn-primary, .btn-ghost, #submitOrderBtn):not(#np#np#np#np){border-radius:0;}
+html[data-brand="scott"] :is(.btn-primary,.lightbox-confirm-btn,.btn-ghost,.wiz-back,.nav-cta,.nav-startover-btn,.admin-order-btn):not(#np#np#np#np)::after{border-radius:0;}
+
+/* Plain underlined text: Start Over, Back, Choose, More options and the small
+   links inside a page. Tap areas stay tall. */
+html[data-brand="scott"] :is(.nav-startover-btn,.wiz-back,.suit-type-go,.back-to-families-btn,.editing-cart-notice,.tc-print,.bs-friend,.past-order-reorder-btn,.past-order-measure-btn,.cart-item-measure):not(#np#np#np#np){
+  border:0;background:none;box-shadow:none;padding-left:0;padding-right:0;color:#74444D;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;overflow:visible;}
+html[data-brand="scott"] :is(.nav-startover-btn,.wiz-back):not(#np#np#np#np)::before,
+html[data-brand="scott"] :is(.nav-startover-btn,.wiz-back):not(#np#np#np#np)::after{content:none;}
+html[data-brand="scott"] :is(.nav-startover-btn,.wiz-back):not(#np#np#np#np):is(:hover,:active){color:#8E6169;background:none;}
+
+/* Tags: plain burgundy words */
+html[data-brand="scott"] :is(.level-rec,.opt-badge-rec,.hiw-perks li,.suit-reveal-details li,.admin-past-count):not(#np#np#np#np){
+  background:none;border:0;box-shadow:none;color:#74444D;padding-left:0;padding-right:0;}
+html[data-brand="scott"] :is(.hiw-perks,.suit-reveal-details):not(#np#np#np#np){gap:4px 18px;}
+
+/* Two-way and four-way switches: words with a line under the chosen one */
+html[data-brand="scott"] :is(.lb-view-toggle,.studio-modes,.ps-type,.account-tabs):not(#np#np#np#np){background:none;border:0;box-shadow:none;padding:0;}
+html[data-brand="scott"] :is(.lb-view-toggle button,.studio-modes button,.ps-type button,.account-tab):not(#np#np#np#np){background:none;box-shadow:none;border:0;border-bottom:1px solid rgba(34,30,25,0.14);color:rgba(34,30,25,0.62);}
+html[data-brand="scott"] :is(.lb-view-toggle button.active,.studio-modes button.active,.ps-type button.selected,.account-tab.active):not(#np#np#np#np){border-bottom-color:#74444D;color:#221E19;}
+
+/* The switch itself stays, without the pill drawn around it */
+html[data-brand="scott"] .preview-switch-btn:not(#np#np#np#np){background:none;border:0;box-shadow:none;}
+@media (max-width:760px){html[data-brand="scott"] .suit-type-go:not(#np#np#np#np){text-decoration:none;border:0;}}
