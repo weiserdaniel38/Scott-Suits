@@ -1369,20 +1369,27 @@
     // at `items`, inside `clip`, and cut to the cloth.
     const stamp = (im, ch, items, clip) => {
       const sk = unitK(curShade);
-      const t = mk(g.canvas.width, g.canvas.height), tg = t.getContext("2d"), gT = g.getTransform();
+      const W = g.canvas.width, H = g.canvas.height, gT = g.getTransform();
+      // Work only in the small box around the pocket, not the whole picture.
+      const bx = Math.max(0, Math.floor(Math.min.apply(null, items.map((o) => o.x)) * gT.a + gT.e) - 2);
+      const by = Math.max(0, Math.floor(Math.min.apply(null, items.map((o) => o.y)) * gT.d + gT.f) - 2);
+      const bw = Math.min(W, Math.ceil(Math.max.apply(null, items.map((o) => o.x + o.w)) * gT.a + gT.e) + 2) - bx;
+      const bh = Math.min(H, Math.ceil(Math.max.apply(null, items.map((o) => o.y + o.h)) * gT.d + gT.f) + 2) - by;
+      if (bw <= 0 || bh <= 0) return;
+      const t = mk(bw, bh), tg = t.getContext("2d");
       const pass = (row, lit) => {
         tg.setTransform(1, 0, 0, 1, 0, 0);
         tg.globalCompositeOperation = "source-over";
         tg.clearRect(0, 0, t.width, t.height);
-        tg.setTransform(gT);
+        tg.setTransform(gT.a, gT.b, gT.c, gT.d, gT.e - bx, gT.f - by);
         tg.save();
         if (clip) tg.clip(clip[0], clip[1] || "nonzero");
         items.forEach((o) => tg.drawImage(im, o.sx, row * ch, o.sw, o.sh, o.x, o.y, o.w, o.h));
         tg.restore();
-        tg.setTransform(1, 0, 0, 1, 0, 0);
+        tg.setTransform(1, 0, 0, 1, -bx, -by);
         if (lit) { tg.globalCompositeOperation = "source-in"; tg.drawImage(layer, 0, 0); }
         tg.globalCompositeOperation = "destination-in";
-        tg.drawImage(curShade, 0, 0, VBW * sk, VBH * sk, 0, 0, t.width, t.height);
+        tg.drawImage(curShade, 0, 0, VBW * sk, VBH * sk, 0, 0, W, H);
       };
       // On pale cloth the photo's light and shadow are held back for the
       // whole jacket (strengthFor); a pocket's own seams and the shadow
@@ -1393,13 +1400,13 @@
       g.setTransform(1, 0, 0, 1, 0, 0);
       pass(0, false);
       g.globalAlpha = st.a + (1 - st.a) * 0.85;
-      g.drawImage(t, 0, 0);
+      g.drawImage(t, bx, by);
       // The light: the cloth again where the pocket catches it (the picture
       // holds it at three times its strength).
       pass(1, true);
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = Math.min(1, (st.b + (1 - st.b) * 0.6) / 3);
-      g.drawImage(t, 0, 0);
+      g.drawImage(t, bx, by);
       g.restore();
     };
 
@@ -2994,8 +3001,28 @@
     if (drawRaf) return;
     drawRaf = requestAnimationFrame(() => { drawRaf = 0; draw(); });
   }
+  // The picture is only drawn while the customer can see it: a redraw takes a
+  // good part of a second on a phone, and with "Full preview" off (the
+  // default) nothing of it is on screen (Daniel, 2026-12-27: "slow and
+  // laggy"). A skipped redraw is remembered and made up the moment the
+  // picture comes back (place below).
+  let stale = false;
+  let warmTimer = 0;
+  function pictureShown() { return !!stageSec || bigOpen || !peek.hidden; }
   function draw() {
     if (!context) return;
+    clearTimeout(warmTimer);
+    if (!pictureShown()) {
+      stale = true;
+      // Full preview on, but this step (Fabric) hides the picture: get it
+      // ready once the pop-up has closed, so Next doesn't wait for it.
+      if (fullPreview) warmTimer = setTimeout(() => { if (stale && context) paintPicture(); }, 600);
+      return;
+    }
+    paintPicture();
+  }
+  function paintPicture() {
+    stale = false;
     const v = current();
     const a = {};
     let ok = false;
@@ -3848,7 +3875,13 @@
     // No small card either way (Daniel 2026-11-29: "No small preview anymore
     // remove it"): with the switch off the questions stand alone.
     peek.hidden = true;
-    if (next === context) { positionPeek(); syncStageView(); if (stageSec) copyToStage(); return; }
+    if (next === context) {
+      positionPeek();
+      syncStageView();
+      if (context && stale && pictureShown()) draw();
+      if (stageSec) copyToStage();
+      return;
+    }
     closePanel();
     if (!next) closeBig();
     context = next;

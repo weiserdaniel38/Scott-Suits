@@ -7969,6 +7969,13 @@ function upgradeFabricZoom(img, fabricCode, myToken) {
   loadSpriteImage(entry.sprite)
     .then((spriteImg) => {
       if (myToken !== lightboxZoomToken) return; // lightbox moved on already
+      // A photo of its own (every fabric since 2026-12-27) is shown as it is;
+      // only a tile inside a shared sheet has to be cut out first.
+      if (spriteImg.naturalWidth === tile && spriteImg.naturalHeight === tile) {
+        img.onload = () => applyLightboxSizing(img, true);
+        img.src = entry.sprite;
+        return;
+      }
       const canvas = document.createElement("canvas");
       canvas.width = tile;
       canvas.height = tile;
