@@ -8559,7 +8559,7 @@ function monogramTextProblem(text) {
   return "";
 }
 // Inline CSS that shows text in a Monogram Font option's look-alike web font
-// (!important to beat the site-wide font rule in style.css).
+// (!important to beat the site-wide Montserrat rule in style.css).
 function monogramFontStyle(opt) {
   return "font-family:" + opt.css.replace(/'/g, "&#39;") + " !important;font-weight:" + (opt.weight || 400) + ";--mono-scale:" + (opt.size || 1) + ";";
 }
