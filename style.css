@@ -3464,8 +3464,8 @@ html[data-brand="sw"].hero-video-on .hero #heroStartDesigningBtn span{color:#1A1
    outlined pill buttons near the bottom and small caps footer links.
    Phones and tablets: the tall photo fills the screen, nothing scrolls.
    Desktop: cream wall on the left with the text, photo on the right. */
-html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:#F7ECE3;}
-html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{position:absolute;inset:0;opacity:1;background:#F7ECE3 url("./assets/home/home-bg-tall.jpg?v=20261117landing") 58% 50%/cover no-repeat;}
+html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:#F7F5F1;}
+html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{position:absolute;inset:0;opacity:1;background:#F7F5F1 url("./assets/home/home-bg-tall.jpg?v=20261227ivory") 58% 50%/cover no-repeat;}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > nav{flex:none;}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .logo-block::after{content:"";align-self:center;width:1px;height:62px;margin-left:clamp(14px,4vw,34px);background:linear-gradient(180deg,rgba(168,122,69,0),#A87A45 18%,#A87A45 82%,rgba(168,122,69,0));}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .nav-inner{justify-content:flex-start;}
@@ -3498,9 +3498,9 @@ html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(
 @media(min-width:901px){
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){--home-tw:min(520px,42vw);--home-tm:max(24px,calc((100vw - 1180px) / 2));--home-fade:max(calc(100vw - 100vh * 1.02 + 20px),calc(var(--home-tm) + var(--home-tw) - 100px));}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{background:
-    linear-gradient(90deg,#F7ECE3 var(--home-fade),rgba(247,236,227,0.55) calc(var(--home-fade) + 140px),rgba(247,236,227,0) calc(var(--home-fade) + 320px)),
-    url("./assets/home/home-bg-wide.jpg?v=20261117landing") right center/auto 100% no-repeat,
-    #F7ECE3;}
+    linear-gradient(90deg,#F7F5F1 var(--home-fade),rgba(247,245,241,0.55) calc(var(--home-fade) + 140px),rgba(247,245,241,0) calc(var(--home-fade) + 320px)),
+    url("./assets/home/home-bg-wide.jpg?v=20261227ivory") right center/auto 100% no-repeat,
+    #F7F5F1;}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-text{width:var(--home-tw);margin-left:var(--home-tm);padding:clamp(40px,14vh,160px) 0 clamp(40px,10vh,110px);justify-content:flex-start;}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero h1{font-size:clamp(24px,2.5vw,42px);}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-cta{margin-top:clamp(40px,9vh,90px);max-width:360px;}
@@ -3643,7 +3643,7 @@ html[data-brand="scott"] #howItWorksStartBtn{background:var(--glass-dark) !impor
      (Daniel, 2026-11-17: "make the letters and buttons much smaller like
      before"); only the photo and where the text sits follow the mockup. */
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){--home-tm:calc(37vw - var(--home-tw) / 2);}
-  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{background:url("./assets/home/home-bg-xwide.jpg?v=20261117wide2") 12% 50%/cover no-repeat,#FBF4EE;}
+  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{background:url("./assets/home/home-bg-xwide.jpg?v=20261227ivory") 12% 50%/cover no-repeat,#F7F5F1;}
 }
 
 /* Fabric step: quiet "Show: All · Solid · Pinstripe ..." type filter (2026-11-17). */

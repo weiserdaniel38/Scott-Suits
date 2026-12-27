@@ -9396,7 +9396,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         '<button type="button" class="wiz-back">&larr; Back</button>' +
         '<div class="wiz-price"></div>' +
         '<button type="button" class="wiz-next btn-primary"></button>' +
-        '<button type="button" class="wiz-more" tabindex="-1">More options <span aria-hidden="true">&darr;</span></button>';
+        '<button type="button" class="wiz-more" tabindex="-1">More options<span aria-hidden="true">&darr;</span></button>';
       wizBar.querySelector(".wiz-back").onclick = wizGoBack;
       wizBar.querySelector(".wiz-more").onclick = () => {
         window.scrollBy({ top: Math.round(window.innerHeight * 0.6), behavior: "smooth" });
