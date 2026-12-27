@@ -7944,10 +7944,9 @@ function isZoomCategory(key) {
 
 // Resolves the higher-quality image to swap in once the lightbox is open,
 // for the two zoom categories that DON'T need Fabric's sprite+canvas system:
-// - Felt Color: every option's own `img` already IS the best quality
-//   available (there's no separate, higher-res source to crop from -- see
-//   fabric-zoom-full-quality-status.md's notes on the felt supplier photos'
-//   native resolution), so there's nothing to swap to; returns null.
+// - Felt Color: the patterned felts have a `zoomImg` (catalog.js), the whole
+//   photographed piece, so the pattern can be judged. The solid felts' own
+//   `img` is already the best there is; returns null.
 // - Lining: LINING_ZOOM_MAP (catalog.js) points every lining at its own
 //   full-size square crop from the supplier catalog. A code with no entry
 //   falls back to its grid image, same as Felt.
@@ -7957,6 +7956,10 @@ function isZoomCategory(key) {
 function zoomUpgradeSrc(catKey, code) {
   if (catKey === "lining" && typeof LINING_ZOOM_MAP !== "undefined" && LINING_ZOOM_MAP[code]) {
     return LINING_ZOOM_MAP[code];
+  }
+  if (catKey === "feltColor") {
+    const felt = JACKET_CATALOG.feltColor.options.find((o) => o.name === code);
+    return (felt && felt.zoomImg) || null;
   }
   return null;
 }
