@@ -273,7 +273,7 @@
   }
   function imgBad(url) { return !!(imgs[url] && imgs[url].state === "bad"); }
   function texUrlFor(fabricOpt) {
-    return fabricOpt && fabricOpt.img ? fabricOpt.img.replace("jacket-fabric-", "jacket-cloth-").replace(/\.jpg$/, ".webp?v=1") : null;
+    return fabricOpt && fabricOpt.img ? fabricOpt.img.replace("jacket-fabric-", "jacket-cloth-").replace(/\.jpg$/, ".webp?v=2") : null;
   }
 
   // ---- Paints (fabric / lining) -------------------------------------------

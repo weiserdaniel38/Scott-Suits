@@ -10486,7 +10486,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       if (cloth && t.opt.img) {
         const photo = cloth.src;
         cloth.onerror = () => { cloth.onerror = null; cloth.src = photo; };
-        cloth.src = t.opt.img.replace("jacket-fabric-", "fabric-chip-").replace(/\.jpg$/, ".webp?v=1");
+        cloth.src = t.opt.img.replace("jacket-fabric-", "fabric-chip-").replace(/\.jpg$/, ".webp?v=2");
       }
       if (qaShowMyCost && adminCosts && !PRICES_HIDDEN) {
         const line = document.createElement("span");
