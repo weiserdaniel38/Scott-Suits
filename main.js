@@ -9364,13 +9364,77 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     if (!sameStep) optionsEl.scrollTop = 0;
     centerPicked(sameStep);
   }
+  // Phones, normal view: every choice of a step on one screen wherever the
+  // drawings stay big enough to read (Daniel, 2026-12-27: "make all options
+  // fit on one screen wherever possible"). Tries two to four across and keeps
+  // the one with the biggest drawings; if they come out too small it drops the
+  // group headings, and if that is not enough
+  // the step scrolls, as short as it can be. Look: option-list.css (.fit-grid).
+  const FIT_MIN = 44;
+  function fitGrid() {
+    const grid = Array.from(optionsEl.children).find((e) => e.classList.contains("opt-grid"));
+    if (!grid) return;
+    const isFamily = grid.classList.contains("color-family-grid");
+    const on = document.documentElement.getAttribute("data-brand") === "scott" && window.innerWidth <= 760 && !stageOnNow() &&
+      !grid.classList.contains("fabric-palette-grid") && (isFamily || !optionsEl.classList.contains("color-list")) && grid.offsetParent;
+    const cards = Array.from(grid.querySelectorAll(".opt-card"));
+    if (!on || !cards.length) { grid.classList.remove("fit-grid", "fit-plain", "fit-full"); return; }
+    grid.classList.add("fit-grid");
+    // The screen with the browser's bars showing, so it fits from the start.
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;top:0;height:100vh;height:100svh;visibility:hidden";
+    document.body.appendChild(probe);
+    const screenH = probe.offsetHeight;
+    probe.remove();
+    let top = 0; // where it rests, not where the step's slide-in has it now
+    for (let e = grid; e; e = e.offsetParent) top += e.offsetTop;
+    const room = screenH - top - wizBar.offsetHeight - 8;
+    // Without headings the short names only do if no two are the same.
+    const short = cards.map((c) => (c.querySelector(".txt-brief") || c.querySelector(".opt-name") || c).textContent.trim());
+    const clear = new Set(short).size === short.length;
+    const set = (cols, pic, plain) => {
+      grid.dataset.cols = cols;
+      grid.style.setProperty("--fit-pic", pic + "px");
+      grid.classList.toggle("fit-plain", plain);
+      grid.classList.toggle("fit-full", plain && !clear);
+    };
+    const best = (plain) => {
+      let b = { pic: 0 };
+      for (let cols = 2; cols <= 4; cols++) {
+        if (cols === 3 && cards.length === 4) continue; // never three and one
+        set(cols, 0, plain);
+        const rows = new Set(cards.map((c) => c.offsetTop)).size;
+        const pic = Math.floor(Math.min((room - grid.offsetHeight) / rows, cards[0].clientWidth - 8, 150));
+        if (pic > b.pic) b = { cols: cols, pic: pic, plain: plain };
+      }
+      return b;
+    };
+    let b = best(false);
+    const heads = !!grid.querySelector(".opt-section-divider");
+    if (b.pic < 64 && heads) { const p = best(true); if (p.pic > b.pic) b = p; }
+    if (b.pic < (isFamily ? 30 : FIT_MIN)) b = heads ? { cols: 4, pic: 72, plain: true } : { cols: 3, pic: 96, plain: false };
+    set(b.cols, b.pic, b.plain);
+  }
   optionsEl.addEventListener("scroll", syncRowNav, true);
   window.addEventListener("resize", syncRowNav);
+  // Also when the step first appears or the phone is turned.
+  if (window.ResizeObserver) {
+    let fitWidth = 0;
+    new ResizeObserver(() => {
+      if (optionsEl.offsetWidth === fitWidth) return;
+      fitWidth = optionsEl.offsetWidth;
+      if (fitWidth) requestAnimationFrame(fitGrid);
+    }).observe(optionsEl);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitGrid);
   if (window.MutationObserver) {
     new MutationObserver((list) => {
       // Skip the change made by adding the arrow line itself.
       const own = list.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n === rowNavEl || (n.classList && n.classList.contains("row-nav"))));
-      if (!own) syncRow();
+      if (own) return;
+      syncRow();
+      fitGrid();
+      requestAnimationFrame(fitGrid); // once the lines above have settled
     }).observe(optionsEl, { childList: true });
   }
 
@@ -10873,7 +10937,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       if (now === was) return;
       was = now;
       if (keys.some((k) => catalog[k].inlineWith === activeTab && catalog[k].defaultOption)) renderOptionsInPlace();
-      else syncRow();
+      else { syncRow(); fitGrid(); }
     }).observe(sec, { attributes: true, attributeFilter: ["class"] });
   })();
   // The real thread color for a color step: the picked color's hex, or for
