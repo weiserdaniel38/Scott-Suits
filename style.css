@@ -4160,6 +4160,17 @@ html[data-brand="sw"] .meas-list-tip-alert{color:#e2826e;}
 .designer.stage-on .txt-brief{display:inline;}
 .designer.stage-on :is(.inline-row-val,.back-to-families-btn + .sub){display:none !important;}
 
+/* Full preview cards are small, so a tag ("Recommended", "Standard") sits as
+   a quiet line under the option's name, never on top of the drawing
+   (Daniel 2026-12-26: "looks off"). */
+.designer.stage-on .designer-grid .opt-card:has(> .opt-badge):not(#fit){display:flex;flex-direction:column;}
+.designer.stage-on .designer-grid .opt-card > .opt-badge:not(#fit#fit#fit#fit#fit){order:5;position:static;align-self:center;max-width:100%;margin:-3px 0 7px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--brass) !important;font-size:10px;line-height:1.2;letter-spacing:0.02em;text-transform:none;text-align:center;-webkit-backdrop-filter:none;backdrop-filter:none;}
+/* The normal view on Scott's: "Recommended" has no background any more, so it
+   goes under the name too instead of over the drawing. */
+html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card:has(> .opt-badge-rec):not(#fit){display:flex;flex-direction:column;}
+html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .opt-badge-rec:not(#fit#fit#fit#fit#fit#fit){order:5;position:static;align-self:flex-start;margin:-6px 0 9px;padding:0 12px;font-size:11px;line-height:1.2;letter-spacing:0.02em;text-transform:none;}
+@media (min-width:900px){html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .opt-badge-rec:not(#fit#fit#fit#fit#fit#fit){padding:0 16px;}}
+
 /* === FULL PREVIEW ON PHONES: EVERYTHING FITS (Daniel, 2026-12-26) ===
    "When selecting options on full preview the scrolling is awkward, not
    centered and not easy to see and select." The step fills the space between
