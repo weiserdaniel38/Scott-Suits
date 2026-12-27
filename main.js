@@ -10367,10 +10367,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   const typeBrowse = {};
   let fabricTypeFilter = null; // Fabric step "Show" filter (null = all types)
   function renderColorFirstOptions(cat, gridId, descriptionHtml) {
-    // Every fabric laid out as its own flat color tile, like a paint palette:
-    // the tile is the palette color the fabric is filed under (an
-    // approximation -- the real photo shows in the zoom), the fabric's name
-    // sits on it in spaced capitals. Whole grid ordered darkest to lightest. Tapping a tile opens the zoom with Confirm.
+    // Every fabric laid out as its own small swatch of the real cloth, its
+    // name under it in spaced capitals. Whole grid ordered darkest to lightest. Tapping a tile opens the zoom with Confirm.
     // Quiet "Show: All · Solid · Pinstripe ..." line above the grid (Daniel,
     // 2026-11-17: sort fabrics by type, "make it a subtle option"). The pick
     // is kept while the customer moves between steps. Types come from each fabric's own
@@ -10408,7 +10406,6 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // Darkness: each fabric's OWN measured darkness (OKLab lightness of its
     // sampled photo color, opt.hex) -- see the grouping/sort below.
     const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-    const gam = (v) => { v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(v * 255))); };
     const toLab = (h) => {
       const n = parseInt(String(h || "#808080").replace("#", ""), 16);
       const r = lin((n >> 16) & 255), g = lin((n >> 8) & 255), b = lin(n & 255);
@@ -10417,11 +10414,6 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       const s2 = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
       return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s2, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s2, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s2];
     };
-    const fromLab = (L, A, B) => {
-      const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3), m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3), s2 = Math.pow(L - 0.0894841775 * A - 1.291485548 * B, 3);
-      const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s2, g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s2, b = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s2;
-      return "#" + [gam(r), gam(g), gam(b)].map((v) => v.toString(16).padStart(2, "0")).join("");
-    };
     const tiles = [];
     cat.colorFirst.forEach((g) => {
       g.patterns.filter((b) => !fabricTypeFilter || b.name === fabricTypeFilter).reduce((all, b) => all.concat(b.options), []).forEach((opt) => {
@@ -10429,7 +10421,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         // already this customer's pick.
         if (fabricHiddenForCustomer(opt, order[activeTab])) return;
         const lab = toLab(opt.hex || g.swatchHex);
-        tiles.push({ opt, group: g.name, L: lab[0], hue: Math.atan2(lab[2], lab[1]), chroma: Math.hypot(lab[1], lab[2]) });
+        tiles.push({ opt, group: g.name, L: lab[0] });
       });
     });
     // Grouping: fabrics are kept together by color family (blacks/charcoals,
@@ -10450,12 +10442,10 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // No prices shown (brand.js): one group, by color only.
     tiles.forEach((t) => { t.tier = PRICES_HIDDEN ? 0 : fabricTierOf(t.opt.name); });
     tiles.sort((x, y) => x.tier - y.tier || famRank(x.fam) - famRank(y.fam) || x.L - y.L || (x.opt.displayName || x.opt.name).localeCompare(y.opt.displayName || y.opt.name));
-    // Display: each tile shows the fabric's REAL color (hue + chroma from its
-    // photo), only lifted in lightness so dark fabrics are distinguishable.
-    // The lift is one monotonic curve over the real lightness, so the tile
-    // order stays exactly the real dark -> light order, and chroma is scaled
-    // with the lift so navy still reads navy, burgundy reads burgundy, etc.
-    const Ls = tiles.map((t) => t.L), Lmin = Math.min.apply(null, Ls), Lmax = Math.max.apply(null, Ls);
+    // Display: each tile is the real cloth (assets/fabric-chip-*.webp, 6 cm of
+    // the same fabric the suit picture wears, scripts/make_jacket_cloth.py)
+    // in its true color, with the name underneath so nothing covers the
+    // pattern (Daniel 2026-12-27: "Fix the swatches too").
     let lastTier = null;
     const divider = (cls, text) => {
       const h = document.createElement("h4");
@@ -10481,14 +10471,16 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         lastTier = t.tier;
         divider("opt-section-divider", priceText(t.tier) + (qaShowMyCost && adminCosts ? tierProfitText(t.tier) : ""));
       }
-      const u = Lmax > Lmin ? (t.L - Lmin) / (Lmax - Lmin) : 0;
-      const L = 0.17 + 0.79 * Math.pow(u, 0.75);
-      const C = Math.min(0.09, t.chroma * Math.pow(L / Math.max(t.L, 0.05), 0.7));
-      const tint = fromLab(L, C * Math.cos(t.hue), C * Math.sin(t.hue));
       renderSwatchCard(cat, t.opt, grid);
       const card = grid.lastElementChild;
       if (!card) return;
-      card.classList.add("fabric-tile");
+      card.classList.add("fabric-tile", "cloth-tile");
+      const cloth = card.querySelector("img.opt-swatch");
+      if (cloth && t.opt.img) {
+        const photo = cloth.src;
+        cloth.onerror = () => { cloth.onerror = null; cloth.src = photo; };
+        cloth.src = t.opt.img.replace("jacket-fabric-", "fabric-chip-").replace(/\.jpg$/, ".webp?v=1");
+      }
       if (qaShowMyCost && adminCosts && !PRICES_HIDDEN) {
         const line = document.createElement("span");
         line.className = "my-cost-tile";
@@ -10498,8 +10490,6 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         line.textContent = cost == null ? "cost ?" : "cost " + moneyText(cost) + " \u00b7 make " + moneyText(myCostProfit(price, cost));
         card.appendChild(line);
       }
-      card.style.background = tint;
-      card.style.color = L > 0.62 ? "#1c1814" : "#ffffff";
     });
   }
 
