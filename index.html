@@ -182,12 +182,13 @@
 <meta name="twitter:image" content="https://scottssuits.com/assets/share-image.jpg?v=20261227tight">
 <link rel="stylesheet" href="./style.css?v=20261227cloth">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="./brand.js?v=20261227ring"></script>
+<script src="./brand.js?v=20261227yours2"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
 <link rel="stylesheet" href="./glass.css?v=20261224ivory2">
 <link rel="stylesheet" href="./header.css?v=20261227footer">
 <link rel="stylesheet" href="./no-pills.css?v=20261227row">
 <link rel="stylesheet" href="./suit-type-list.css?v=20261227home">
+<link rel="stylesheet" href="./option-list.css?v=20261227b">
 <link rel="stylesheet" href="./landing-thread.css?v=20261227replay">
 </head>
 <body class="home-page">
@@ -269,7 +270,7 @@
 <section class="order-done-page" id="orderDoneNotice" role="status" hidden>
   <div class="order-done-card">
     <div class="hero-eyebrow" id="orderDoneEyebrow">Order confirmed</div>
-    <h2 id="orderDoneTitle">Order received. Thank you!</h2>
+    <h2 id="orderDoneTitle">Thank you! We have your order.</h2>
     <p id="orderDoneText"></p>
     <!-- "Your finished suit": filled in by renderSuitPreview() in main.js,
          only once the generate-suit-image function answers that it's set up. -->
@@ -553,12 +554,12 @@
     <div class="level-grid">
       <button type="button" class="level-card" data-pieces="2">
         <img class="level-img" src="./assets/suit-type-full-suit.png?v=20261101fast" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
-        <span class="level-text"><span class="level-name">Two-Piece</span><span class="level-desc">Jacket and pants.</span></span>
+        <span class="level-text"><span class="level-name">Two-Piece</span><span class="level-desc"><span class="type-sw">Jacket and pants.</span><span class="type-scott">Your jacket and pants</span></span></span><span class="level-side type-scott" id="twoPieceFrom"></span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="level-card" data-pieces="3">
         <img class="level-img" src="./assets/suit-type-three-piece.png?v=20261118tp" alt="" width="395" height="291"><span class="level-divider" aria-hidden="true"></span>
-        <span class="level-text"><span class="level-name">Three-Piece</span><span class="level-desc">Jacket, vest and pants.</span></span>
+        <span class="level-text"><span class="level-name">Three-Piece</span><span class="level-desc"><span class="type-sw">Jacket, vest and pants.</span><span class="type-scott">Your jacket, vest and pants</span></span></span><span class="level-side type-scott" id="threePieceFrom"></span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
     </div>
@@ -566,22 +567,22 @@
   </div>
   <div class="level-picker" id="levelPicker" hidden>
     <span class="suit-type-eyebrow">Your <span id="levelPickerWhat">suit</span></span>
-    <h2>How much do you want to choose?</h2>
+    <h2>How much would you like to choose?</h2>
     <p class="level-price-note"><b>Same price whichever you pick.</b> You can change anything later.</p>
     <div class="level-grid">
       <button type="button" class="level-card" data-level="minimal">
         <img class="level-img" src="./assets/level-minimal.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
-        <span class="level-text"><span class="level-name">Minimal</span><span class="level-desc">Just pick a fabric. About 1 minute.</span></span>
+        <span class="level-text"><span class="level-name">Minimal</span><span class="level-desc"><span class="type-sw">Just pick a fabric. About 1 minute.</span><span class="type-scott">You pick the basics, we do the rest</span></span></span><span class="level-side type-scott">1 minute</span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="level-card level-card-rec" data-level="basic">
         <img class="level-img" src="./assets/level-basic.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
-        <span class="level-text"><span class="level-name level-name-rec">Basic<span class="level-rec">Recommended</span></span><span class="level-desc">Pick the main things. About 5 minutes.</span></span>
+        <span class="level-text"><span class="level-name level-name-rec">Basic<span class="level-rec">Recommended</span></span><span class="level-desc"><span class="type-sw">Pick the main things. About 5 minutes.</span><span class="type-scott">You pick the main things, we finish it</span></span></span><span class="level-side type-scott">5 minutes</span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="level-card" data-level="advanced">
         <img class="level-img" src="./assets/level-advanced.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
-        <span class="level-text"><span class="level-name">Advanced</span><span class="level-desc">Pick every detail. About 10 minutes.</span></span>
+        <span class="level-text"><span class="level-name">Advanced</span><span class="level-desc"><span class="type-sw">Pick every detail. About 10 minutes.</span><span class="type-scott">Every detail is yours to pick</span></span></span><span class="level-side type-scott">10 minutes</span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
     </div>
@@ -676,7 +677,7 @@
        checkout before paying (see addToCartMeasureLater() in main.js). -->
   <div class="preview-cart-choice">
     <button type="button" class="preview-add-cart" id="addToCartFromPreviewBtn">Add to cart</button>
-    <p class="preview-cart-note" id="previewCartNote">Add your measurements later, before you pay.</p>
+    <p class="preview-cart-note" id="previewCartNote">No rush. Add your measurements any time before you pay.</p>
     <p class="preview-cart-note preview-cart-done" id="previewCartDone" role="status" hidden>In your cart. <button type="button" class="preview-view-cart" id="previewViewCartBtn">View cart</button><span id="previewCartMeasLine"><br>Add your measurements before you pay.</span></p>
     <button type="button" class="preview-wishlist" id="saveToWishlistBtn">Save to wishlist</button>
   </div>
@@ -800,7 +801,7 @@
 
   <div class="size-estimate" id="sizeEstimateBox">
     <button type="button" class="size-estimate-toggle" id="sizeEstimateToggleBtn">
-      <span>Don't know your exact measurements?</span>
+      <span>Not sure of your measurements? We'll help.</span>
       <span class="size-estimate-toggle-cta">Estimate from your standard size</span>
     </button>
     <div class="size-estimate-panel" id="sizeEstimatePanel" hidden>
@@ -913,7 +914,7 @@
        renderCheckoutMeasureNotice() in main.js). -->
   <div class="checkout-measure-notice" id="checkoutMeasureNotice" hidden></div>
   <div class="meas-intro">
-    <h3 id="persIntroTitle">Where should we send it?</h3>
+    <h3 id="persIntroTitle">Where should we send your order?</h3>
   </div>
 
   <div class="pers-grid">
@@ -929,7 +930,7 @@
       <label for="customerEmail">Email</label>
       <div class="measure-input-wrap"><input type="email" id="customerEmail" placeholder="Email address" autocomplete="email"></div>
     </div>
-    <p class="email-promise pers-email-promise">Your email is used only for order updates, never marketing.</p>
+    <p class="email-promise pers-email-promise">We'll only email you about your order, never marketing.</p>
     <div class="pers-ship-fields" id="shipAddressFields">
     <div class="measure-field pers-full address-field-with-suggestions">
       <label for="shippingAddress1">Street address</label>
@@ -1054,12 +1055,12 @@
       <h2 id="howItWorksTitle">How It Works</h2>
     </div>
     <ol class="how-it-works-list">
-      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img src="./assets/hiw-icon-jacket.png?v=20261006h" alt="Jacket"></span><div class="hiw-step-body"><span class="hiw-num">Step 1</span><h3>Choose what you're building</h3><p>A full suit from $350, a jacket from $275, or pants from $150.</p></div></li>
-      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img src="./assets/hiw-icon-pants.png?v=20261006h" alt="Pants"></span><div class="hiw-step-body"><span class="hiw-num">Step 2</span><h3>Design every detail</h3><p>Pick your fabric (it sets the price), then lapel, pockets, buttons and lining. All options included.</p></div></li>
+      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img src="./assets/hiw-icon-jacket.png?v=20261006h" alt="Jacket"></span><div class="hiw-step-body"><span class="hiw-num">Step 1</span><h3>Tell us what you'd like</h3><p>A full suit from $350, a jacket from $275, or pants from $150.</p></div></li>
+      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img src="./assets/hiw-icon-pants.png?v=20261006h" alt="Pants"></span><div class="hiw-step-body"><span class="hiw-num">Step 2</span><h3>Make every detail yours</h3><p>Pick your fabric (it sets the price), then lapel, pockets, buttons and lining. All options included.</p></div></li>
       <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 3</span><h3>See your suit before you buy</h3><p>Sign in for a free picture of your finished suit.</p></div></li>
       <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 4</span><h3>Add your measurements</h3><p>Measure a suit that fits, measure your body, or start from your usual size.</p></div></li>
       <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 14.5h4"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 5</span><h3>Choose delivery and pay</h3><p>Ship to your door or pick up free in store. Pay by card, Apple Pay, Google Pay or Klarna.</p></div></li>
-      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 6</span><h3>Follow your suit and reorder anytime</h3><p>Track it in My Account. Reorder in one tap.</p></div></li>
+      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 6</span><h3>We keep you posted</h3><p>Follow your suit in My Account. Reorder in one tap.</p></div></li>
     </ol>
     <div class="hiw-foot">
       <button class="btn-primary how-it-works-cta" id="howItWorksStartBtn">Start Designing<span aria-hidden="true">&rarr;</span></button>
@@ -1084,7 +1085,7 @@
 
     <div id="accountLoggedOutView">
       <p class="account-intro" id="accountIntro"></p>
-      <p class="email-promise">Your email is used only for order updates, never marketing.</p>
+      <p class="email-promise">We'll only email you about your order, never marketing.</p>
 
       <!-- Google sign-in works the same whether this is someone's first visit
            or their tenth -- Supabase creates the account automatically the
@@ -1446,10 +1447,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="./config.js?v=20261022protect"></script>
-<script src="./catalog.js?v=20261227words"></script>
+<script src="./catalog.js?v=20261227yours2"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261030matte"></script>
-<script src="./main.js?v=20261227cloth"></script>
+<script src="./main.js?v=20261227yours2"></script>
 <script src="./fit-quiz.js?v=20261225thigh"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
