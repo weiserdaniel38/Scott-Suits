@@ -53,4 +53,5 @@ html[data-brand="scott"] .preview-switch-btn:not(#np#np#np#np#np){background:non
 
 /* Step names under the suit picture: plain words, the current one underlined */
 html[data-brand="scott"] .designer.stage-on .wiz-seg:not(#np#np#np#np#np){background:none;border:0;border-bottom:1px solid transparent;border-radius:0;padding:7px 2px 5px;margin-right:12px;color:rgba(34,30,25,0.62);}
+html[data-brand="scott"] .designer.stage-on .wiz-seg-review:not(#np#np#np#np#np){background:var(--ink);margin:0 0 0 auto;padding-left:14px;box-shadow:-14px 0 12px -4px var(--ink),var(--row-bleed,0px) 0 0 var(--ink);}
 html[data-brand="scott"] .designer.stage-on .wiz-seg.current:not(#np#np#np#np#np){color:#74444D;border-bottom-color:#74444D;}
