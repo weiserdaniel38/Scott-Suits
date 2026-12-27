@@ -1,0 +1,6 @@
+/* The needle and thread on the landing page. See landing-thread.js. */
+html[data-brand="scott"] body.home-page .hero-text{position:relative;}
+.landing-thread{display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.landing-thread .lt-trail,.landing-thread .lt-line{fill:none;stroke:#74444D;stroke-width:1.1;}
+.landing-thread .lt-needle path{fill:#A87A45;}
+body:is(.designing,.order-done-view) .landing-thread{display:none !important;}
