@@ -27,3 +27,9 @@ body:is(.designing,.order-done-view) .landing-thread{display:none !important;}
 }
 html[data-brand="scott"] .hero-rule .lt-replay{position:absolute;z-index:1;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 html[data-brand="scott"] .hero-rule .lt-replay:focus-visible{outline:1px solid #A87A45;outline-offset:-6px;}
+
+/* Snow while the needle plays: soft grey-blue so it shows on the ivory page,
+   pale enough to read as white on the dark cloth. Never blocks a tap. */
+.landing-snow{position:fixed;inset:0;z-index:75;overflow:hidden;pointer-events:none;}
+.landing-snow svg{position:absolute;top:0;fill:none;stroke:#A9B8C6;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;will-change:transform;}
+body:is(.designing,.order-done-view) .landing-snow{display:none;}

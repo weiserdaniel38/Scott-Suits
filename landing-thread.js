@@ -173,6 +173,45 @@
     btn.style.setProperty("text-decoration-color", "rgba(116,68,77,0.22)", "important");
     startedAt = performance.now();
     draw(startedAt);
+    if (whole) letItSnow();
+  }
+
+  // Snow (Daniel, 2026-12-27: "subtle snowflakes for a winter vibe ... when the
+  // animation of the needle plays"). A light fall from the top of the screen
+  // each time the whole animation plays, December to February only. Every
+  // flake removes itself once it has fallen.
+  var FLAKE = "M12 1V23M2.5 6.5L21.5 17.5M2.5 17.5L21.5 6.5M9 3L12 6L15 3M9 21L12 18L15 21M3 10.5L7 9.2L6 5.2M21 13.5L17 14.8L18 18.8M3 13.5L7 14.8L6 18.8M21 10.5L17 9.2L18 5.2";
+  var snow = document.createElement("div");
+  snow.className = "landing-snow";
+  snow.setAttribute("aria-hidden", "true");
+  document.body.appendChild(snow);
+
+  function clearSnow() { snow.textContent = ""; }
+  function letItSnow() {
+    clearSnow();
+    var month = new Date().getMonth();
+    if ((month > 1 && month < 11) || !snow.animate) return;
+    var w = window.innerWidth, h = window.innerHeight, count = Math.round(Math.min(44, 16 + w / 45));
+    for (var n = 0; n < count; n++) {
+      // near flakes are bigger, clearer and faster than far ones
+      var near = Math.random(), size = 7 + near * 9, x = (n + Math.random()) / count * w;
+      var sway = 14 + Math.random() * 26, side = Math.random() < 0.5 ? -1 : 1, turn = side * (60 + Math.random() * 120);
+      var flake = document.createElementNS(NS, "svg");
+      flake.setAttribute("viewBox", "0 0 24 24");
+      flake.style.cssText = "left:" + x + "px;width:" + size + "px;height:" + size + "px;opacity:0";
+      make("path", { d: FLAKE }, flake);
+      snow.appendChild(flake);
+      var frames = [];
+      for (var k = 0; k <= 8; k++) {
+        var f = k / 8;
+        frames.push({
+          transform: "translate(" + Math.sin(f * Math.PI * 3) * sway * side + "px," + (f * (h + 40) - 20) + "px) rotate(" + f * turn + "deg)",
+          opacity: (0.35 + near * 0.4) * (f > 0.8 ? (1 - f) / 0.2 : 1)
+        });
+      }
+      flake.animate(frames, { duration: (h / 852) * 2000 + 7000 - near * 2500, delay: Math.random() * 4500, fill: "backwards" })
+        .onfinish = flake.remove.bind(flake);
+    }
   }
 
   // Coming back to the landing page or to this tab: sew the line again.
@@ -182,6 +221,7 @@
     if (on === wasOn) return;
     wasOn = on;
     rest();
+    clearSnow();
     if (on) { repeats = 0; timer = setTimeout(play, FIRST_DELAY, false); }
   }
   new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ["class"] });
