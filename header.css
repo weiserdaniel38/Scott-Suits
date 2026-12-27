@@ -1,0 +1,35 @@
+/* Scott's Suits top bar (Daniel, 2026-12-26). Loaded after
+   glass.css; the :not(#hd) only lifts these rules above the older per-page
+   header rules in style.css. The markup is finished by header.js. S.W. Atelier
+   is untouched. */
+
+/* === Top bar: logo centred, account and bag right, Start Over left === */
+html[data-brand="scott"] body nav:not(#hd#hd){border-bottom:1px solid rgba(34,30,25,0.07);box-shadow:none;}
+html[data-brand="scott"] body nav .nav-inner:not(#hd#hd){display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;max-width:none;padding:10px 32px;}
+html[data-brand="scott"] body nav .logo-block:not(#hd#hd){justify-self:center;margin:0;}
+html[data-brand="scott"] body nav .logo-block:not(#hd#hd)::after{content:none;}
+html[data-brand="scott"] body nav .nav-left{display:flex;align-items:center;gap:18px;justify-self:start;}
+html[data-brand="scott"] body nav .nav-right:not(#hd#hd){display:flex;align-items:center;justify-content:flex-end;width:auto;margin:0;gap:14px;justify-self:end;}
+html[data-brand="scott"] body nav .navlinks:not(#hd#hd){display:none;}
+
+html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd){width:40px;height:44px;}
+html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd) svg{width:23px;height:23px;stroke:#221E19;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
+html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd):hover svg{stroke:var(--brass);}
+
+html[data-brand="scott"] nav .nav-cart-btn:focus-visible{outline:1px solid #74444D;outline-offset:2px;}
+
+@media(max-width:900px){
+  html[data-brand="scott"] body nav .nav-inner:not(#hd#hd){padding:8px 14px;}
+  html[data-brand="scott"] body nav .nav-left{gap:4px;}
+  html[data-brand="scott"] body nav .nav-right:not(#hd#hd){gap:4px;}
+  html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd){width:38px;}
+  /* The bag already fills the right side, so the big Start Designing button on
+     the page itself is the one to use here. */
+  html[data-brand="scott"] body nav .nav-cta:not(#hd#hd){display:none;}
+}
+/* Phones: Start Over is plain small text so the logo can stay in the middle. */
+@media(max-width:600px){
+  html[data-brand="scott"] body nav .nav-startover-btn:not(#hd#hd#hd):not([hidden]){padding:10px 0;border:none;background:none;font-size:10px;line-height:1.2;white-space:nowrap;}
+  html[data-brand="scott"] body nav .nav-startover-btn:not(#hd#hd#hd)::before,html[data-brand="scott"] body nav .nav-startover-btn:not(#hd#hd#hd)::after{content:none;}
+  html[data-brand="scott"] body nav .nav-startover-btn .nav-startover-icon{display:none;}
+}
