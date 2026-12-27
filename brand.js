@@ -410,7 +410,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
   if (!standalone) return;
   var THRESHOLD = 70;
-  var startY = null, pull = 0, ring = null, busy = false;
+  var startY = null, pull = 0, ring = null, arc = null, bar = null, barMargin = 0, busy = false;
 
   function blocked(el) {
     if (document.documentElement.classList.contains("wiz-lock")) return true;
@@ -423,30 +423,44 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     }
     return false;
   }
+  // One thin line in the site's accent colour, no arrow and no shadow (Daniel,
+  // 2026-12-27: "Fix the refresh swirl to look more clean"). It draws itself
+  // into a circle as the page is pulled; a closed circle means let go. Then it
+  // shortens to an arc and turns until the page reloads. The page opens
+  // a gap under the top bar as it is pulled and the ring sits in that gap, inside the bar's own element, so it never covers the logo or a heading.
+  var CIRCLE = 2 * Math.PI * 10;
   function ensureRing() {
     if (ring) return ring;
     ring = document.createElement("div");
+    ring.className = "ss-ptr";
     ring.setAttribute("aria-hidden", "true");
-    ring.style.cssText = "position:fixed;left:50%;top:0;z-index:2147483000;width:38px;height:38px;margin-left:-19px;" +
-      "border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;align-items:center;" +
-      "justify-content:center;pointer-events:none;opacity:0;transform:translateY(-48px);";
-    ring.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B08D57" stroke-width="2.4" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
-    document.body.appendChild(ring);
+    ring.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">' +
+      '<circle cx="12" cy="12" r="10" opacity=".16"/>' +
+      '<circle class="ss-ptr-arc" cx="12" cy="12" r="10" stroke-linecap="round" transform="rotate(-90 12 12)"/></svg>';
+    arc = ring.querySelector(".ss-ptr-arc");
+    bar = document.querySelector("header, nav");
+    barMargin = parseFloat(getComputedStyle(bar).marginBottom) || 0;
+    if (getComputedStyle(bar).position === "static") bar.style.position = "relative";
+    bar.appendChild(ring);
     return ring;
   }
+  function draw(part) {
+    arc.style.strokeDasharray = CIRCLE * part + " " + CIRCLE;
+  }
+  function openGap(gap, ease) {
+    bar.style.transition = ease ? "margin-bottom .25s ease" : "none";
+    ring.style.transition = ease ? "transform .25s ease, opacity .25s ease" : "none";
+    bar.style.marginBottom = barMargin + gap + "px";
+    ring.style.transform = "translateY(" + (gap / 2 - 12) + "px)";
+    ring.style.opacity = String(Math.max(0, Math.min((gap - 14) / 16, 1)));
+  }
   function show(d) {
-    var r = ensureRing();
-    var p = Math.min(d / THRESHOLD, 1);
-    r.style.transition = "none";
-    r.style.opacity = String(p);
-    r.style.transform = "translateY(" + (Math.min(d, THRESHOLD * 1.4) - 40) + "px) rotate(" + Math.round(d * 3) + "deg)";
+    ensureRing();
+    openGap(Math.min(d, THRESHOLD * 1.4) * 0.55, false);
+    draw(Math.min(d / THRESHOLD, 1));
   }
   function hide() {
-    if (!ring) return;
-    ring.style.transition = "transform .2s ease, opacity .2s ease";
-    ring.style.opacity = "0";
-    ring.style.transform = "translateY(-48px)";
+    if (ring) openGap(0, true);
   }
 
   document.addEventListener("touchstart", function (e) {
@@ -466,10 +480,10 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     startY = null;
     if (pull >= THRESHOLD) {
       busy = true;
-      ring.style.transition = "transform .2s ease";
-      ring.style.transform = "translateY(" + (THRESHOLD - 30) + "px)";
-      ring.firstChild.style.animation = "ss-ptr-spin .7s linear infinite";
-      setTimeout(function () { location.reload(); }, 150);
+      openGap(46, true);
+      ring.classList.add("ss-ptr-busy");
+      draw(0.28);
+      setTimeout(function () { location.reload(); }, 300);
     } else {
       hide();
     }
@@ -478,6 +492,12 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
   var st = document.createElement("style");
-  st.textContent = "@keyframes ss-ptr-spin{to{transform:rotate(360deg)}}";
+  st.textContent =
+    ".ss-ptr{position:absolute;left:50%;top:100%;width:24px;height:24px;margin-left:-12px;color:var(--brass,#74444D);" +
+    "pointer-events:none;opacity:0;}" +
+    ".ss-ptr svg{display:block;}" +
+    ".ss-ptr-busy svg{animation:ss-ptr-spin .9s linear infinite;}" +
+    ".ss-ptr-busy .ss-ptr-arc{transition:stroke-dasharray .3s ease;}" +
+    "@keyframes ss-ptr-spin{to{transform:rotate(360deg)}}";
   document.head.appendChild(st);
 })();
