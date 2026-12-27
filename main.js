@@ -9366,10 +9366,11 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   }
   // Phones, normal view: every choice of a step on one screen wherever the
   // drawings stay big enough to read (Daniel, 2026-12-27: "make all options
-  // fit on one screen wherever possible"). Tries two to four across and keeps
-  // the one with the biggest drawings; if they come out too small it drops the
-  // group headings, and if that is not enough
-  // the step scrolls, as short as it can be. Look: option-list.css (.fit-grid).
+  // fit on one screen wherever possible", "try to keep it categorized too").
+  // Tries two to four across (five where there are group headings) and keeps
+  // the one with the biggest drawings; small groups stand side by side under
+  // their own headings. If the drawings come out too small the step scrolls.
+  // Look: option-list.css (.fit-grid).
   const FIT_MIN = 44;
   function fitGrid() {
     const grid = Array.from(optionsEl.children).find((e) => e.classList.contains("opt-grid"));
@@ -9377,9 +9378,44 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     const isFamily = grid.classList.contains("color-family-grid");
     const on = document.documentElement.getAttribute("data-brand") === "scott" && window.innerWidth <= 760 && !stageOnNow() &&
       !grid.classList.contains("fabric-palette-grid") && (isFamily || !optionsEl.classList.contains("color-list")) && grid.offsetParent;
-    const cards = Array.from(grid.querySelectorAll(".opt-card"));
-    if (!on || !cards.length) { grid.classList.remove("fit-grid", "fit-plain", "fit-full"); return; }
+    const items = Array.from(grid.children);
+    const cards = items.filter((e) => e.classList.contains("opt-card"));
+    if (!on || !cards.length) {
+      grid.classList.remove("fit-grid");
+      items.forEach((e) => { e.style.gridArea = ""; });
+      return;
+    }
     grid.classList.add("fit-grid");
+    // Groups: a heading and the cards under it.
+    const groups = [];
+    items.forEach((e) => {
+      if (e.classList.contains("opt-section-divider")) { groups.push({ head: e, cards: [] }); return; }
+      if (!groups.length) groups.push({ head: null, cards: [] });
+      const g = groups[groups.length - 1];
+      g.cards.push(e);
+      // Under its heading "Flap + Small Slit" only needs "+ Small Slit".
+      const name = g.head && e.querySelector(".txt-brief");
+      const group = name && [" + ", ", "].find((x) => name.textContent.startsWith(g.head.textContent + x));
+      if (group && !name.children.length) {
+        const cut = g.head.textContent.length + (group === ", " ? 2 : 1);
+        name.innerHTML = '<span class="txt-group">' + wizEsc(name.textContent.slice(0, cut)) + "</span>" + wizEsc(name.textContent.slice(cut));
+      }
+    });
+    const heads = groups.some((g) => g.head);
+    const place = (cols) => {
+      let row = 1, col = 1; // row: the band's heading line; its cards start below
+      groups.forEach((g, at) => {
+        const n = g.cards.length;
+        if (col > 1 && col - 1 + n > cols) { row += 2; col = 1; }
+        // The last group of a row runs on to the edge, a single card with it.
+        const next = groups[at + 1];
+        const last = n >= cols || !next || col - 1 + n + next.cards.length > cols;
+        const span = last ? cols - col + 1 : n;
+        if (g.head) { g.head.style.gridArea = row + " / " + col + " / auto / span " + span; g.head.classList.toggle("fit-next", col > 1); }
+        g.cards.forEach((c, i) => { c.style.gridArea = (row + 1 + Math.floor(i / cols)) + " / " + (col + (i % cols)) + (last && n === 1 ? " / auto / span " + span : ""); });
+        if (n > cols) { row += 1 + Math.ceil(n / cols); col = 1; } else col += n;
+      });
+    };
     // The screen with the browser's bars showing, so it fits from the start.
     const probe = document.createElement("div");
     probe.style.cssText = "position:fixed;top:0;height:100vh;height:100svh;visibility:hidden";
@@ -9389,31 +9425,21 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     let top = 0; // where it rests, not where the step's slide-in has it now
     for (let e = grid; e; e = e.offsetParent) top += e.offsetTop;
     const room = screenH - top - wizBar.offsetHeight - 8;
-    // Without headings the short names only do if no two are the same.
-    const short = cards.map((c) => (c.querySelector(".txt-brief") || c.querySelector(".opt-name") || c).textContent.trim());
-    const clear = new Set(short).size === short.length;
-    const set = (cols, pic, plain) => {
+    const set = (cols, pic) => {
       grid.dataset.cols = cols;
       grid.style.setProperty("--fit-pic", pic + "px");
-      grid.classList.toggle("fit-plain", plain);
-      grid.classList.toggle("fit-full", plain && !clear);
+      if (heads) place(cols);
     };
-    const best = (plain) => {
-      let b = { pic: 0 };
-      for (let cols = 2; cols <= 4; cols++) {
-        if (cols === 3 && cards.length === 4) continue; // never three and one
-        set(cols, 0, plain);
-        const rows = new Set(cards.map((c) => c.offsetTop)).size;
-        const pic = Math.floor(Math.min((room - grid.offsetHeight) / rows, cards[0].clientWidth - 8, 150));
-        if (pic > b.pic) b = { cols: cols, pic: pic, plain: plain };
-      }
-      return b;
-    };
-    let b = best(false);
-    const heads = !!grid.querySelector(".opt-section-divider");
-    if (b.pic < 64 && heads) { const p = best(true); if (p.pic > b.pic) b = p; }
-    if (b.pic < (isFamily ? 30 : FIT_MIN)) b = heads ? { cols: 4, pic: 72, plain: true } : { cols: 3, pic: 96, plain: false };
-    set(b.cols, b.pic, b.plain);
+    let best = { pic: 0 };
+    for (let cols = 2; cols <= (heads ? 5 : 4); cols++) {
+      if (cols === 3 && cards.length === 4 && !heads) continue; // never three and one
+      set(cols, 0);
+      const rows = new Set(cards.map((c) => c.offsetTop)).size;
+      const pic = Math.floor(Math.min((room - grid.offsetHeight) / rows, Math.min(...cards.map((c) => c.clientWidth)) - 8, 150));
+      if (pic > best.pic) best = { cols: cols, pic: pic };
+    }
+    if (best.pic < (isFamily ? 30 : FIT_MIN)) best = heads ? { cols: 5, pic: 58 } : { cols: 3, pic: 96 };
+    set(best.cols, best.pic);
   }
   optionsEl.addEventListener("scroll", syncRowNav, true);
   window.addEventListener("resize", syncRowNav);
