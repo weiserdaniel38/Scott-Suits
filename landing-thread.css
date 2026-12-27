@@ -4,3 +4,26 @@ html[data-brand="scott"] body.home-page .hero-text{position:relative;}
 .landing-thread .lt-trail,.landing-thread .lt-line{fill:none;stroke:#74444D;stroke-width:1.1;}
 .landing-thread .lt-needle path{fill:#A87A45;}
 body:is(.designing,.order-done-view) .landing-thread{display:none !important;}
+
+/* The Start Designing arrow bounces to the right for as long as the landing
+   page is open (Daniel, 2026-12-26: "have the start designing arrow bounce
+   repeatedly"). Still for visitors who ask for less motion. */
+@media (prefers-reduced-motion:no-preference){
+  html[data-brand="scott"] body.home-page:not(.designing) #heroStartDesigningBtn span[aria-hidden]{animation:start-arrow-bounce 1.5s infinite;}
+  /* the star turns now and then: tapping it plays the needle and thread again */
+  html[data-brand="scott"] body.home-page:not(.designing) .hero-rule:has(.lt-replay):not(.lt-playing)::after{animation:star-turn 6s ease-in-out infinite;}
+}
+@keyframes start-arrow-bounce{
+  0%{transform:translateX(0);animation-timing-function:cubic-bezier(.2,.6,.35,1);}
+  28%{transform:translateX(10px);animation-timing-function:cubic-bezier(.6,0,.8,.4);}
+  52%{transform:translateX(0);animation-timing-function:cubic-bezier(.2,.6,.35,1);}
+  66%{transform:translateX(4px);animation-timing-function:cubic-bezier(.6,0,.8,.4);}
+  80%,100%{transform:translateX(0);}
+}
+@keyframes star-turn{
+  0%,70%{transform:translate(-50%,-50%) rotate(0) scale(1);}
+  82%{transform:translate(-50%,-50%) rotate(90deg) scale(1.35);}
+  94%,100%{transform:translate(-50%,-50%) rotate(180deg) scale(1);}
+}
+html[data-brand="scott"] .hero-rule .lt-replay{position:absolute;z-index:1;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+html[data-brand="scott"] .hero-rule .lt-replay:focus-visible{outline:1px solid #A87A45;outline-offset:-6px;}
