@@ -4224,3 +4224,20 @@ html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .op
 /* very small phones: the help line makes room for the cards */
 @media (max-width:899px) and (max-height:599px){.designer.stage-on .designer-grid .cat-description{display:none;}.designer.stage-on .designer-grid > .suit-stage{min-height:140px;}}
 @media (min-width:900px){.row-nav,.row-arrows{display:none;}}
+
+/* === FABRIC STEP: REAL CLOTH SWATCHES (Daniel, 2026-12-27) ===
+   Each fabric shows a small piece of its real cloth (assets/fabric-chip-*)
+   with the name under it, instead of a flat, lightened colour with the name
+   on top. Matte: no shine, tint or tilt over the cloth. */
+.designer-grid .fabric-palette-grid:has(.cloth-tile){gap:10px 8px;}
+html .designer-grid .fabric-palette-grid .opt-card.fabric-tile.cloth-tile:not(#fit){height:auto;padding:0;border:0;outline:0;border-radius:0;background:none;box-shadow:none;transform:none;overflow:visible;justify-content:flex-start;color:var(--ivory);}
+html .designer-grid .fabric-palette-grid .cloth-tile:not(#fit)::after{content:none;}
+.designer-grid .fabric-palette-grid .cloth-tile:not(#fit) > .chip-ripple{display:none;}
+.designer-grid .fabric-palette-grid .cloth-tile:not(#fit) > .opt-swatch{display:block;flex:none;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;padding:0;margin:0 0 5px;border:0;border-radius:8px;background:none;box-shadow:0 0 0 1px rgba(0,0,0,0.10);}
+.designer-grid .fabric-palette-grid .cloth-tile.selected:not(#fit) > .opt-swatch{outline:2px solid var(--brass);outline-offset:2px;}
+html .designer-grid .fabric-palette-grid .cloth-tile:not(#fit) > .opt-name{width:100%;margin:0;padding:0;color:inherit;font-size:9px;font-weight:500;line-height:1.25;letter-spacing:0.4px;}
+html .designer-grid .fabric-palette-grid .cloth-tile.selected:not(#fit) > .opt-name{margin-top:2px;color:var(--brass);}
+@media (min-width:700px){
+  .designer-grid .fabric-palette-grid:has(.cloth-tile){gap:14px 10px;}
+  html .designer-grid .fabric-palette-grid .cloth-tile:not(#fit) > .opt-name{font-size:10px;}
+}

@@ -12,8 +12,11 @@ own pattern repeats, and the two ends are joined along the least visible seam.
   - Colour: each tile keeps the exact average colour of its photo.
 
 Output: assets/jacket-cloth-<slug>.webp (slug of the jacket-fabric-*.jpg).
+Also the small swatches of the Fabric step, assets/fabric-chip-<slug>.webp:
+CHIP_CM of the same cloth, with its lines centred.
 Needs numpy, opencv-python-headless, Pillow and node. From the repo root:
   python3 scripts/make_jacket_cloth.py [code,code]
+  python3 scripts/make_jacket_cloth.py --chips   (only the small swatches)
 """
 import json
 import os
@@ -28,6 +31,8 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_PX_CM = 150
 PX_CM = 64
+CHIP_CM = (6, 4)
+CHIP_PX = (264, 176)
 OVER = 36  # overlap joined by the seam, in tile pixels
 
 JS = """const s=require('fs').readFileSync(process.argv[1],'utf8');
@@ -157,6 +162,39 @@ def wrap_blur(a, s):
     return cv2.GaussianBlur(b, (0, 0), s)[p:-p, p:-p]
 
 
+def slug_of(f):
+    return os.path.basename(f["img"]).replace("jacket-fabric-", "").replace(".jpg", "")
+
+
+def centred(profile, n):
+    """The start of the n-long piece that looks the most alike both ways."""
+    p = profile - profile.mean()
+    best = (-9, 0)
+    for x in range(len(p)):
+        q = np.take(p, range(x, x + n), mode="wrap")
+        best = max(best, ((q * q[::-1]).mean() / (q.var() + 1e-6), x))
+    return best[1]
+
+
+def chip(f):
+    """The Fabric step's small swatch, from the finished tile."""
+    if not f["z"]:
+        return f["name"], "no photo"
+    path = os.path.join(ROOT, "assets", "jacket-cloth-" + slug_of(f) + ".webp")
+    a = np.asarray(Image.open(path).convert("RGB"))
+    w, h = CHIP_CM[0] * PX_CM, CHIP_CM[1] * PX_CM
+    x = y = 0
+    if f["pattern"] != "Solid":
+        g = cv2.GaussianBlur(gray(a.astype(np.float32)), (0, 0), 2)
+        x = centred(g.mean(0), w)
+        if f["pattern"] == "Plaid":
+            y = centred(g.mean(1), h)
+    a = a.take(range(y, y + h), 0, mode="wrap").take(range(x, x + w), 1, mode="wrap")
+    im = Image.fromarray(a).resize(CHIP_PX, Image.LANCZOS)
+    im.save(os.path.join(ROOT, "assets", "fabric-chip-" + slug_of(f) + ".webp"), "WEBP", quality=82, method=6)
+    return f["name"], "chip"
+
+
 def build(f):
     if not f["z"]:
         return f["name"], "no photo"
@@ -182,18 +220,19 @@ def build(f):
         a = a - (low - light) - (0.75 if solid else 0.5) * light
     for _ in range(3):
         a = np.clip(a + mean - a.reshape(-1, 3).mean(0), 0, 255)
-    slug = os.path.basename(f["img"]).replace("jacket-fabric-", "").replace(".jpg", "")
-    out = os.path.join(ROOT, "assets", "jacket-cloth-" + slug + ".webp")
+    out = os.path.join(ROOT, "assets", "jacket-cloth-" + slug_of(f) + ".webp")
     Image.fromarray(np.round(a).astype(np.uint8)).save(out, "WEBP", quality=88, method=4)
+    chip(f)
     return f["name"], "%dx%d" % (a.shape[1], a.shape[0])
 
 
 if __name__ == "__main__":
     fabrics = json.loads(subprocess.check_output(["node", "-e", JS, os.path.join(ROOT, "catalog.js")]))
-    if len(sys.argv) > 1:
-        want = sys.argv[1].split(",")
+    args = [a for a in sys.argv[1:] if a != "--chips"]
+    if args:
+        want = args[0].split(",")
         fabrics = [f for f in fabrics if f["name"] in want]
     cv2.setNumThreads(1)
     with Pool() as pool:
-        for name, note in pool.imap(build, fabrics):
+        for name, note in pool.imap(chip if "--chips" in sys.argv else build, fabrics):
             print(name, note)
