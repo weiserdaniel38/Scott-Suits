@@ -789,20 +789,17 @@
     const n = String(name || "");
     // Single breasted on the clean photos (sb = that photo's numbers): the
     // top button sits where the lapels end, right beside the top front's
-    // edge; the ones below it are left undone, on the under front just
-    // inside that edge, and stay above the opening.
+    // edge; the ones below it follow the same edge and stay above the
+    // opening.
     if (sb && /^Single Breasted/.test(n)) {
       // (Two buttons: the lower one at pocket height. Three: down to just
       // above the opening.)
       const two = Math.min(124, 664 - sb.y1), three = Math.min(82, (Math.min(690, sb.openTop - 16) - sb.y1) / 2);
       const ys = /^Single Breasted One/.test(n) ? [0] : /^Single Breasted Three/.test(n) ? [0, three, three * 2] : [0, two];
-      // Which buttons are done up (Daniel 2026-11-22: "make each one make
-      // sense whether to be exposed or not"): one or two buttons, the top
-      // one; three buttons, the top two. The last button is left undone, as
-      // it is worn. A fastened button sits fully on the top front; an undone
-      // one is on the under front, part hidden by the top front's edge.
-      const nFast = ys.length === 3 ? 2 : 1;
-      return { db: false, buttons: ys.map((d, i) => ({ x: lerpRows(sb.edge, sb.y1 + d, 1) + (i >= nFast ? -(FRONT_BUTTON_R - 8) : FRONT_BUTTON_R + 1), y: sb.y1 + d, fast: i < nFast })) };
+      // Daniel 2026-12-27: every button sits on the same side, in one line
+      // on the top front beside its edge (the last one used to be drawn
+      // undone, on the other side of the edge, which read as misplaced).
+      return { db: false, buttons: ys.map((d) => ({ x: lerpRows(sb.edge, sb.y1 + d, 1) + FRONT_BUTTON_R + 1, y: sb.y1 + d, fast: true })) };
     }
     // Double breasted: rows of [y, left x, right x] measured on that
     // lapel's photo (FRONT_DB.rows); the fastening button is the left one
@@ -1492,34 +1489,7 @@
     const BR = FRONT_BUTTON_R;
     lay.buttons.forEach((b) => {
       if (lay.db) { if (b.holed) hole(g, [b.x + BR + 2.5, b.y + 1], [b.x + BR + 19.5, b.y + 1], holeHexNext(), 2.4); }
-      else if (b.fast) hole(g, [b.x - 2, b.y], [b.x + BR + 2.5, b.y], holeHexNext(), 2.4);
-      else {
-        // An undone button's buttonhole: on the top front, in line with the
-        // fastened ones.
-        const e0 = lerpRows(f2.edge, b.y, 1);
-        hole(g, [e0 + BR - 1, b.y], [e0 + 2 * BR + 3.5, b.y], holeHexNext(), 2.4);
-      }
-      if (!lay.db && !b.fast) {
-        // An undone button sits on the under front and tucks under the top
-        // front's edge (Daniel 2026-11-22: "slightly covered by the jacket,
-        // not fully exposed"): cut at the edge, with the edge's shadow on it.
-        const ex = (y) => lerpRows(f2.edge, y, 1);
-        const cut = new Path2D();
-        cut.moveTo(b.x - BR - 10, b.y - BR - 10);
-        for (let y = b.y - BR - 10; y <= b.y + BR + 10; y += 2) cut.lineTo(ex(y), y);
-        cut.lineTo(b.x - BR - 10, b.y + BR + 10);
-        cut.closePath();
-        g.save();
-        g.clip(cut);
-        button(g, b.x, b.y, BR, look, { thread: threadV, nail: v.buttonNail });
-        g.beginPath(); g.arc(b.x, b.y, BR, 0, Math.PI * 2); g.clip();
-        const e0 = ex(b.y);
-        const sh = g.createLinearGradient(e0 - 7, 0, e0 + 1, 0);
-        sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,0.5)");
-        g.fillStyle = sh; g.fillRect(e0 - 8, b.y - BR - 2, 12, 2 * BR + 4);
-        g.restore();
-        return;
-      }
+      else hole(g, [b.x - 2, b.y], [b.x + BR + 2.5, b.y], holeHexNext(), 2.4);
       button(g, b.x, b.y, BR, look, { thread: threadV, nail: v.buttonNail });
     });
     const top = lay.buttons.find((b) => b.fast) || lay.buttons[0];
