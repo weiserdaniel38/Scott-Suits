@@ -21,8 +21,8 @@
 // by scripts/make_jacket_photo_front2.py, _back.py and _inside.py):
 //   assets/jacket-photo-front-*.webp      the photo (shirt, tie, floor shadow)
 //   assets/jacket-photo-shade-*.webp      the cloth's light and shadow
-// The chosen fabric (assets/jacket-tex-*.webp, seamless tiles made by
-// scripts/make_jacket_textures.py) is laid over the cloth and lit with that
+// The chosen fabric (assets/jacket-cloth-*.webp, seamless tiles made by
+// scripts/make_jacket_cloth.py) is laid over the cloth and lit with that
 // shading, so every fabric shows on the same jacket. Pockets, buttons,
 // buttonholes, the lining and the lapel style are then drawn on top from the
 // customer's answers. Unanswered questions are drawn with a classic look
@@ -134,8 +134,11 @@
   // Every lapel, single and double breasted, has its own photo.
   const front2For = (v) => (isDB(v) ? FRONT_DB[v.collar] || FRONT_DB["Peak Lapel"] : FRONT_SB[v.collar] || FRONT_SB["Notch Lapel"]);
   const isDB = (v) => /^Double/.test(String(v.frontbutton || ""));
-  // One fabric tile (two swatches, ~16 cm of cloth) in picture pixels.
-  const TILE = 176;
+  // The cloth is worn at its real size: a 9 cm lapel is about 80 picture
+  // units wide, so one centimetre is 8.9 units. The tiles are saved at 64
+  // pixels per centimetre (PX_CM in scripts/make_jacket_cloth.py).
+  const UNITS_CM = 8.9;
+  const CLOTH_PX_CM = 64;
 
   // ---- Classic look for anything not picked yet (drawing only) ----------
   function firstNavySolid() {
@@ -270,7 +273,7 @@
   }
   function imgBad(url) { return !!(imgs[url] && imgs[url].state === "bad"); }
   function texUrlFor(fabricOpt) {
-    return fabricOpt && fabricOpt.img ? fabricOpt.img.replace("jacket-fabric-", "jacket-tex-").replace(/\.jpg$/, ".webp") : null;
+    return fabricOpt && fabricOpt.img ? fabricOpt.img.replace("jacket-fabric-", "jacket-cloth-").replace(/\.jpg$/, ".webp?v=1") : null;
   }
 
   // ---- Paints (fabric / lining) -------------------------------------------
@@ -285,20 +288,23 @@
   function fabricPaint(fab) {
     const hex = (fab && fab.hex) || "#1F2B4D";
     const tex = texUrlFor(fab);
-    const p = { key: "f:" + (fab ? fab.name : ""), hex: hex, strength: strengthFor(hex), size: TILE, ready: true };
-    // Only a solid: a stripe or check keeps its real pattern scale.
-    if (fab && fab.pattern === "Solid") { p.flat = true; p.key += ":s"; }
+    const p = { key: "f:" + (fab ? fab.name : ""), hex: hex, strength: strengthFor(hex), size: 0, ready: true };
     if (tex && !imgBad(tex)) {
       const im = img(tex);
-      if (im) { p.img = im; p.key += ":t"; }
+      if (im) { p.img = im; p.size = im.naturalWidth * UNITS_CM / CLOTH_PX_CM; p.sizeH = im.naturalHeight * UNITS_CM / CLOTH_PX_CM; p.plain = fab.pattern === "Solid"; p.key += ":t"; }
       else p.ready = false;
     } else if (fab && fab.img) {
       // No tile yet: use the cloth inside the thumbnail's pinked edges.
       const im = img(fab.img);
-      if (im) { p.img = im; p.crop = 0.14; p.size = TILE / 2; p.key += ":th"; }
+      if (im) { p.img = im; p.crop = 0.14; p.size = 6 * UNITS_CM; p.key += ":th"; }
       else if (!imgBad(fab.img)) p.ready = false;
     }
     return p;
+  }
+  // The same cloth on a piece drawn smaller than the jacket.
+  function scaledPaint(p, k) {
+    if (!p.size) return p;
+    return Object.assign({}, p, { key: p.key + "x" + k, size: p.size * k, sizeH: (p.sizeH || p.size) * k });
   }
   function liningPaint(v, fabP) {
     const raw = v._raw.lining;
@@ -361,59 +367,19 @@
       tg.putImageData(d, 0, 0);
     } catch (e) { /* a photo the browser will not let us read: leave it */ }
   }
-  // A solid cloth's photo tile carries clumps and mirror-motifs that read
-  // as splotches on a big panel (Daniel 2026-12-09: "splotchy and
-  // unnatural, not like real fabric"): keep only the fine weave. Each
-  // channel is set to its own mean plus what a small wrap-around blur
-  // removes, so the tile stays seamless and the weave grain stays.
-  function flattenTile(t, r) {
-    try {
-      const w = t.width, h = t.height, tg = t.getContext("2d");
-      const d = tg.getImageData(0, 0, w, h), a = d.data;
-      const n = w * h;
-      for (let ch = 0; ch < 3; ch++) {
-        let src = new Float32Array(n);
-        let mean = 0;
-        for (let i = 0; i < n; i++) { src[i] = a[i * 4 + ch]; mean += src[i]; }
-        mean /= n;
-        let lo = src;
-        for (let pass = 0; pass < 2; pass++) {
-          const hbl = new Float32Array(n);
-          for (let y = 0; y < h; y++) {
-            const row = y * w;
-            for (let x = 0; x < w; x++) {
-              let s = 0;
-              for (let dx = -r; dx <= r; dx++) s += lo[row + ((x + dx + w) % w)];
-              hbl[row + x] = s / (2 * r + 1);
-            }
-          }
-          const vbl = new Float32Array(n);
-          for (let x = 0; x < w; x++) {
-            for (let y = 0; y < h; y++) {
-              let s = 0;
-              for (let dy = -r; dy <= r; dy++) s += hbl[((y + dy + h) % h) * w + x];
-              vbl[y * w + x] = s / (2 * r + 1);
-            }
-          }
-          lo = vbl;
-        }
-        for (let i = 0; i < n; i++) a[i * 4 + ch] = Math.max(0, Math.min(255, mean + src[i] - lo[i]));
-      }
-      tg.putImageData(d, 0, 0);
-    } catch (e) { /* an unreadable tile: leave it */ }
-  }
   function tileCanvas(p) {
     const k = p.key + "@" + p.size;
     let t = tileCache[k];
     if (!t) {
-      const px = Math.max(8, Math.round(p.size * RES));
-      t = mk(px, px);
+      const px = Math.max(8, Math.round(p.size * RES)), py = Math.max(8, Math.round((p.sizeH || p.size) * RES));
+      t = mk(px, py);
       const tg = t.getContext("2d");
+      // Fine weaves shrink a lot here: smooth them properly or they shimmer.
+      tg.imageSmoothingQuality = "high";
       const iw = p.img.naturalWidth, ih = p.img.naturalHeight;
       const c = p.crop || 0;
-      tg.drawImage(p.img, iw * c, ih * c, iw * (1 - 2 * c), ih * (1 - 2 * c), 0, 0, px, px);
+      tg.drawImage(p.img, iw * c, ih * c, iw * (1 - 2 * c), ih * (1 - 2 * c), 0, 0, px, py);
       if (p.even) evenTile(t, p.even);
-      if (p.flat) flattenTile(t, Math.max(1, Math.round(2 * px / 512)));
       tileCache[k] = t;
     }
     return t;
@@ -429,27 +395,79 @@
   // 2026-11-23: "the sleeves should have new pinstripes coming from the top
   // of the sleeve, like on a real suit, and on pants the pinstripes should
   // follow the pants curves. This should be the case for all weaves, all
-  // patterns, all colors"). The body keeps the tile upright; every other
+  // patterns, all colors"). Every
   // piece is a polygon (picture units) whose cloth is read from the tile
   // along the piece's own direction:
   //   spine: a line down the piece, stripes follow it (sleeves);
   //   turn:  the tile turned to a fixed angle from upright (folded legs);
+  //   body:  upright, leaning in with the waist toward the sides;
   //   fold:  the tile mirrored across a line, cloth folded back (lapels).
   // Done pixel by pixel inside the polygon, over the plain fill, and cached
   // with the lit cloth, so it costs nothing while picking buttons.
+  // The collar on each front with a sewn-on one (the viewer's left side,
+  // picture units), traced from Daniel's lapel photos: the lapel's tip, the
+  // gorge seam from the notch up to the neck, the collar's corner and where
+  // its outer edge meets the shoulder. The right side mirrors it.
+  const COLLAR_LINES = {
+    "sb-notch": { tip: [251, 165], gorge: [[282, 145], [296, 133], [312, 115], [320, 104], [329, 101.5]], corner: [260, 133], top: [285, 93] },
+    "sb-peak": { tip: [225, 136], gorge: [[284, 155], [296, 141], [316, 113], [327, 101.5]], corner: [255.5, 141], top: [287, 91] },
+    "sb-semi-notch": { tip: [255, 163], gorge: [[296, 148], [312, 129], [323.5, 115], [331, 113]], corner: [260.5, 144], top: [285, 94] },
+    "sb-semi-peak": { tip: [239, 144], gorge: [[289, 159], [306, 137], [317, 117], [328, 110]], corner: [261, 146], top: [290, 91] },
+    "db-notch": { tip: [258, 188], gorge: [[288, 166.5], [306, 149.5], [322, 129], [331.5, 117.5]], corner: [262, 150.5], top: [294, 97] },
+    "db-peak": { tip: [234, 148], gorge: [[289, 168], [306, 148], [323.5, 124], [333, 118.5]], corner: [260, 156], top: [294, 96] },
+    "db-semi-notch": { tip: [256, 170], gorge: [[304, 151], [322, 132], [333, 118.5]], corner: [263, 150.5], top: [294, 96] },
+    "db-semi-peak": { tip: [241, 152], gorge: [[290.5, 168.5], [306, 148], [325, 122], [333, 119]], corner: [266, 157.5], top: [296, 96] },
+  };
+  // The photos' shading was cleaned so far that the seam between collar and
+  // lapel is gone (and on single breasted fronts the edges beside the notch
+  // too), which left the notch floating. They are put back where the photo
+  // has them, thin and in the cloth's own shade.
+  function collarSeams(layer, f2, hex) {
+    const L = COLLAR_LINES[f2.profiles[1].replace(/-L$/, "")];
+    if (!L) return layer;
+    const g = layer.getContext("2d"), a = edgeFor(hex);
+    g.save();
+    g.scale(RES, RES);
+    g.globalCompositeOperation = "source-atop";
+    g.lineCap = g.lineJoin = "round";
+    [0, 1].forEach((i) => {
+      const line = (pts, alpha, w, blur) => {
+        g.beginPath();
+        pts.forEach((pt, n) => { const x = i ? pt[0] : f2.mirror - pt[0]; if (n) g.lineTo(x, pt[1]); else g.moveTo(x, pt[1]); });
+        g.strokeStyle = "rgba(0,0,0," + (alpha * a).toFixed(3) + ")"; g.lineWidth = w;
+        g.shadowColor = "rgba(0,0,0," + (alpha * a).toFixed(3) + ")"; g.shadowBlur = blur * RES;
+        g.stroke();
+      };
+      line(L.gorge, 0.7, 0.9, 0);
+      if (/^sb/.test(f2.profiles[1])) { line([L.tip, L.gorge[0]], 0.6, 0.9, 2); line([L.corner, L.top], 0.6, 0.9, 2); }
+    });
+    g.restore();
+    return layer;
+  }
   const mirrorPts = (pts, m) => pts.map((p) => [m - p[0], p[1]]);
   function frontGrain(f2) {
     const seam = f2.seam, M = f2.seamMirror;
     const sleeve = [[0, 170], [100, 150]].concat(seam, [[190, 380], [196, 450], [192, 520], [184, 600], [174, 700], [162, 800], [152, 960], [0, 960]]);
     const spine = [[130, 140], [130, 450], [118, 760], [100, 880]];
     const pieces = [{ kind: "spine", poly: sleeve, pts: spine }, { kind: "spine", poly: mirrorPts(sleeve, M), pts: mirrorPts(spine, M) }];
-    // The lapel is the front folded back along its roll line.
-    f2.profiles.forEach((pk) => {
+    // The body follows its own sides: the stripes nearest the side seams lean
+    // in with the waist, the ones by the buttons hang straight.
+    const side = seam.slice(-1).concat((f2.sides || []).map((r) => [r[1], r[0]]));
+    pieces.unshift({ kind: "body", poly: [[0, 0], [VBW, 0], [VBW, VBH], [0, VBH]], side: side, mirror: M });
+    // The lapel is the front folded back along its roll line, up to the seam
+    // where the collar is sewn on; the collar is a piece of its own. (A shawl
+    // has no such seam: lapel and collar are one piece, up to the neck.)
+    const L = COLLAR_LINES[f2.profiles[1].replace(/-L$/, "")];
+    f2.profiles.forEach((pk, i) => {
       const rows = LAPEL_PROFILES[pk];
       if (!rows || rows.length < 2) return;
-      const poly = rows.map((r) => [r[1], r[0]]).concat(rows.slice().reverse().map((r) => [r[2], r[0]]));
+      const X = (pt) => (i ? pt : [f2.mirror - pt[0], pt[1]]);
       const a = rows[0], z = rows[rows.length - 1];
-      pieces.push({ kind: "fold", poly: poly, line: [[a[1], a[0]], [z[1], z[0]]] });
+      const edge = rows.filter((r) => r[2] !== r[1] && (!L || r[0] > L.tip[1])).map((r) => [r[2], r[0]]);
+      const roll = rows.slice().reverse().map((r) => [r[1], r[0]]);
+      const top = L ? [[352, L.gorge[L.gorge.length - 1][1]]].concat(L.gorge.slice().reverse(), [L.tip]) : [[352, 30], [330, 30], [285, 90]];
+      pieces.push({ kind: "fold", poly: roll.concat(top.map(X), edge), line: [[a[1], a[0]], [z[1], z[0]]] });
+      if (L) pieces.push({ kind: "turn", poly: [L.corner].concat(L.gorge, [[352, L.gorge[L.gorge.length - 1][1]], [352, 30], [330, 30], L.top]).map(X), at: X(L.corner), angle: i ? 62 : -62 });
     });
     return { key: "front:" + f2.profiles.join(), units: VBW, pieces: pieces };
   }
@@ -487,7 +505,7 @@
       const tile = tileCanvas(p);
       let td = null;
       try { td = tile.getContext("2d").getImageData(0, 0, tile.width, tile.height); } catch (e) { /* unreadable: plain fill */ }
-      if (td) grain.pieces.forEach((piece, i) => grainPiece(cg, td, piece, w / grain.units, w, h, i));
+      if (td) grain.pieces.forEach((piece, i) => { if (piece.kind !== "body" || !p.plain) grainPiece(cg, td, piece, w / grain.units, w, h, i); });
       hit = { key: key, canvas: c };
       grainCache.unshift(hit);
       if (grainCache.length > 6) grainCache.pop();
@@ -546,6 +564,23 @@
       let dx = piece.line[1][0] * k - px, dy = piece.line[1][1] * k - py;
       const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
       return { row: () => {}, at: (x, y, o) => { const qx = x - px, qy = y - py, d = qx * dx + qy * dy; o[0] = px + 2 * d * dx - qx; o[1] = py + 2 * d * dy - qy; } };
+    }
+    if (piece.kind === "body") {
+      // How far the side has come in (+) or gone out (-) at this height; the
+      // cloth moves with it in full at the side, not at all at the middle.
+      const S = piece.side, mid = piece.mirror / 2;
+      let half = 1, off = 0;
+      return {
+        row: (y) => {
+          const yy = y / k;
+          let i = 0;
+          while (i + 2 < S.length && yy > S[i + 1][1]) i++;
+          const t = Math.max(0, Math.min(1, (yy - S[i][1]) / (S[i + 1][1] - S[i][1])));
+          const x = S[i][0] + (S[i + 1][0] - S[i][0]) * t;
+          half = (mid - x) * k; off = (x - piece.side[0][0]) * k;
+        },
+        at: (x, y, o) => { const d = x - mid * k, q = Math.min(1.2, Math.abs(d) / half); o[0] = x + (d < 0 ? -1 : 1) * off * q * q * 0.7; o[1] = y; },
+      };
     }
     // spine: along the line, u across it and v down it.
     const P = piece.pts.map((p) => [p[0] * k, p[1] * k]);
@@ -1275,7 +1310,7 @@
     if (!photo || !shade || !fp.ready) return false;
     curShade = shade;
     edgeA = edgeFor(fp.hex);
-    let layer = cachedLayer("front|" + shadeUrl + "|" + fp.key, () => shadedLayer(shade, [{ path: null, paint: fp, grain: frontGrain(f2) }]));
+    let layer = cachedLayer("front|" + shadeUrl + "|" + fp.key, () => collarSeams(shadedLayer(shade, [{ path: null, paint: fp, grain: frontGrain(f2) }]), f2, fp.hex));
     const fabricHex = fp.hex;
     g.drawImage(tiePhoto(photo, photoUrl, tieHex(fabricHex), f2.tieBox), 0, 0, VBW, VBH);
     // Lift the photo's cream card to the page ivory before the cloth goes on.
@@ -2071,7 +2106,8 @@
     if (!fixed) return drawVestOnly(g, v, cx, oy, s);
     const va = vestAnswers(v, true);
     const fab = opt("fabric", va.fabric) || opt("fabric", PREVIEW_DEFAULTS.fabric);
-    const fp = fabricPaint(fab);
+    // (Drawn at a bit under half the jacket's size, and its cloth with it.)
+    const fp = scaledPaint(fabricPaint(fab), 0.45);
     const classic = img(VEST_SHADE);
     if (!fp.ready || !classic) return false;
     const hex = fp.hex;
