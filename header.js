@@ -36,8 +36,18 @@
       '<a class="nav-cart-btn" href="./#cart" aria-label="View your cart">' + ICONS.bag + "</a>");
   }
 
-  // Arriving from another page's account or bag icon: open it here.
-  var want = { "#account": "accountIconBtn", "#cart": "cartIconBtn" }[location.hash];
+  // "How It Works" in the footer opens the guide right here on the main page.
+  if (isDesigner) {
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest && e.target.closest('footer a[href="./#how-it-works"]');
+      if (!link) return;
+      e.preventDefault();
+      document.getElementById("howItWorksNavBtn").click();
+    });
+  }
+
+  // Arriving from another page's account, bag or How It Works link: open it here.
+  var want = { "#account": "accountIconBtn", "#cart": "cartIconBtn", "#how-it-works": "howItWorksNavBtn" }[location.hash];
   if (isDesigner && want) {
     history.replaceState(history.state, "", location.pathname + location.search);
     window.addEventListener("load", function () {
