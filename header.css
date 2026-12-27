@@ -33,3 +33,10 @@ html[data-brand="scott"] nav .nav-cart-btn:focus-visible{outline:1px solid #7444
   html[data-brand="scott"] body nav .nav-startover-btn:not(#hd#hd#hd)::before,html[data-brand="scott"] body nav .nav-startover-btn:not(#hd#hd#hd)::after{content:none;}
   html[data-brand="scott"] body nav .nav-startover-btn .nav-startover-icon{display:none;}
 }
+
+/* How It Works and Fabrics in the footer (Daniel, 2026-12-26: "Add those to
+   bottom"): same line on wide screens, their own line above on phones. */
+@media(max-width:600px){
+  html[data-brand="scott"] .footer-more{display:block;}
+  html[data-brand="scott"] .footer-sep{display:none;}
+}
