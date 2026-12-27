@@ -1101,6 +1101,7 @@ body.admin-skip .wiz-seg.locked{cursor:pointer;}
 .wiz-step + .wiz-group::before{content:"\00b7";display:inline-block;margin:0 8px;color:rgba(var(--ivory-rgb),0.3);}
 .wiz-review-link{flex:none;margin-left:auto;padding:4px 0 4px 10px;margin-top:-4px;margin-bottom:-4px;background:none;border:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:rgba(var(--ivory-rgb),0.55);cursor:pointer;transition:color .15s ease;}
 .wiz-review-link:hover{color:var(--brass);}
+.wiz-review-phone{display:none;}
 .wiz-status{display:flex;align-items:baseline;gap:12px;margin-top:9px;font-size:12px;}
 .wiz-cheer{flex:1;min-width:0;font-style:italic;line-height:1.35;color:rgba(var(--ivory-rgb),0.55);}
 .wiz-cheer.celebrate{font-style:normal;font-weight:600;font-size:13.5px;color:var(--brass);}
@@ -3873,6 +3874,8 @@ html .designer.stage-on .designer-grid .options h3{font-size:14px !important;lin
 .designer.stage-on .wiz-seg.locked{opacity:0.5;}
 html[data-brand="sw"] .designer.stage-on .wiz-seg.current{color:#15110E;}
 .designer.stage-on .wiz-seg-review{display:inline-block;color:var(--ivory);border-color:rgba(var(--ivory-rgb),0.4);background:transparent;}
+/* Review stays at the right end while the step names swipe under it. */
+.designer.stage-on .wiz-seg-review{position:sticky;right:0;z-index:1;margin-left:auto;background:var(--ink);box-shadow:var(--row-bleed,0px) 0 0 var(--ink);}
 /* The answer beside the question. */
 html .designer.stage-on .designer-grid .options h3{display:flex;justify-content:space-between;align-items:center;gap:12px;}
 .designer.stage-on .designer-head{display:none;}
@@ -4025,7 +4028,11 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
   .suit-stage > .preview-switch{position:static;display:flex;justify-content:flex-end;padding:0 0 6px;}
   .suit-stage > .preview-switch .preview-switch-btn{min-height:28px;background:var(--ink);}
   .designer .designer-grid{position:relative;}
-  .designer:not(.stage-on) .wiz-review-link{display:none;}
+  /* Review (Daniel 2026-12-27: "Add back the review option on site subtly"):
+     a quiet word at the end of the line under the bar, since the switch has
+     the step line. The padding is the tap area; it takes no extra room. */
+  .designer:not(.stage-on) .wiz-meta .wiz-review-link{display:none;}
+  .designer:not(.stage-on) .wiz-review-phone{display:block;padding:13px 0 13px 24px;margin-top:-13px;margin-bottom:-13px;letter-spacing:0.08em;text-transform:uppercase;}
 }
 
 /* Admin Fit Questionnaire (fit-quiz.js, 2026-12-20) */

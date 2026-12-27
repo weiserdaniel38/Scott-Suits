@@ -9523,11 +9523,13 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       // last chip there. Hidden in the plain layout, where wiz-meta has it.
       '<button type="button" class="wiz-seg wiz-seg-review">Review</button>' +
       '</div>' +
-      '<div class="wiz-status"><div class="wiz-cheer"></div><button type="button" class="wiz-pct" data-stage="design" title="Go to what\u2019s left"></button></div>';
+      '<div class="wiz-status"><div class="wiz-cheer"></div><button type="button" class="wiz-review-link wiz-review-phone">Review</button><button type="button" class="wiz-pct" data-stage="design" title="Go to what\u2019s left"></button></div>';
     wizHead.querySelectorAll(".wiz-seg").forEach((b) => {
       b.onclick = () => { const k = b.getAttribute("data-k"); if (k !== activeTab && wizCanReach(k)) switchTab(k); };
     });
-    wizHead.querySelector(".wiz-review-link").onclick = openReview;
+    // (Two links, one showing: beside the step count on a computer, on the
+    // line under the bar on a phone, where the switch has the step line.)
+    wizHead.querySelectorAll(".wiz-review-link").forEach((b) => { b.onclick = openReview; });
     wizHead.querySelector(".wiz-seg-review").onclick = openReview;
     // Named steps (2026-11-23, from the competitor study): keep the current
     // chip in view in the swipe line; no effect while the line isn't scrollable.
