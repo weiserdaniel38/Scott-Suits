@@ -50,3 +50,7 @@ html[data-brand="scott"] :is(.lb-view-toggle button.active,.studio-modes button.
 
 /* The switch itself stays, without the pill drawn around it */
 html[data-brand="scott"] .preview-switch-btn:not(#np#np#np#np#np){background:none;border:0;box-shadow:none;}
+
+/* Step names under the suit picture: plain words, the current one underlined */
+html[data-brand="scott"] .designer.stage-on .wiz-seg:not(#np#np#np#np#np){background:none;border:0;border-bottom:1px solid transparent;border-radius:0;padding:7px 2px 5px;margin-right:12px;color:rgba(34,30,25,0.62);}
+html[data-brand="scott"] .designer.stage-on .wiz-seg.current:not(#np#np#np#np#np){color:#74444D;border-bottom-color:#74444D;}

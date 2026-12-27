@@ -9280,34 +9280,105 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     if (ansEl && ansEl.textContent !== ans) ansEl.textContent = ans;
     if (ansEl) ansEl.hidden = !ans;
   }
-  // A small arrow at the row's edge while there is more to swipe to
-  // (Daniel 2026-11-24: "have a small icon showing that"). Tapping it
-  // swipes the row along.
-  let moreArrow = null;
-  function syncRowMore() {
+  // Full preview on phones: the choices are one swipe row. Above it sits a
+  // slim line with an arrow at each end and, between them, the group names
+  // ("Single Breasted / Double Breasted": tap one to jump there) or how many
+  // options there are. The picked card slides to the middle (Daniel
+  // 2026-12-26: "awkward, not centered and not easy to see and select").
+  let rowNavEl = null;
+  let rowNavGrid = null; // the row the line was built for
+  let rowStep = null;
+  let rowTargets = [];   // { btn, card } per group
+  function stageRow() {
     const sec = designerGridEl.closest(".designer");
     const grid = sec && sec.classList.contains("stage-on") ? optionsEl.querySelector(".opt-grid") : null;
-    const row = grid && getComputedStyle(grid).display === "flex" && grid.scrollWidth > grid.clientWidth + 6;
-    const more = row && grid.scrollLeft < grid.scrollWidth - grid.clientWidth - 6;
-    if (!more) { if (moreArrow) moreArrow.hidden = true; return; }
-    if (!moreArrow) {
-      moreArrow = document.createElement("button");
-      moreArrow.type = "button";
-      moreArrow.className = "opt-more";
-      moreArrow.setAttribute("aria-label", "More options");
-      moreArrow.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-      moreArrow.onclick = () => {
-        const g = optionsEl.querySelector(".opt-grid");
-        if (g) g.scrollBy({ left: Math.round(g.clientWidth * 0.8), behavior: "smooth" });
-      };
-    }
-    if (moreArrow.parentNode !== optionsEl) optionsEl.appendChild(moreArrow);
-    moreArrow.style.top = Math.round(grid.offsetTop + grid.offsetHeight / 2 - 3) + "px";
-    moreArrow.hidden = false;
+    return grid && getComputedStyle(grid).display === "flex" ? grid : null;
   }
-  optionsEl.addEventListener("scroll", syncRowMore, true);
-  window.addEventListener("resize", syncRowMore);
-  if (window.MutationObserver) new MutationObserver(() => { syncStageAnswer(); syncRowMore(); }).observe(optionsEl, { childList: true });
+  function slideRowTo(grid, left, smooth) {
+    const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    grid.scrollTo({ left: Math.max(0, Math.round(left)), behavior: smooth && !calm ? "smooth" : "auto" });
+  }
+  function cardLeft(grid, card) {
+    return card.getBoundingClientRect().left - grid.getBoundingClientRect().left + grid.scrollLeft;
+  }
+  function centerPicked(smooth) {
+    const grid = stageRow();
+    const card = grid && grid.querySelector(".opt-card.selected");
+    if (card) slideRowTo(grid, cardLeft(grid, card) - (grid.clientWidth - card.offsetWidth) / 2, smooth);
+  }
+  function buildRowNav(grid) {
+    rowNavGrid = grid;
+    rowTargets = [];
+    rowNavEl = document.createElement("div");
+    rowNavEl.className = "row-nav";
+    const arrow = (dir, label, path) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "row-nav-arrow";
+      b.setAttribute("aria-label", label);
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+      b.onclick = () => slideRowTo(grid, grid.scrollLeft + dir * (grid.clientWidth - 28), true);
+      return b;
+    };
+    const mid = document.createElement("div");
+    mid.className = "row-nav-mid";
+    grid.querySelectorAll(".opt-section-divider").forEach((h) => {
+      let card = h.nextElementSibling;
+      while (card && !card.classList.contains("opt-card")) card = card.nextElementSibling;
+      if (!card) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "row-nav-group";
+      btn.textContent = h.textContent;
+      btn.onclick = () => slideRowTo(grid, cardLeft(grid, card) - 14, true);
+      rowTargets.push({ btn, card });
+      mid.appendChild(btn);
+    });
+    if (!rowTargets.length) mid.textContent = grid.querySelectorAll(".opt-card").length + " options";
+    rowNavEl.append(arrow(-1, "Earlier options", "M15 6l-6 6 6 6"), mid, arrow(1, "More options", "M9 6l6 6-6 6"));
+  }
+  function syncRowNav() {
+    const grid = stageRow();
+    const runs = grid && grid.scrollWidth > grid.clientWidth + 6;
+    if (!runs) { if (rowNavEl) rowNavEl.hidden = true; return; }
+    if (rowNavGrid !== grid) { if (rowNavEl) rowNavEl.remove(); buildRowNav(grid); }
+    if (rowNavEl.nextSibling !== grid) grid.parentNode.insertBefore(rowNavEl, grid);
+    rowNavEl.hidden = false;
+    const arrows = rowNavEl.querySelectorAll(".row-nav-arrow");
+    const end = grid.scrollWidth - grid.clientWidth;
+    arrows[0].disabled = grid.scrollLeft < 6;
+    arrows[1].disabled = grid.scrollLeft > end - 6;
+    if (!rowTargets.length) return;
+    // The group whose cards fill the middle of the row is underlined.
+    const mid = grid.scrollLeft + grid.clientWidth / 2;
+    let cur = rowTargets[0];
+    rowTargets.forEach((t) => { if (cardLeft(grid, t.card) <= mid) cur = t; });
+    if (cur.btn.classList.contains("on")) return;
+    rowTargets.forEach((t) => t.btn.classList.toggle("on", t === cur));
+    const box = cur.btn.parentNode;
+    box.scrollLeft = cur.btn.offsetLeft - box.offsetLeft - (box.clientWidth - cur.btn.offsetWidth) / 2;
+  }
+  // After the cards are (re)drawn: a step opens with its answer in the
+  // middle; a pick that stays on the step slides there.
+  function syncRow() {
+    syncRowNav();
+    const grid = stageRow();
+    if (!grid) return;
+    const sameStep = rowStep === activeTab;
+    rowStep = activeTab;
+    if (!sameStep) optionsEl.scrollTop = 0;
+    centerPicked(sameStep);
+  }
+  optionsEl.addEventListener("scroll", syncRowNav, true);
+  window.addEventListener("resize", syncRowNav);
+  if (window.MutationObserver) {
+    new MutationObserver((list) => {
+      syncStageAnswer();
+      // Skip the change made by adding the arrow line itself.
+      const own = list.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n === rowNavEl || (n.classList && n.classList.contains("row-nav"))));
+      if (!own) syncRow();
+    }).observe(optionsEl, { childList: true });
+  }
 
   function renderWizard() {
     const list = wizList();
@@ -9812,7 +9883,9 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   // all the way back the selections").
   function renderOptionsInPlace() {
     const before = Array.from(optionsEl.querySelectorAll(".opt-grid")).map((g) => g.scrollLeft);
+    const top = optionsEl.scrollTop; // full preview on phones: the list scrolls in its own area
     renderOptions();
+    if (top) optionsEl.scrollTop = top;
     Array.from(optionsEl.querySelectorAll(".opt-grid")).forEach((g, i) => { if (before[i]) g.scrollLeft = before[i]; });
   }
   function renderSwatchCard(cat, opt, container) {
@@ -10798,6 +10871,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       if (now === was) return;
       was = now;
       if (keys.some((k) => catalog[k].inlineWith === activeTab && catalog[k].defaultOption)) renderOptionsInPlace();
+      else syncRow();
     }).observe(sec, { attributes: true, attributeFilter: ["class"] });
   })();
   // The real thread color for a color step: the picked color's hex, or for

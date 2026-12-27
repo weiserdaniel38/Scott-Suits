@@ -3895,11 +3895,6 @@ html .designer.stage-on .designer-grid .options h3{display:flex;justify-content:
   .designer.stage-on .designer-grid .opt-grid{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:var(--row-bleed,18px);-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 calc(-1 * var(--row-bleed,18px));padding:4px var(--row-bleed,18px) 10px;}
   .designer.stage-on .designer-grid .opt-grid::-webkit-scrollbar{display:none;}
   .designer.stage-on .designer-grid .opt-grid{align-items:flex-start;}
-  /* A small arrow at the row's edge while there is more to swipe to. */
-  .designer.stage-on .options{position:relative;}
-  .designer.stage-on .options .opt-more{position:absolute;right:-8px;width:28px;height:28px;margin-top:-14px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:rgba(var(--ink-rgb),0.96);color:var(--brass);box-shadow:0 2px 8px rgba(0,0,0,0.12);cursor:pointer;z-index:2;}
-  .designer.stage-on .options .opt-more[hidden]{display:none;}
-  .designer.stage-on .designer-grid .opt-grid > .opt-card{flex:0 0 104px;scroll-snap-align:start;}
   /* Badges ("Recommended") and names must fit the narrow card (Daniel
      2026-11-23: "words that don't fit"). */
   .designer.stage-on .designer-grid .opt-card .opt-badge{top:6px;left:6px;max-width:calc(100% - 12px);box-sizing:border-box;padding:3px 7px;font-size:8px;letter-spacing:0.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -3951,7 +3946,7 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
   html .designer.stage-on .designer-grid .options.color-list .fabric-palette-grid > .opt-card.same-as-card .opt-name{flex:1 1 auto;text-align:left;padding:0;font-size:12px !important;}
   /* Swipe row of families / first picks: wider cards, equal height. */
   .designer.stage-on .designer-grid .options.color-list .opt-grid:not(:has(> .opt-card:nth-of-type(13))){align-items:stretch;}
-  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(:has(> .opt-card:nth-of-type(13))) > .opt-card{flex:0 0 108px;}
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(:has(> .opt-card:nth-of-type(13))) > .opt-card{flex:0 0 var(--row-card);}
   /* Long color lists (a button family, a lining family, thread colors):
      a 4-across grid of round swatches; the picture above gets a little
      shorter so more colors show at once without scrolling. */
@@ -4160,3 +4155,57 @@ html[data-brand="sw"] .meas-list-tip-alert{color:#e2826e;}
 .meas-list-long .meas-list-head{margin-top:0;}
 @media(min-height:601px){.meas-list-long .meas-list-field .measure-input-wrap input,.meas-list-long .meas-list-field .measure-input-wrap select{height:29px;}}
 @media(max-height:600px){.meas-list-long .meas-list-field .measure-input-wrap input,.meas-list-long .meas-list-field .measure-input-wrap select{height:24px;}}
+
+/* === FULL PREVIEW ON PHONES: EVERYTHING FITS (Daniel, 2026-12-26) ===
+   "When selecting options on full preview the scrolling is awkward, not
+   centered and not easy to see and select." The step fills the space between
+   the header and the Back / Next bar and the page itself does not scroll: the
+   suit takes the room that is left (:not(#fit) only lifts these rules above the
+   older page-filling ones), the question and its choices always show
+   whole. A row shows three whole cards and stops on whole cards; long colour
+   lists scroll inside their own area under the suit. */
+@media (max-width:899px){
+  body:has(> .designer.stage-on.active) > :is(footer,#scrollSlack){display:none;}
+  .designer.stage-on.active{--row-card:min(calc((100% - 20px) / 3),150px);padding-top:0;padding-bottom:0;}
+  .designer.stage-on .designer-mode-bar{margin:0;}
+  .designer.stage-on .designer-grid:not(#fit#fit){display:flex;flex-direction:column;flex:none;min-height:440px;height:calc(100vh - var(--nav-height,66px));height:calc(100svh - var(--nav-height,66px));}
+  .designer.stage-on .designer-grid > *{flex:none;}
+  .designer.stage-on .designer-grid > .suit-stage{flex:1 1 0;min-height:170px;display:flex;flex-direction:column;position:relative;top:auto;padding:4px 0 2px;}
+  .designer.stage-on .designer-grid > .suit-stage > .suit-stage-pic,
+  .designer.stage-on:has(.options.color-list .opt-grid > .opt-card:nth-of-type(13)) .suit-stage > .suit-stage-pic{flex:1 1 0;height:auto;min-height:0;}
+  .designer.stage-on .suit-stage-pic canvas{position:absolute;inset:0;margin:auto;}
+  .designer.stage-on .designer-grid > .wiz-head{padding:4px 0 0;}
+  .designer.stage-on .wiz-progress{padding-bottom:4px;}
+  .designer.stage-on .designer-grid > .options:not(#fit#fit){flex:0 1 auto;min-height:240px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;justify-content:flex-start;margin:0 calc(-1 * var(--row-bleed,18px));padding:4px var(--row-bleed,18px) 8px;}
+  .designer.stage-on .designer-grid > .options > *{flex:none;}
+  .designer.stage-on .designer-grid > .options.color-list:has(.opt-grid > .opt-card:nth-of-type(13)):not(#fit#fit){flex:0 0 clamp(230px,46vh,460px);flex-basis:clamp(230px,46svh,460px);}
+  .designer.stage-on .designer-grid > .wiz-bar{position:relative;bottom:auto;margin-top:0;}
+  .designer.stage-on .designer-grid :is(.cat-description,.options .sub){margin-bottom:6px;}
+  /* the picked answer gives way so the step's name stays on one line */
+  .designer.stage-on .designer-grid .options h3 .wiz-answer{flex:1 1 0;text-align:right;}
+  /* colour tiles keep the light or dark lettering chosen for their colour */
+  html .designer.stage-on .designer-grid .options .fabric-palette-grid > .opt-card.fabric-tile:not(.same-as-card) .opt-name{color:inherit;}
+  /* the row */
+  .designer.stage-on .designer-grid .opt-grid{align-items:stretch;scroll-snap-type:x mandatory;}
+  .designer.stage-on .designer-grid .opt-grid > .opt-card{flex:0 0 var(--row-card);}
+  .designer.stage-on .designer-grid .opt-grid:not(.color-list :has(> .opt-card:nth-of-type(13))) > .opt-card:first-of-type{margin-left:auto;}
+  .designer.stage-on .designer-grid .opt-grid:not(.color-list :has(> .opt-card:nth-of-type(13))) > .opt-card:last-of-type{margin-right:auto;}
+  .designer.stage-on .designer-grid .options:not(.color-list) .opt-grid > .opt-section-divider,
+  .designer.stage-on .designer-grid .options.color-list .opt-grid:not(:has(> .opt-card:nth-of-type(13))) > .opt-section-divider{display:none;}
+  .designer.stage-on .designer-grid .options:not(.color-list) .opt-card .opt-swatch{height:64px;}
+  html .designer.stage-on .designer-grid .options .opt-grid:not(:has(> .opt-card.fabric-tile)) > .opt-card .opt-name{font-size:12px !important;}
+  .designer.stage-on .designer-grid .opt-card.selected{border:1.5px solid var(--brass);box-shadow:0 0 0 2px rgba(var(--brass-rgb),0.22);}
+  /* the line above it */
+  .designer.stage-on .row-nav{display:flex;align-items:center;gap:4px;margin:0 -10px;}
+  .designer.stage-on .row-nav[hidden]{display:none;}
+  .row-nav-arrow{flex:none;width:44px;height:36px;padding:0;border:0;background:none;color:var(--brass);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .row-nav-arrow:disabled{opacity:0.25;cursor:default;}
+  .row-nav-mid{flex:1 1 auto;min-width:0;display:flex;justify-content:flex-start;gap:18px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:12px;color:var(--ivory-dim);}
+  .row-nav-mid::-webkit-scrollbar{display:none;}
+  .row-nav-mid::before,.row-nav-mid::after{content:"";margin:auto;}
+  .row-nav-group{flex:none;border:0;background:none;padding:10px 0 6px;font:inherit;letter-spacing:0.04em;color:var(--ivory-dim);border-bottom:1px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .row-nav-group.on{color:var(--ivory);border-bottom-color:var(--brass);}
+}
+/* very small phones: the help line makes room for the cards */
+@media (max-width:899px) and (max-height:599px){.designer.stage-on .designer-grid .cat-description{display:none;}.designer.stage-on .designer-grid > .suit-stage{min-height:140px;}}
+@media (min-width:900px){.row-nav{display:none;}}
