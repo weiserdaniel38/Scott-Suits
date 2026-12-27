@@ -7,8 +7,9 @@
 html[data-brand="scott"] .type-scott{display:inline;}
 html[data-brand="scott"] .type-sw{display:none;}
 
-html[data-brand="scott"] #suitTypeSection:not(.level-picking):not(#st#st#st){display:none;}
-html[data-brand="scott"] #suitTypeSection.active:not(.level-picking):not(#st#st#st){display:block;width:100%;max-width:1240px;min-height:0;margin:0 auto;padding:44px 40px;text-align:center;}
+/* Only once Start Designing is tapped (body.designing): before that the home
+   page keeps this section hidden, see style.css. */
+html[data-brand="scott"] body.designing #suitTypeSection.active:not(.level-picking):not(#st#st#st){display:block;width:100%;max-width:1240px;min-height:0;margin:0 auto;padding:44px 40px;text-align:center;}
 html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head{margin:0;padding:0;}
 html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head .suit-type-eyebrow{display:none;}
 html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head h2{margin:0;font-size:30px;line-height:1.2;}
@@ -35,7 +36,7 @@ html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-photo-text b
 html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-photo-text b{font-size:16px;font-weight:400;color:#74444D;border-bottom:1px solid #74444D;padding-bottom:3px;}
 
 @media (max-width:760px){
-html[data-brand="scott"] #suitTypeSection.active:not(.level-picking):not(#st#st#st){padding:clamp(12px,4svh,34px) 20px clamp(8px,2svh,24px);}
+html[data-brand="scott"] body.designing #suitTypeSection.active:not(.level-picking):not(#st#st#st){padding:clamp(12px,4svh,34px) 20px clamp(8px,2svh,24px);}
 html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head h2{font-size:23px;}
 html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-grid{display:block;margin:clamp(10px,3svh,26px) 0 clamp(8px,2.4svh,22px);border-top:1px solid #ddd8d1;}
 html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-card{--row:clamp(78px,calc((100svh - 210px) / 4),126px);display:grid;grid-template-columns:min(86px,22vw) minmax(0,1fr);align-items:center;gap:10px;width:100%;height:var(--row);padding:0;border-left:0;border-bottom:1px solid #ddd8d1;text-align:left;}
