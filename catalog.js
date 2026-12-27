@@ -2587,7 +2587,7 @@ function fabricDescription(pattern, colorGroup, hex) {
 // over factory cost (CMT + 3.5 m of fabric) and the card fee. Tiers, in
 // price order: 0 up to $17/m $350 (Daniel 2026-11-17: keep $350 here, ~$130 profit is fine); 1 $20-27.5/m $410 (also Royal Blue Windowpane, $17/m, Daniel 2026-11-23);
 // 2 $28/m $415; 3 $30-36/m $445; 4 $38/m plus the $27/m DZZ stripes $450; 5 $39-42/m
-// $470; 6 $45/m $475. Keep the array in price order: the picker sorts by
+// $475 (was $470; Daniel 2026-12-27); 6 $45/m $475. Keep the array in price order: the picker sorts by
 // tier index and a mixed-fabric suit takes the higher index. The admin's
 // "My Cost" switch (QA bar) shows the real cost. The price of an order item
 // comes from fabricTierOf() in main.js; a fabric missing from
@@ -2604,9 +2604,26 @@ const FABRIC_PRICE_TIERS = [
   { suitUsd: 415, jacketUsd: 320, pantsUsd: 150, vestAddonUsd: 135 }, // $28/m
   { suitUsd: 445, jacketUsd: 345, pantsUsd: 165, vestAddonUsd: 145 }, // $30-36/m
   { suitUsd: 450, jacketUsd: 345, pantsUsd: 165, vestAddonUsd: 145 }, // $38/m and the $27/m DZZ stripes
-  { suitUsd: 470, jacketUsd: 360, pantsUsd: 180, vestAddonUsd: 150 }, // $39-42/m
+  { suitUsd: 475, jacketUsd: 360, pantsUsd: 180, vestAddonUsd: 150 }, // $39-42/m
   { suitUsd: 475, jacketUsd: 360, pantsUsd: 180, vestAddonUsd: 150 }, // $45/m
 ];
+// Why a price group costs what it does: one short line under each price
+// heading of the Fabric step, by tier (Daniel, 2026-12-27: "explain why some
+// fabrics are more expensive"). Tiers that share a price for the item being
+// designed sit under one heading, which shows its LOWEST tier's line, so a
+// line must stay true for the tiers above it at the same jacket or pants
+// price as well.
+const FABRIC_PRICE_NOTES = [
+  "Classic wool. Our best value.",
+  "Fine wool, some with cashmere.",
+  "Fine pure wool, mostly Super 110s.",
+  "Fine wool, plus special blends like camel hair with silk.",
+  "Fine wool, up to Super 140s.",
+  "Our top cloth, most of it from Italian mills.",
+  "Our top cloth, most of it from Italian mills.",
+];
+// Behind "Why do some fabrics cost more?" on the same step.
+const FABRIC_PRICE_WHY = "Every suit gets the same tailoring. Only the cloth changes the price. Cashmere, silk and very fine wool cost more to make, and so does cloth from Italian mills like Vitale Barberis Canonico, Reda, Guabello and Marzotto.";
 const FABRIC_PRICE_TIER = {
   "26SU210.DBP325A": 0, // $15/m Soft Ivory
   "26SU212.DBQ796A": 0, // $15/m Rich Slate Blue
