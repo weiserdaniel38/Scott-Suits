@@ -406,11 +406,19 @@ if (SITE_BRAND.id !== "scott") {
   else applySiteBrand();
 }
 
-// Home Screen app (2026-11-01): register sw.js, which only shows
-// offline.html when a page can't load. See sw.js.
+// Home Screen app (2026-11-01): register sw.js, which shows offline.html
+// when a page can't load and keeps the ?v= files on the phone so a refresh
+// is quick (2026-12-27). See sw.js.
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   window.addEventListener("load", function () {
+    var tell = function () {
+      var sw = navigator.serviceWorker.controller;
+      if (!sw || !window.performance || !performance.getEntriesByType) return;
+      sw.postMessage({ keep: performance.getEntriesByType("resource").map(function (e) { return e.name; }) });
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", tell);
     navigator.serviceWorker.register("/sw.js").catch(function () {});
+    setTimeout(tell, 3000);
   });
 }
 
@@ -498,7 +506,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       openGap(46, true);
       ring.classList.add("ss-ptr-busy");
       draw(0.28);
-      setTimeout(function () { location.reload(); }, 300);
+      setTimeout(function () { location.reload(); }, 60);
     } else {
       hide();
     }

@@ -180,9 +180,17 @@
 <meta property="og:image:alt" content="Scott Suits logo with the words Custom-made suits, from anywhere, beside a stack of suit fabrics">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://scottssuits.com/assets/share-image.jpg?v=20261227tight">
+<!-- The landing photo and the page's letters start loading with the styles
+     instead of after them (2026-12-27, quicker landing page). Keep these
+     addresses the same as in style.css. -->
+<link rel="preload" as="image" href="./assets/home/home-bg-tall.jpg?v=20261227ivory" media="(max-width:900px)">
+<link rel="preload" as="image" href="./assets/home/home-bg-wide.jpg?v=20261227ivory" media="(min-width:901px) and (max-width:1599px)">
+<link rel="preload" as="image" href="./assets/home/home-bg-xwide.jpg?v=20261227ivory" media="(min-width:1600px)">
+<link rel="preload" as="font" type="font/woff2" href="./assets/fonts/jost-300.woff2?v=1" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="./assets/fonts/jost-400.woff2?v=1" crossorigin>
 <link rel="stylesheet" href="./style.css?v=20261227cloth">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="./brand.js?v=20261227yours2"></script>
+<script src="./brand.js?v=20261227refresh"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
 <link rel="stylesheet" href="./glass.css?v=20261224ivory2">
 <link rel="stylesheet" href="./header.css?v=20261227footer">
@@ -385,19 +393,19 @@
   <div class="process-inner">
     <div class="process-step" data-step="designer" data-milestone="jacket">
       <span class="step-num">01</span>
-      <img class="step-icon" src="./assets/step-jacket-v2.png" alt="Jacket">
+      <img class="step-icon" loading="lazy" data-soon src="./assets/step-jacket-v2.png?v=1" alt="Jacket">
       <span class="step-label">Jacket</span>
     </div>
     <span class="process-divider"></span>
     <div class="process-step" data-step="vestSection" data-milestone="vest">
       <span class="step-num">03</span>
-      <img class="step-icon" src="./assets/step-vest.png" alt="Vest">
+      <img class="step-icon" loading="lazy" data-soon src="./assets/step-vest.png?v=1" alt="Vest">
       <span class="step-label">Vest</span>
     </div>
     <span class="process-divider"></span>
     <div class="process-step" data-step="pantsSection" data-milestone="pants">
       <span class="step-num">02</span>
-      <img class="step-icon" src="./assets/step-pants.png" alt="Pants">
+      <img class="step-icon" loading="lazy" data-soon src="./assets/step-pants.png?v=1" alt="Pants">
       <span class="step-label">Pants</span>
     </div>
     <span class="process-divider"></span>
@@ -410,13 +418,13 @@
     <span class="process-divider" style="display:none"></span>
     <div class="process-step" data-step="measurementsSection" data-milestone="measure">
       <span class="step-num">03</span>
-      <img class="step-icon" src="./assets/step-measure-v2.png" alt="Measuring tape">
+      <img class="step-icon" loading="lazy" data-soon src="./assets/step-measure-v2.png?v=1" alt="Measuring tape">
       <span class="step-label">Measure</span>
     </div>
     <span class="process-divider"></span>
     <div class="process-step" data-step="personalInfoSection" data-milestone="order">
       <span class="step-num">04</span>
-      <img class="step-icon" src="./assets/step-order-v3.png" alt="Order">
+      <img class="step-icon" loading="lazy" data-soon src="./assets/step-order-v3.png?v=1" alt="Order">
       <span class="step-label">Order</span>
     </div>
     <span class="process-divider"></span>
@@ -425,7 +433,7 @@
          the order is placed. -->
     <div class="process-step" data-step="personalInfoSection" data-milestone="ship">
       <span class="step-num">05</span>
-      <img class="step-icon" src="./assets/step-ship-v2.png" alt="Delivery">
+      <img class="step-icon" loading="lazy" data-soon src="./assets/step-ship-v2.png?v=1" alt="Delivery">
       <span class="step-label">Complete</span>
     </div>
     <span class="process-tagline">Fully Custom.<br>Made Easy.</span>
@@ -484,7 +492,7 @@
   <div class="suit-type-grid">
     <button type="button" class="suit-type-card" id="chooseFullSuitBtn" data-suit-type="full">
       <span class="suit-type-icon">
-        <img src="./assets/suit-type-full-suit.png?v=20261101fast" alt="Full suit, two-piece or three-piece">
+        <img loading="lazy" data-soon src="./assets/suit-type-full-suit.png?v=20261101fast" alt="Full suit, two-piece or three-piece">
       </span>
       <span class="suit-type-body">
         <span class="suit-type-name">Full Suit</span>
@@ -495,7 +503,7 @@
     </button>
     <button type="button" class="suit-type-card" id="chooseJacketOnlyBtn" data-suit-type="jacketOnly">
       <span class="suit-type-icon">
-        <img src="./assets/suit-type-jacket-only.png?v=20261101fast" alt="Jacket only">
+        <img loading="lazy" data-soon src="./assets/suit-type-jacket-only.png?v=20261101fast" alt="Jacket only">
       </span>
       <span class="suit-type-body">
         <span class="suit-type-name"><span class="type-sw">Jacket Only</span><span class="type-scott">Jacket</span></span>
@@ -506,7 +514,7 @@
     </button>
     <button type="button" class="suit-type-card" id="choosePantsOnlyBtn" data-suit-type="pantsOnly">
       <span class="suit-type-icon">
-        <img src="./assets/suit-type-pants-only.png?v=20261101fast" alt="Pants only">
+        <img loading="lazy" data-soon src="./assets/suit-type-pants-only.png?v=20261101fast" alt="Pants only">
       </span>
       <span class="suit-type-body">
         <span class="suit-type-name"><span class="type-sw">Pants Only</span><span class="type-scott">Pants</span></span>
@@ -517,7 +525,7 @@
     </button>
     <button type="button" class="suit-type-card" id="chooseVestOnlyBtn" data-suit-type="vestOnly">
       <span class="suit-type-icon">
-        <img src="./assets/suit-type-vest-only.png?v=20261118vest12" alt="Vest only">
+        <img loading="lazy" data-soon src="./assets/suit-type-vest-only.png?v=20261118vest12" alt="Vest only">
       </span>
       <span class="suit-type-body">
         <span class="suit-type-name"><span class="type-sw">Vest Only</span><span class="type-scott">Vest</span></span>
@@ -553,12 +561,12 @@
     <p class="level-price-note" id="vestPickerAddon"></p>
     <div class="level-grid">
       <button type="button" class="level-card" data-pieces="2">
-        <img class="level-img" src="./assets/suit-type-full-suit.png?v=20261101fast" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
+        <img class="level-img" loading="lazy" data-soon src="./assets/suit-type-full-suit.png?v=20261101fast" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
         <span class="level-text"><span class="level-name">Two-Piece</span><span class="level-desc"><span class="type-sw">Jacket and pants.</span><span class="type-scott">Your jacket and pants</span></span></span><span class="level-side type-scott" id="twoPieceFrom"></span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="level-card" data-pieces="3">
-        <img class="level-img" src="./assets/suit-type-three-piece.png?v=20261118tp" alt="" width="395" height="291"><span class="level-divider" aria-hidden="true"></span>
+        <img class="level-img" loading="lazy" data-soon src="./assets/suit-type-three-piece.png?v=20261118tp" alt="" width="395" height="291"><span class="level-divider" aria-hidden="true"></span>
         <span class="level-text"><span class="level-name">Three-Piece</span><span class="level-desc"><span class="type-sw">Jacket, vest and pants.</span><span class="type-scott">Your jacket, vest and pants</span></span></span><span class="level-side type-scott" id="threePieceFrom"></span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
@@ -571,17 +579,17 @@
     <p class="level-price-note"><b>Same price whichever you pick.</b> You can change anything later.</p>
     <div class="level-grid">
       <button type="button" class="level-card" data-level="minimal">
-        <img class="level-img" src="./assets/level-minimal.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
+        <img class="level-img" loading="lazy" data-soon src="./assets/level-minimal.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
         <span class="level-text"><span class="level-name">Minimal</span><span class="level-desc"><span class="type-sw">Just pick a fabric. About 1 minute.</span><span class="type-scott">You pick the basics, we do the rest</span></span></span><span class="level-side type-scott">1 minute</span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="level-card level-card-rec" data-level="basic">
-        <img class="level-img" src="./assets/level-basic.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
+        <img class="level-img" loading="lazy" data-soon src="./assets/level-basic.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
         <span class="level-text"><span class="level-name level-name-rec">Basic<span class="level-rec">Recommended</span></span><span class="level-desc"><span class="type-sw">Pick the main things. About 5 minutes.</span><span class="type-scott">You pick the main things, we finish it</span></span></span><span class="level-side type-scott">5 minutes</span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="level-card" data-level="advanced">
-        <img class="level-img" src="./assets/level-advanced.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
+        <img class="level-img" loading="lazy" data-soon src="./assets/level-advanced.jpg?v=4" alt="" width="83" height="95"><span class="level-divider" aria-hidden="true"></span>
         <span class="level-text"><span class="level-name">Advanced</span><span class="level-desc"><span class="type-sw">Pick every detail. About 10 minutes.</span><span class="type-scott">Every detail is yours to pick</span></span></span><span class="level-side type-scott">10 minutes</span>
         <span class="level-go" aria-hidden="true">&rarr;</span>
       </button>
@@ -1055,8 +1063,8 @@
       <h2 id="howItWorksTitle">How It Works</h2>
     </div>
     <ol class="how-it-works-list">
-      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img src="./assets/hiw-icon-jacket.png?v=20261006h" alt="Jacket"></span><div class="hiw-step-body"><span class="hiw-num">Step 1</span><h3>Tell us what you'd like</h3><p>A full suit from $350, a jacket from $275, or pants from $150.</p></div></li>
-      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img src="./assets/hiw-icon-pants.png?v=20261006h" alt="Pants"></span><div class="hiw-step-body"><span class="hiw-num">Step 2</span><h3>Make every detail yours</h3><p>Pick your fabric (it sets the price), then lapel, pockets, buttons and lining. All options included.</p></div></li>
+      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img loading="lazy" data-soon src="./assets/hiw-icon-jacket.png?v=20261006h" alt="Jacket"></span><div class="hiw-step-body"><span class="hiw-num">Step 1</span><h3>Tell us what you'd like</h3><p>A full suit from $350, a jacket from $275, or pants from $150.</p></div></li>
+      <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><img loading="lazy" data-soon src="./assets/hiw-icon-pants.png?v=20261006h" alt="Pants"></span><div class="hiw-step-body"><span class="hiw-num">Step 2</span><h3>Make every detail yours</h3><p>Pick your fabric (it sets the price), then lapel, pockets, buttons and lining. All options included.</p></div></li>
       <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 3</span><h3>See your suit before you buy</h3><p>Sign in for a free picture of your finished suit.</p></div></li>
       <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 4</span><h3>Add your measurements</h3><p>Measure a suit that fits, measure your body, or start from your usual size.</p></div></li>
       <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 14.5h4"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 5</span><h3>Choose delivery and pay</h3><p>Ship to your door or pick up free in store. Pay by card, Apple Pay, Google Pay or Klarna.</p></div></li>
@@ -1459,6 +1467,15 @@
      clickable "Interactive Jacket" mode is no longer offered. -->
 <script src="./jacket-studio.js?v=20261227fast"></script>
 <script src="./landing-thread.js?v=20261227replay"></script>
+<!-- Pictures for the pages after the landing page: they wait until the
+     landing page is up, then load so they are ready when needed. -->
+<script>
+window.addEventListener("load", function () {
+  setTimeout(function () {
+    document.querySelectorAll("img[data-soon]").forEach(function (i) { i.loading = "eager"; });
+  }, 1200);
+});
+</script>
 
 </body>
 </html>
