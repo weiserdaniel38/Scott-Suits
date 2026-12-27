@@ -796,10 +796,15 @@
       // above the opening.)
       const two = Math.min(124, 664 - sb.y1), three = Math.min(82, (Math.min(690, sb.openTop - 16) - sb.y1) / 2);
       const ys = /^Single Breasted One/.test(n) ? [0] : /^Single Breasted Three/.test(n) ? [0, three, three * 2] : [0, two];
-      // Daniel 2026-12-27: every button sits on the same side, in one line
-      // on the top front beside its edge (the last one used to be drawn
-      // undone, on the other side of the edge, which read as misplaced).
-      return { db: false, buttons: ys.map((d) => ({ x: lerpRows(sb.edge, sb.y1 + d, 1) + FRONT_BUTTON_R + 1, y: sb.y1 + d, fast: true })) };
+      // Daniel 2026-12-27: the last button of two or three is left open, as
+      // it is worn. A fastened button sits on the top front beside its edge.
+      // The open one is on the under front, whole and clear of the edge
+      // (never cut by it), with its buttonhole across on the top front.
+      const last = ys.length - 1;
+      return { db: false, buttons: ys.map((d, i) => {
+        const open = last > 0 && i === last, e = lerpRows(sb.edge, sb.y1 + d, 1);
+        return { x: open ? e - FRONT_BUTTON_R - 5 : e + FRONT_BUTTON_R + 1, y: sb.y1 + d, fast: !open, edge: e };
+      }) };
     }
     // Double breasted: rows of [y, left x, right x] measured on that
     // lapel's photo (FRONT_DB.rows); the fastening button is the left one
@@ -1489,7 +1494,8 @@
     const BR = FRONT_BUTTON_R;
     lay.buttons.forEach((b) => {
       if (lay.db) { if (b.holed) hole(g, [b.x + BR + 2.5, b.y + 1], [b.x + BR + 19.5, b.y + 1], holeHexNext(), 2.4); }
-      else hole(g, [b.x - 2, b.y], [b.x + BR + 2.5, b.y], holeHexNext(), 2.4);
+      else if (b.fast) hole(g, [b.x - 2, b.y], [b.x + BR + 2.5, b.y], holeHexNext(), 2.4);
+      else hole(g, [b.edge + 10, b.y], [b.edge + 32, b.y], holeHexNext(), 2.4);
       button(g, b.x, b.y, BR, look, { thread: threadV, nail: v.buttonNail });
     });
     const top = lay.buttons.find((b) => b.fast) || lay.buttons[0];
