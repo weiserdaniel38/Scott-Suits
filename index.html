@@ -17,7 +17,7 @@
 <!-- Home Screen app: opens full screen (no Safari bars) when added
      from Share > Add to Home Screen. See manifest.webmanifest and sw.js. -->
 <link rel="manifest" href="./manifest.webmanifest?v=20261119cream">
-<meta name="theme-color" content="#F7ECE3">
+<meta name="theme-color" content="#F7F5F1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -180,13 +180,13 @@
 <meta property="og:image:alt" content="Scott Suits logo with the words Custom-made suits, from anywhere, beside a stack of suit fabrics">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://scottssuits.com/assets/share-image.jpg?v=20261227tight">
-<link rel="stylesheet" href="./style.css?v=20261227font">
+<link rel="stylesheet" href="./style.css?v=20261227ivory">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261119cmsuits"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
 <link rel="stylesheet" href="./glass.css?v=20261224ivory2">
 <link rel="stylesheet" href="./header.css?v=20261227footer">
-<link rel="stylesheet" href="./no-pills.css?v=20261227a">
+<link rel="stylesheet" href="./no-pills.css?v=20261227text">
 </head>
 <body class="home-page">
 
@@ -359,11 +359,11 @@
              own Start Designing/Start Over swap: once you're mid-flow,
              clicking this again would just be a confusing detour back to the
              suit-type choice, not a real "start" action anymore. -->
-        <button class="btn-primary" id="heroStartDesigningBtn" onclick="startDesigning()">Start Designing <span aria-hidden="true">&rarr;</span></button>
+        <button class="btn-primary" id="heroStartDesigningBtn" onclick="startDesigning()">Start Designing<span aria-hidden="true">&rarr;</span></button>
         <!-- Opens the measurements pages on their own, before any suit is
              designed (getMeasuredFirst() in main.js). Saved on the phone for
              60 days and filled in when they design. -->
-        <button class="btn-primary hero-measure-btn" id="heroMeasureFirstBtn" type="button" onclick="getMeasuredFirst()"><span class="hero-measure-label">Get measured first</span> <span aria-hidden="true">&rarr;</span></button>
+        <button class="btn-primary hero-measure-btn" id="heroMeasureFirstBtn" type="button" onclick="getMeasuredFirst()"><span class="hero-measure-label">Get measured first</span><span aria-hidden="true">&rarr;</span></button>
         <button class="btn-ghost" id="howItWorksHeroBtn">See how it works</button>
       </div>
       <!-- A quick-scan row of the site's two core promises -- convenience and
@@ -487,7 +487,7 @@
         <span class="suit-type-name">Full Suit</span>
       <span class="suit-type-desc">Two-Piece or Three-Piece</span>
       <span class="suit-type-price">From $350</span>
-        <span class="suit-type-go">Choose <span aria-hidden="true">&rarr;</span></span>
+        <span class="suit-type-go">Choose<span aria-hidden="true">&rarr;</span></span>
       </span>
     </button>
     <button type="button" class="suit-type-card" id="chooseJacketOnlyBtn" data-suit-type="jacketOnly">
@@ -498,7 +498,7 @@
         <span class="suit-type-name">Jacket Only</span>
       <span class="suit-type-desc">No Pants</span>
       <span class="suit-type-price">From $275</span>
-        <span class="suit-type-go">Choose <span aria-hidden="true">&rarr;</span></span>
+        <span class="suit-type-go">Choose<span aria-hidden="true">&rarr;</span></span>
       </span>
     </button>
     <button type="button" class="suit-type-card" id="choosePantsOnlyBtn" data-suit-type="pantsOnly">
@@ -509,7 +509,7 @@
         <span class="suit-type-name">Pants Only</span>
       <span class="suit-type-desc">No Jacket</span>
       <span class="suit-type-price">From $150</span>
-        <span class="suit-type-go">Choose <span aria-hidden="true">&rarr;</span></span>
+        <span class="suit-type-go">Choose<span aria-hidden="true">&rarr;</span></span>
       </span>
     </button>
     <button type="button" class="suit-type-card" id="chooseVestOnlyBtn" data-suit-type="vestOnly">
@@ -520,7 +520,7 @@
         <span class="suit-type-name">Vest Only</span>
       <span class="suit-type-desc">No Jacket or Pants</span>
       <span class="suit-type-price">From $150</span>
-        <span class="suit-type-go">Choose <span aria-hidden="true">&rarr;</span></span>
+        <span class="suit-type-go">Choose<span aria-hidden="true">&rarr;</span></span>
       </span>
     </button>
   </div>
@@ -1060,7 +1060,7 @@
       <li class="hiw-step"><span class="hiw-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></span><div class="hiw-step-body"><span class="hiw-num">Step 6</span><h3>Follow your suit and reorder anytime</h3><p>Track it in My Account. Reorder in one tap.</p></div></li>
     </ol>
     <div class="hiw-foot">
-      <button class="btn-primary how-it-works-cta" id="howItWorksStartBtn">Start Designing <span aria-hidden="true">&rarr;</span></button>
+      <button class="btn-primary how-it-works-cta" id="howItWorksStartBtn">Start Designing<span aria-hidden="true">&rarr;</span></button>
     </div>
   </div>
 </div>
@@ -1447,7 +1447,7 @@
 <script src="./catalog.js?v=20261225bodyvideos"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261030matte"></script>
-<script src="./main.js?v=20261225chestside"></script>
+<script src="./main.js?v=20261227text"></script>
 <script src="./fit-quiz.js?v=20261225thigh"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
