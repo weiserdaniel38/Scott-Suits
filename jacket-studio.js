@@ -798,12 +798,12 @@
       const ys = /^Single Breasted One/.test(n) ? [0] : /^Single Breasted Three/.test(n) ? [0, three, three * 2] : [0, two];
       // Daniel 2026-12-27: the last button of two or three is left open, as
       // it is worn. A fastened button sits on the top front beside its edge.
-      // The open one is on the under front, whole and clear of the edge
+      // The open one is on the under front, whole, right up against the edge
       // (never cut by it), with its buttonhole across on the top front.
       const last = ys.length - 1;
       return { db: false, buttons: ys.map((d, i) => {
         const open = last > 0 && i === last, e = lerpRows(sb.edge, sb.y1 + d, 1);
-        return { x: open ? e - FRONT_BUTTON_R - 5 : e + FRONT_BUTTON_R + 7.5, y: sb.y1 + d, fast: !open, edge: e };
+        return { x: open ? e - FRONT_BUTTON_R - 1 : e + FRONT_BUTTON_R + 7.5, y: sb.y1 + d, fast: !open, edge: e };
       }) };
     }
     // Double breasted: rows of [y, left x, right x] measured on that
