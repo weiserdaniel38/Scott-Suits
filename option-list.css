@@ -61,20 +61,44 @@ html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-card:not(#ol#ol) .opt-highlight{margin:4px 0 0;}
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-card .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol){order:5;align-self:center;margin:4px 0 0;}
 }
-/* Phones: one row per choice, drawing on the left, like the first page. */
+/* Phones: two across, drawing above its name, the same thin lines (Daniel,
+   2026-12-27: "option cards as is but in grid view instead of list"). */
 @media (max-width:760px){
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid):not(#ol){display:block;border-top:1px solid #ddd8d1;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-section-divider:not(#ol#ol){margin:0;padding:18px 0 8px;border-bottom:1px solid #ddd8d1;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol){display:grid;grid-template-columns:116px minmax(0,1fr) 34px;grid-template-rows:1fr 1fr;column-gap:14px;align-items:center;min-height:124px;padding:4px 0;border:0;border-bottom:1px solid #ddd8d1;text-align:left;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-swatch{grid-column:1;grid-row:1 / span 2;width:116px;height:116px;object-fit:contain;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-name{grid-column:2;grid-row:1 / span 2;padding:0;font-size:16px;text-align:left;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol):has(.opt-badge,.opt-highlight) .opt-name{grid-row:1;align-self:end;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol),
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-highlight{grid-column:2;grid-row:2;align-self:start;justify-self:start;margin:4px 0 0;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .zoom-btn{grid-column:3;grid-row:1 / span 2;position:static;width:34px;height:44px;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid):not(#ol){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;overflow:hidden;border-top:1px solid #ddd8d1;border-bottom:1px solid #ddd8d1;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-section-divider:not(#ol#ol){grid-column:1 / -1;margin:0;padding:20px 0 8px;border-top:1px solid #ddd8d1;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0;margin:-1px -1px 0;padding:12px 10px 20px;border:1px solid #ddd8d1;text-align:center;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-swatch{width:100%;max-width:150px;height:auto;aspect-ratio:1;object-fit:contain;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-name{padding:8px 0 0;font-size:16px;line-height:1.25;text-align:center;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-highlight{margin:4px 0 0;text-align:center;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol){order:5;align-self:center;margin:4px 0 0;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card.selected .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol){margin-top:11px;}
 }
+/* Phones: all of a step's choices on one screen. fitGrid() in main.js picks how
+   many across (data-cols) and how tall the drawings are (--fit-pic). */
 @media (max-width:760px){
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card.selected:not(#ol#ol#ol) .opt-name::after{left:0;margin-left:0;}
+/* A step with little text in it must not shrink narrower than the phone */
+html[data-brand="scott"] .designer:not(.stage-on),html[data-brand="scott"] .designer:not(.stage-on) .designer-grid{width:100%;box-sizing:border-box;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid:not(#ol#ol){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="3"]:not(#ol#ol){grid-template-columns:repeat(3,minmax(0,1fr));}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="4"]:not(#ol#ol){grid-template-columns:repeat(4,minmax(0,1fr));}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="5"]:not(#ol#ol){grid-template-columns:repeat(5,minmax(0,1fr));}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-card:not(#ol#ol#ol){padding:6px 4px 12px;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-card:not(#ol#ol#ol) .opt-swatch{width:100%;max-width:none;height:var(--fit-pic);min-height:0;aspect-ratio:auto;margin:0;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-card:not(#ol#ol#ol) .opt-name{padding:4px 0 0;font-size:15px;line-height:1.2;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="3"] > .opt-card:not(#ol#ol#ol) .opt-name{font-size:12.5px;letter-spacing:.01em;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="4"] > .opt-card:not(#ol#ol#ol) .opt-name{font-size:11.5px;letter-spacing:.01em;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-card.selected:not(#ol#ol#ol) .opt-name::after{bottom:-4px;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-card .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol){margin-top:4px;font-size:10px;letter-spacing:0;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-section-divider:not(#ol#ol#ol){grid-column:1 / -1;align-self:stretch;display:flex;align-items:flex-end;margin:0 -1px;padding:7px 4px 4px 2px;border:0;border-top:1px solid #ddd8d1;font-size:11px;line-height:1.15;letter-spacing:.06em;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-section-divider.fit-next:not(#ol#ol#ol){padding-left:7px;border-left:1px solid #ddd8d1;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid:not([data-cols="2"]) .txt-group{display:none;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="5"] > .opt-card:not(#ol#ol#ol){padding:5px 2px 9px;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="5"] > .opt-card:not(#ol#ol#ol) .opt-name{font-size:11px;letter-spacing:0;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="5"] > .opt-section-divider:not(#ol#ol#ol){font-size:10.5px;letter-spacing:.02em;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid:is([data-cols="4"],[data-cols="5"]) .zoom-btn:not(#ol#ol#ol){top:0;right:0;width:26px;height:26px;min-width:0;min-height:0;padding:0;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="4"] .family-count:not(#ol#ol#ol){display:none;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid:not([data-cols="2"]) .txt-full{display:none;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid:not([data-cols="2"]) .txt-brief{display:inline;}
 }
 /* Button, lining and thread families keep their photo grid, centred */
 html[data-brand="scott"] .designer .options.color-list .opt-card:not(.fabric-tile):not(.same-as-card):not(#ol#ol) :is(.opt-name,.family-count){text-align:center;padding-left:6px;padding-right:6px;}
