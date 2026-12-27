@@ -9,7 +9,8 @@ own pattern repeats, and the two ends are joined along the least visible seam.
   - Scale: every photo shows about 150 px per cm of cloth. All tiles are saved
     at PX_CM pixels per cm (CLOTH_PX_CM in jacket-studio.js must match), so the
     suit wears stripes and checks at their real size.
-  - Colour: each tile keeps the exact average colour of its photo.
+  - Colour: each tile keeps the exact average colour of its photo, except the
+    blacks whose photo has a green cast (TRUE_BLACK): those are made neutral.
 
 Output: assets/jacket-cloth-<slug>.webp (slug of the jacket-fabric-*.jpg).
 Also the small swatches of the Fabric step, assets/fabric-chip-<slug>.webp:
@@ -34,6 +35,15 @@ PX_CM = 64
 CHIP_CM = (6, 4)
 CHIP_PX = (264, 176)
 OVER = 36  # overlap joined by the seam, in tile pixels
+
+# Blacks the camera saw as slightly green. On a whole suit it shows (Daniel,
+# 2026-12-27: "Black solid fabric looking green on full preview"), so they keep
+# their darkness and lose the tint. Their hex in catalog.js is neutral too.
+TRUE_BLACK = {
+    "26L8.DBT6768", "26SU128.DBV5314", "26VB059.DAY9284", "26VB111.DAY9294",
+    "26SU218.DBV3529", "26SU204.DPP0191", "26VB084.DAY9132", "26VB082.DAY9151",
+    "26SU237.DZZ0134", "26SU242.DZZ0054", "26SU231.DZZ0130",
+}
 
 JS = """const s=require('fs').readFileSync(process.argv[1],'utf8');
 const r=new Function(s+';return [JACKET_CATALOG.fabric.options,FABRIC_ZOOM_MAP,FABRIC_ZOOM_TILE_SIZE]')();
@@ -199,6 +209,8 @@ def build(f):
     if not f["z"]:
         return f["name"], "no photo"
     a = photo(f)
+    if f["name"] in TRUE_BLACK:
+        a = np.repeat(gray(a)[..., None], 3, 2)
     mean = a.reshape(-1, 3).mean(0)
     a = level(a)
     if f["pattern"] != "Solid":
