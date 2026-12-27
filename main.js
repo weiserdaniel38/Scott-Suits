@@ -9263,29 +9263,12 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     else openReview();
   }
 
-  // The answer beside the question ("Lapel Style · Peak Lapel") on Stage
-  // steps, so it stays in view when the chosen card has swiped off screen.
-  // Also re-applied whenever the question is re-rendered (the fade swap
-  // rebuilds the heading after renderWizard has run).
-  function syncStageAnswer() {
-    const sec = designerGridEl.closest(".designer");
-    const qh = optionsEl.querySelector("h3");
-    if (!qh) return;
-    // Only with Full preview on (stage-on); the old layout shows the
-    // answer on the picked card, and an unstyled one ran into the title.
-    const on = !!(sec && sec.classList.contains("stage-on"));
-    const ans = on && order[activeTab] && !textMissing(activeTab) ? displayValue(activeTab) || "" : "";
-    let ansEl = qh.querySelector(".wiz-answer");
-    if (!ansEl && ans) { ansEl = document.createElement("span"); ansEl.className = "wiz-answer"; qh.appendChild(ansEl); }
-    if (ansEl && ansEl.textContent !== ans) ansEl.textContent = ans;
-    if (ansEl) ansEl.hidden = !ans;
-  }
-  // Full preview on phones: the choices are one swipe row. Above it sits a
-  // slim line with an arrow at each end and, between them, the group names
-  // ("Single Breasted / Double Breasted": tap one to jump there) or how many
-  // options there are. The picked card slides to the middle (Daniel
+  // Full preview on phones: the choices are one swipe row. Its two arrows sit
+  // beside the step's title; steps with groups ("Single Breasted / Double
+  // Breasted") get a slim line of group names above the row to jump there. The picked card slides to the middle (Daniel
   // 2026-12-26: "awkward, not centered and not easy to see and select").
-  let rowNavEl = null;
+  let rowNavEl = null;   // the group names
+  let rowArrows = null;  // the two arrows
   let rowNavGrid = null; // the row the line was built for
   let rowStep = null;
   let rowTargets = [];   // { btn, card } per group
@@ -9329,22 +9312,27 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "row-nav-group";
-      btn.textContent = h.textContent;
+      btn.textContent = h.textContent.replace(/ \(.*\)$/, "");
       btn.onclick = () => slideRowTo(grid, cardLeft(grid, card) - 14, true);
       rowTargets.push({ btn, card });
       mid.appendChild(btn);
     });
-    if (!rowTargets.length) mid.textContent = grid.querySelectorAll(".opt-card").length + " options";
-    rowNavEl.append(arrow(-1, "Earlier options", "M15 6l-6 6 6 6"), mid, arrow(1, "More options", "M9 6l6 6-6 6"));
+    rowNavEl.append(mid);
+    rowArrows = document.createElement("span");
+    rowArrows.className = "row-arrows";
+    rowArrows.append(arrow(-1, "Earlier options", "M15 6l-6 6 6 6"), arrow(1, "More options", "M9 6l6 6-6 6"));
   }
   function syncRowNav() {
     const grid = stageRow();
     const runs = grid && grid.scrollWidth > grid.clientWidth + 6;
-    if (!runs) { if (rowNavEl) rowNavEl.hidden = true; return; }
-    if (rowNavGrid !== grid) { if (rowNavEl) rowNavEl.remove(); buildRowNav(grid); }
+    if (!runs) { if (rowNavEl) rowNavEl.hidden = rowArrows.hidden = true; return; }
+    if (rowNavGrid !== grid) { if (rowNavEl) { rowNavEl.remove(); rowArrows.remove(); } buildRowNav(grid); }
     if (rowNavEl.nextSibling !== grid) grid.parentNode.insertBefore(rowNavEl, grid);
-    rowNavEl.hidden = false;
-    const arrows = rowNavEl.querySelectorAll(".row-nav-arrow");
+    const title = optionsEl.querySelector("h3");
+    if (title && rowArrows.parentNode !== title) title.appendChild(rowArrows);
+    rowNavEl.hidden = !rowTargets.length;
+    rowArrows.hidden = false;
+    const arrows = rowArrows.querySelectorAll(".row-nav-arrow");
     const end = grid.scrollWidth - grid.clientWidth;
     arrows[0].disabled = grid.scrollLeft < 6;
     arrows[1].disabled = grid.scrollLeft > end - 6;
@@ -9373,7 +9361,6 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   window.addEventListener("resize", syncRowNav);
   if (window.MutationObserver) {
     new MutationObserver((list) => {
-      syncStageAnswer();
       // Skip the change made by adding the arrow line itself.
       const own = list.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n === rowNavEl || (n.classList && n.classList.contains("row-nav"))));
       if (!own) syncRow();
@@ -9449,7 +9436,6 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     if (curChip && chipRow.scrollWidth > chipRow.clientWidth) {
       chipRow.scrollLeft = Math.max(0, curChip.offsetLeft - chipRow.offsetLeft - Math.round((chipRow.clientWidth - curChip.offsetWidth) / 2));
     }
-    syncStageAnswer();
     refreshOrderProgress();
 
     const showBack = !atFirst || (isPantsDesigner && hasJacketStep()) || (ids.continueBtn === "continueVestBtn" && !isVestOnlyType(currentSuitType));
@@ -9888,6 +9874,17 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     if (top) optionsEl.scrollTop = top;
     Array.from(optionsEl.querySelectorAll(".opt-grid")).forEach((g, i) => { if (before[i]) g.scrollLeft = before[i]; });
   }
+  // Two wordings of the same text: the full one, and a shorter one that only
+  // the full preview shows (style.css swaps them by .stage-on).
+  function twoWordings(full, brief) {
+    return brief && brief !== full ? '<span class="txt-full">' + full + '</span><span class="txt-brief">' + brief + "</span>" : full;
+  }
+  // The name on an option card. A preset's narrowed step has no group names,
+  // so it keeps the full name everywhere.
+  function cardName(shown) {
+    if (preset && preset.allowed && preset.allowed[activeTab]) return shown;
+    return twoWordings(shown, typeof CARD_NAME !== "undefined" ? CARD_NAME[shown] : "");
+  }
   function renderSwatchCard(cat, opt, container) {
     // Customer-facing label: the friendly renamed color when this category
     // has one (colorFamilies thread categories), otherwise just opt.name as
@@ -9955,7 +9952,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     card.innerHTML =
       badgeHtml +
       zoomBtnHtml +
-      (opt.uploadPhoto ? uploadSwatch : swatchHtml) + '<div class="opt-name">' + shownName + "</div>" +
+      (opt.uploadPhoto ? uploadSwatch : swatchHtml) + '<div class="opt-name">' + cardName(shownName) + "</div>" +
       // Optional emphasized one-line callout under the name (catalog option
       // field `highlight`), for a detail that must not be missed.
       (opt.highlight ? '<div class="opt-highlight">' + opt.highlight + "</div>" : "") +
@@ -10616,7 +10613,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // facing in catalog.js) explaining a term customers may not know on
     // sight -- shown above the usual selection hint when present.
     const stepHelp = cat.description || (typeof STEP_HELP !== "undefined" && STEP_HELP[cat.label]) || "";
-    let descriptionHtml = stepHelp ? '<p class="cat-description">' + stepHelp + "</p>" : "";
+    const briefHelp = typeof STAGE_HELP !== "undefined" ? STAGE_HELP[cat.label] : "";
+    let descriptionHtml = stepHelp ? '<p class="cat-description">' + twoWordings(stepHelp, briefHelp) + "</p>" : "";
     // Fabric step: the tiles are only color approximations -- the real cloth
     // shows when a tile is tapped (zoom with Confirm). Say so plainly
     // (Daniel, 2026-11-08: "make it clear ... select the fabric to see it").
@@ -10772,7 +10770,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         const card = document.createElement("div");
         const shown = opt.displayName || opt.name;
         card.className = "opt-card" + (current === opt.name ? " selected" : "");
-        card.innerHTML = '<img class="opt-swatch" src="' + opt.img + '" alt="' + wizEsc(shown) + '" loading="lazy" decoding="async"><div class="opt-name">' + wizEsc(shown) + "</div>";
+        card.innerHTML = '<img class="opt-swatch" src="' + opt.img + '" alt="' + wizEsc(shown) + '" loading="lazy" decoding="async"><div class="opt-name">' + cardName(shown) + "</div>";
         // Handmade buttonhole pictures switch to the customer's Lapel
         // Buttonhole Color once one is picked (Daniel, 2026-11-13).
         // They also sit on the customer's fabric (like the monogram colors).
@@ -10836,7 +10834,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       card.className = "opt-card" + (current === opt.name ? " selected" : "");
       // The default has no picture of its own here: a plain tile.
       card.innerHTML = (opt.name === icat.defaultOption ? '<div class="opt-swatch inline-row-plain" aria-hidden="true">' + wizEsc(icat.defaultTileText || "Standard") + "</div>" :
-        '<img class="opt-swatch" src="' + opt.img + '" alt="' + wizEsc(shown) + '" loading="lazy" decoding="async">') + '<div class="opt-name">' + wizEsc(shown) + "</div>";
+        '<img class="opt-swatch" src="' + opt.img + '" alt="' + wizEsc(shown) + '" loading="lazy" decoding="async">') + '<div class="opt-name">' + cardName(shown) + "</div>";
       if (icat.tintWithColorOf && opt.name !== icat.defaultOption) tintThreadImg(card.querySelector("img"), opt.img, threadHexFor(icat.tintWithColorOf), bgSrc);
       hoverPreview(card, k, opt.name);
       card.onclick = () => {
