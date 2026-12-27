@@ -10493,7 +10493,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         ).join('<span class="ftf-sep" aria-hidden="true">\u00b7</span>') + "</div>"
       : "";
     optionsEl.innerHTML =
-      "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml + filterHtml +
+      "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
+      (PRICES_HIDDEN ? "" : '<details class="fabric-why"><summary>Why do some fabrics cost more?</summary><p>' + FABRIC_PRICE_WHY + "</p></details>") + filterHtml +
       '<div class="opt-grid fabric-palette-grid" id="' + gridId + '"></div>';
     optionsEl.querySelectorAll(".ftf-btn").forEach((btn) => {
       btn.onclick = () => {
@@ -10542,7 +10543,10 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // (NEW_FABRICS in catalog.js) are mixed in with the rest (Daniel,
     // 2026-10-26: no separate New Fabrics section).
     // No prices shown (brand.js): one group, by color only.
-    tiles.forEach((t) => { t.tier = PRICES_HIDDEN ? 0 : fabricTierOf(t.opt.name); });
+    // Tiers with the same price for this item share one heading (e.g. both
+    // $475 suit tiers), so no price shows twice.
+    const priceGroup = (tier) => FABRIC_PRICE_TIERS.findIndex((_, i) => suitPriceForType(currentSuitType, i) === suitPriceForType(currentSuitType, tier));
+    tiles.forEach((t) => { t.tier = PRICES_HIDDEN ? 0 : priceGroup(fabricTierOf(t.opt.name)); });
     tiles.sort((x, y) => x.tier - y.tier || famRank(x.fam) - famRank(y.fam) || x.L - y.L || (x.opt.displayName || x.opt.name).localeCompare(y.opt.displayName || y.opt.name));
     // Display: each tile is the real cloth (assets/fabric-chip-*.webp, 6 cm of
     // the same fabric the suit picture wears, scripts/make_jacket_cloth.py)
@@ -10572,6 +10576,10 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       if (t.tier !== lastTier && !PRICES_HIDDEN) {
         lastTier = t.tier;
         divider("opt-section-divider", priceText(t.tier) + (qaShowMyCost && adminCosts ? tierProfitText(t.tier) : ""));
+        const why = document.createElement("span");
+        why.className = "price-note";
+        why.textContent = FABRIC_PRICE_NOTES[t.tier] || "";
+        grid.lastElementChild.appendChild(why);
       }
       renderSwatchCard(cat, t.opt, grid);
       const card = grid.lastElementChild;
