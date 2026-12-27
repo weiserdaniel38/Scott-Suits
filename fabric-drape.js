@@ -207,7 +207,7 @@ void main() {
     // Touching the cloth gives it a faint push under the finger; dragging
     // keeps giving softer ones along the way (not with reduced motion).
     const rips = new Float32Array(16);
-    let ripNext = 0, lastRip = 0;
+    let ripNext = 0, lastRip = -1e9;
     function ripple(e, strength) {
       if (still) return;
       const r = canvas.getBoundingClientRect();
@@ -256,8 +256,15 @@ void main() {
       gl.uniform4fv(u.uRip, rips);
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
     }
-    function loop() {
-      draw();
+    // The slow sway needs only half the screen's frames; a drag or a ripple
+    // gets them all (2026-12-27, speed on phones).
+    let lastDraw = 0;
+    function loop(now) {
+      const moving = dragging || Math.abs(dragYaw) > 0.002 || performance.now() - lastRip < 2200;
+      if (moving || !now || now - lastDraw > 30) {
+        lastDraw = now || 0;
+        draw();
+      }
       raf = requestAnimationFrame(loop);
     }
     return {
