@@ -77,7 +77,7 @@ html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt
    many across (data-cols) and how tall the drawings are (--fit-pic). */
 @media (max-width:760px){
 /* A step with little text in it must not shrink narrower than the phone */
-html[data-brand="scott"] .designer:not(.stage-on){width:100%;box-sizing:border-box;}
+html[data-brand="scott"] .designer:not(.stage-on),html[data-brand="scott"] .designer:not(.stage-on) .designer-grid{width:100%;box-sizing:border-box;}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid:not(#ol#ol){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="3"]:not(#ol#ol){grid-template-columns:repeat(3,minmax(0,1fr));}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="4"]:not(#ol#ol){grid-template-columns:repeat(4,minmax(0,1fr));}
