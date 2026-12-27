@@ -36,8 +36,10 @@ html[data-brand="scott"] .level-picker:not(#ol#ol) .level-desc{font-size:13px;le
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-side{margin:0;font-size:15px;}
 }
 
-/* --- Style steps in the designer: drawings, thin lines, no cards --------- */
-html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(.same-as-card):not(#ol#ol){background:none;border-color:transparent;border-radius:0;box-shadow:none;}
+/* --- Style steps in the designer: drawings, thin lines, no cards ---------
+   The row carries the page colour so the drawings' white paper blends in
+   while a new step is still fading in. */
+html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(.same-as-card):not(#ol#ol){background:#F7F5F1;border-color:transparent;border-radius:0;box-shadow:none;}
 html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(#ol#ol) img.opt-swatch{background:none;mix-blend-mode:multiply;}
 html[data-brand="scott"] .designer-grid .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-name{color:#74444D;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;}
 @media (hover:hover){html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(#ol#ol):hover .opt-name{color:#74444D;}}
