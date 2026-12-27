@@ -2808,7 +2808,7 @@ async function loadOrderHistory() {
     // An order still waiting on Stripe isn't placed yet.
     if (data) data = data.filter((row) => row.payment_status !== "awaiting_payment");
     if (!data || !data.length) {
-      pastOrdersList.innerHTML = '<p class="account-section-note">No orders yet.</p>';
+      pastOrdersList.innerHTML = '<p class="account-section-note">No orders yet. Your suits will show here.</p>';
       return;
     }
     const byOrder = {};
@@ -8517,14 +8517,14 @@ function orderProgressCheer(pct, stage) {
     "Great start!",
     "Nice choice. Keep it going.",
     "You\u2019ve got a good eye.",
-    "Looking sharp so far.",
-    "Making great progress.",
+    "You\u2019re looking sharp so far.",
+    "You\u2019re making great progress.",
     "This suit is coming together.",
     "Almost halfway there!",
     "Over halfway there!",
     "Way to go! Keep those choices coming.",
     "Looking great. The finish line\u2019s in sight.",
-    "Just a few more details.",
+    "Just a few details left for you.",
     "Way to go! Almost done.",
     "So close! A couple more and you\u2019re there.",
   ];
@@ -9509,7 +9509,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       '<div class="wiz-total"><span>Estimated total</span><b>' + (wizPriceEl ? wizEsc(wizPriceEl.textContent) : "") + "</b></div>" +
       (noteEl ? '<p class="summary-note">' + wizEsc(noteEl.textContent) + "</p>" : "") +
       '<button type="button" class="btn-primary wiz-continue">' +
-      (missingFirst ? "Finish the remaining choices" : wizEsc(realBtn ? realBtn.textContent : "Continue")) + "</button>" +
+      (missingFirst ? "Finish your choices" : wizEsc(realBtn ? realBtn.textContent : "Continue")) + "</button>" +
       "</div>";
     document.body.appendChild(sheet);
     wizSheetEl = sheet;
@@ -9879,6 +9879,13 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   function twoWordings(full, brief) {
     return brief && brief !== full ? '<span class="txt-full">' + full + '</span><span class="txt-brief">' + brief + "</span>" : full;
   }
+  // The question's title speaks to the client: "Your Lapel Style". The full
+  // preview keeps the short label, and S.W. Atelier its own wording.
+  function stepTitle(label) {
+    if (SITE_BRAND.id !== "scott") return label;
+    const own = typeof STEP_TITLE !== "undefined" && STEP_TITLE[label];
+    return twoWordings(own || "Your " + label, label);
+  }
   // The name on an option card. A preset's narrowed step has no group names,
   // so it keeps the full name everywhere.
   function cardName(shown) {
@@ -10082,7 +10089,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       }
       if (!otherColorBrowse[activeTab] && browsedFamily === null) {
         optionsEl.innerHTML =
-          "<h3>" + cat.label + "</h3>" + descriptionHtml +
+          "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
           '<div class="opt-grid color-family-grid" id="' +
           gridId + '"></div>';
         const grid = document.getElementById(gridId);
@@ -10113,7 +10120,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         ? '<button type="button" class="back-to-families-btn">&larr; Back</button>'
         : "";
       optionsEl.innerHTML =
-        "<h3>" + cat.label + "</h3>" + descriptionHtml + backToChoice +
+        "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml + backToChoice +
         '<div class="opt-grid color-family-grid" id="' +
         gridId + '"></div>';
       const grid = document.getElementById(gridId);
@@ -10166,7 +10173,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     setTabsCollapsedOnMobile(true);
     const fam = cat.colorFamilies.find((f) => f.name === browsedFamily);
     optionsEl.innerHTML =
-      "<h3>" + cat.label + "</h3>" + descriptionHtml +
+      "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
       '<button type="button" class="back-to-families-btn">&larr; ' + (cat.familyBackLabel || "All Colors") + "</button>" +
       '<p class="sub">' + fam.name + ": choose one.</p>" +
       '<div class="opt-grid' + (cat.compactCards ? " compact-cards" : "") + (/^monogram/.test(activeTab) ? " mono-step" : "") + '" id="' + gridId + '"></div>';
@@ -10236,7 +10243,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // Level 1: pattern-type cards (Solid, Pinstripe, Herringbone, ...).
     if (browsedType === null) {
       optionsEl.innerHTML =
-        "<h3>" + cat.label + "</h3>" + descriptionHtml +
+        "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
         '<div class="opt-grid color-family-grid" id="' +
         gridId + '"></div>';
       const grid = document.getElementById(gridId);
@@ -10281,7 +10288,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // Level 2: color-family cards within the chosen pattern type.
     if (browsedFamily === null) {
       optionsEl.innerHTML =
-        "<h3>" + cat.label + "</h3>" + descriptionHtml +
+        "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
         '<button type="button" class="back-to-families-btn">&larr; All ' + cat.label + "s</button>" +
         '<p class="sub">' + pt.name + (pt.themes ? ": choose a theme." : ": choose a color, then a shade.") + "</p>" +
         '<div class="opt-grid color-family-grid" id="' + gridId + '"></div>';
@@ -10333,7 +10340,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       : pt.colorFamilies.find((f) => f.name === browsedFamily);
     const backUp = cat.backToColorFamilies && !pt.flat;
     optionsEl.innerHTML =
-      "<h3>" + cat.label + "</h3>" + descriptionHtml +
+      "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
       '<button type="button" class="back-to-families-btn">&larr; ' +
       (backUp ? (pt.themes ? "All " + pt.name : pt.name + " Colors") : "All " + cat.label + "s") + "</button>" +
       '<p class="sub">' + fam.name + ": choose one.</p>" +
@@ -10386,7 +10393,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         ).join('<span class="ftf-sep" aria-hidden="true">\u00b7</span>') + "</div>"
       : "";
     optionsEl.innerHTML =
-      "<h3>" + cat.label + "</h3>" + descriptionHtml + filterHtml +
+      "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml + filterHtml +
       '<div class="opt-grid fabric-palette-grid" id="' + gridId + '"></div>';
     optionsEl.querySelectorAll(".ftf-btn").forEach((btn) => {
       btn.onclick = () => {
@@ -10525,7 +10532,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       ? '<p class="mono-backdrop-note"><span class="mono-backdrop-chip" style="background-image:url(\'' + backdrop.img + '\');"></span>Shown on your ' + backdrop.what + " (" + wizEsc(backdrop.name) + ") so you can match it.</p>"
       : "";
     optionsEl.innerHTML =
-      "<h3>" + cat.label + "</h3>" + descriptionHtml +
+      "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
       "" + backdropNote + '<div class="opt-grid fabric-palette-grid' + (backdrop ? " mono-backdrop-grid" : "") + (/^monogram/.test(activeTab) ? " mono-step" : "") + '" id="' + gridId + '"></div>';
     const grid = document.getElementById(gridId);
     renderSameAsCard(cat, grid);
@@ -10665,7 +10672,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         (ti.hint ? '<div class="mono-text-hint">' + ti.hint + "</div>" : "") + "</div>"
       : "";
     optionsEl.innerHTML =
-      "<h3>" + cat.label + "</h3>" + descriptionHtml +
+      "<h3>" + stepTitle(cat.label) + "</h3>" + descriptionHtml +
       "" + textBoxHtml + '<div class="opt-grid' + (cat.compactCards ? " compact-cards" : "") + (/^monogram/.test(activeTab) ? " mono-step" : "") + '" id="' +
       gridId + '"></div>';
     if (showTextBox && textKey === "monogram" && !cat.fontCards) renderInlineFonts();
@@ -12607,8 +12614,8 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
     if (key === "start") {
       const br = wiz.dataset.branch || "";
       const startOpts = [
-        [br === "dontknow", "I don't know my measurements", "Have a pro measure you, measure yourself, or start from your usual size.", pickBranch("dontknow")],
-        [br === "know", "I know my measurements", "Upload a picture of them, or type them in on one page.", pickBranch("know")],
+        [br === "dontknow", "I don't know my measurements", "We'll help. Have a pro measure you, do it yourself, or start from your usual size.", pickBranch("dontknow")],
+        [br === "know", "I know my measurements", "Send us a picture of them, or type them in on one page.", pickBranch("know")],
       ];
       // Admin-only test of the phone body scan (Daniel 2026-12-14).
       if (currentIsAdmin) startOpts.push([false, "Scan my body with my phone", "Admin test. Customers don't see this.", startBodyScan]);
@@ -12640,10 +12647,10 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
     }
     if (key === "dontknow") {
       const r = wiz.dataset.route || "";
-      optionPage("I don't know my measurements", "How should we get them?", [
-        [r === "pro", "Have a pro measure me", "Find a tailor near you. Bring our list.", pickRoute("pro")],
-        [r === "self", "Measure yourself", "Lay a suit that fits you well flat and measure it. A short video shows each step.", pickRoute("self")],
-        [r === "estimate", "Fill in from standard sizing", "Pick your usual store size. We fill in the rest for you to check.", pickRoute("estimate")],
+      optionPage("I don't know my measurements", "How can we help?", [
+        [r === "pro", "Have a pro measure me", "We'll find a tailor near you and give you the list to bring.", pickRoute("pro")],
+        [r === "self", "Measure yourself", "Lay a suit that fits you flat and measure it. We show you each step in a short video.", pickRoute("self")],
+        [r === "estimate", "Fill in from standard sizing", "Tell us your usual store size. We fill in the rest for you to check.", pickRoute("estimate")],
       ]);
       return;
     }
@@ -13205,7 +13212,7 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
       } else if (!done && measuredBy) {
         statusEl.append(el("b", "", "Got your tailor's numbers?"), el("span", "", "Measured by " + measuredBy + ". Tap below and type in each number they wrote, one at a time."));
       } else if (!done) {
-        statusEl.append(el("b", "", "Let's get your measurements"), el("span", "", "Have a pro measure you, start from your usual size, or enter your own."));
+        statusEl.append(el("b", "", "Let's get your measurements"), el("span", "", "Pick what's easiest for you: a pro, your usual size or your own numbers."));
       } else {
         statusEl.append(el("b", "", all ? "All " + ms.length + " measurements done" : done + " of " + ms.length + " done"),
           el("span", "", all ? "Tap any one to change it." : "Pick up where you left off."));
@@ -14849,7 +14856,7 @@ function renderCartBar() {
   if (!cartItems.length) {
     const empty = document.createElement("p");
     empty.className = "nav-cart-empty";
-    empty.textContent = "No suits added yet.";
+    empty.textContent = "Your cart is empty. Let's design something for you.";
     cartBarList.appendChild(empty);
     return;
   }
@@ -15942,7 +15949,7 @@ function applyFulfillmentChoice() {
   const fields = document.getElementById("shipAddressFields");
   if (fields) fields.hidden = pickup;
   const title = document.getElementById("persIntroTitle");
-  if (title) title.textContent = pickup ? "Your contact details" : "Where should we send it?";
+  if (title) title.textContent = pickup ? "Your contact details" : "Where should we send your order?";
   const sub = document.getElementById("persIntroSub");
   if (sub) {
     sub.textContent = pickup
@@ -18784,7 +18791,7 @@ function returnHomeAfterOrder(message) {
   ALL_STEPS.forEach((el) => el.classList.remove("active"));
   suitTypeSection.classList.add("active");
   updateProcessBar();
-  showOrderDonePage("Order confirmed", "Order received. Thank you!", message);
+  showOrderDonePage("Order confirmed", "Thank you! We have your order.", message);
 }
 
 // The confirmation page, also used after measurements are added to an
@@ -19300,6 +19307,14 @@ function showVestPicker() {
   const addon = document.getElementById("vestPickerAddon");
   if (addon) {
     const tiers = FABRIC_PRICE_TIERS.map((t) => t.vestAddonUsd).filter((n) => n > 0);
+    // Scott's shows each suit's own price on the right of its row instead.
+    const from = (id, key) => {
+      const all = FABRIC_PRICE_TIERS.map((t) => t.suitUsd + (key ? t[key] : 0)).filter((n) => n > 0);
+      const el = document.getElementById(id);
+      if (el && all.length) el.textContent = "From $" + Math.min.apply(null, all);
+    };
+    from("twoPieceFrom");
+    from("threePieceFrom", "vestAddonUsd");
     addon.textContent = tiers.length ? "Add a matching vest from $" + Math.min.apply(null, tiers) + "." : "";
   }
   panel.hidden = false;
