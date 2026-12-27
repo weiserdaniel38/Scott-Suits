@@ -62,6 +62,7 @@ DROP = [
     r'<link rel="icon"[^>]*>\s*',
     r'<link rel="apple-touch-icon"[^>]*>\s*',
     r'<link rel="manifest"[^>]*>\s*',
+    r'<link rel="preload"[^>]*>\s*',
     r'<meta name="apple-mobile-web-app-title"[^>]*>\s*',
     r'<meta name="theme-color"[^>]*>\s*',
     r'<script type="application/ld\+json">.*?</script>\s*',
