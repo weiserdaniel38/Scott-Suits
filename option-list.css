@@ -17,6 +17,7 @@ html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card{display:flex;flex
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card:first-child{border-left:0;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) :is(.level-divider,.level-go){display:none;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-img{width:230px;height:200px;max-width:100%;margin:0 0 26px;object-fit:contain;mix-blend-mode:multiply;}
+@media (min-width:761px){html[data-brand="scott"] #levelPicker:not(#ol#ol) .level-img{height:212px;margin-bottom:20px;}}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-text{display:block;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-name{display:block;font-size:19px !important;line-height:1.25;font-weight:400;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-rec{display:inline-block;top:0;margin:0 0 0 8px;font-weight:400;}
