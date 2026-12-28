@@ -619,7 +619,7 @@ const PANTS_CATALOG_GROUPS = [
   { label: "Fabric", keys: ["fabric"] },
   { label: "Front & Waistband", keys: ["frontPleat", "waistLineHeight", "waistbandStyle", "waistbandExtension", "beltLoops"] },
   { label: "Pockets", keys: ["frontPocket", "backPocket", "watchPocket"] },
-  { label: "Bottom & Details", keys: ["bottomStyle", "threadColor", "pickStitch", "buttonNail"] },
+  { label: "Bottom & Details", keys: ["bottomStyle", "threadColor", "buttonholeThreadColor", "pickStitch", "buttonNail"] },
   { label: "Personalization", keys: ["monogram"] },
 ];
 
@@ -3125,6 +3125,18 @@ PANTS_CATALOG.threadColor = {
   specialOptions: [MATCH_FABRIC_COLOR_OPTION],
   options: [MATCH_FABRIC_COLOR_OPTION].concat(flattenColorFamilies(THREAD_COLOR_FAMILIES)),
 };
+// The pants' own buttonhole color (Daniel, 2026-12-28: "i want to choose
+// buttonhole thread color for pants"). Until then the pants buttonholes took
+// the Button Thread Color; orders with no value here still do (kute-factory
+// order.ts).
+PANTS_CATALOG.buttonholeThreadColor = {
+  label: "Buttonhole Thread Color",
+  flatColorTiles: true,
+  column: "pants_buttonhole_thread_color",
+  colorFamilies: BUTTONHOLE_THREAD_COLOR_FAMILIES,
+  specialOptions: [MATCH_FABRIC_COLOR_OPTION],
+  options: [MATCH_FABRIC_COLOR_OPTION].concat(flattenColorFamilies(BUTTONHOLE_THREAD_COLOR_FAMILIES)),
+};
 PANTS_CATALOG.monogramThreadColor = {
   label: "Monogram Thread Color",
   flatColorTiles: true, // plain color tiles, dark to light, like Fabric (see renderFlatColorTiles in main.js)
@@ -3179,10 +3191,10 @@ PANTS_CATALOG.monogramFont = {
 };
 
 // Thread Color sits right after Button Nail Method (Sleeves group on the
-// jacket, Bottom & Details on pants). Buttonhole Thread Color is jacket-only
-// (removed from pants 2026-10-07): it sits right after Lapel Buttonhole
-// (Collar & Lapel group), since that's the buttonhole its thread actually
-// sews. Neither garment offers a Handmade Lapel Buttonhole Thread Color option anymore.
+// jacket, Bottom & Details on pants). The jacket's Buttonhole Thread Color
+// sits by the Lapel Buttonhole, since that's the buttonhole its thread
+// actually sews; the pants one (back since 2026-12-28) follows the pants'
+// Button Thread Color. Neither garment offers a Handmade Lapel Buttonhole Thread Color option anymore.
 // Monogram Thread Color is the exception: it stays in Personalization,
 // right after Monogram Placement, since it only ever applies once a real
 // monogram is chosen.
@@ -3201,6 +3213,7 @@ JACKET_CATALOG.buttonholeColorPlacement.description = "Where your buttonhole col
 JACKET_CATALOG.monogramThreadColor.description = "The thread your jacket monogram is embroidered in.";
 PANTS_CATALOG.threadColor.label = "Button Thread Color";
 PANTS_CATALOG.threadColor.description = "The thread your pants buttons are sewn on with.";
+PANTS_CATALOG.buttonholeThreadColor.description = "The thread around your pants buttonholes.";
 PANTS_CATALOG.monogramThreadColor.description = "The thread your pants monogram is embroidered in.";
 
 // === FABRIC_ZOOM_MAP:BEGIN ===
@@ -3511,6 +3524,7 @@ const PANTS_STEP_TAGLINES = {
   backPocket: "Buttons, flaps or nothing. Your rear, your rules.",
   fabric: "The cloth your legs will brag about.",
   threadColor: "Blend in quietly or let your seams show off.",
+  buttonholeThreadColor: "Match the suit or let your buttonholes flirt a little.",
   monogramThreadColor: "Whisper your initials or shout them.",
   monogramFont: "Pick a font. Your initials have feelings too."
 };
@@ -3592,6 +3606,7 @@ const CLASSIC_SUIT_PRESET = {
       backPocket: "Double Besom Pocket",
       watchPocket: "No Watch Pocket",
       threadColor: "Match Fabric Color",
+      buttonholeThreadColor: "Match Fabric Color",
       buttonNail: "X Shape Sewing Button",
       monogram: "No Monogram Need",
       pickStitch: "No Pick Stitching",
@@ -4005,6 +4020,7 @@ const STAGE_HELP = {
   "Under-Collar Felt": "Hidden under the collar.",
   "Felt Color": "The felt under your collar.",
   "Button Thread Color": "The thread that holds your buttons on.",
+  "Buttonhole Thread Color": "The thread around your buttonholes.",
 };
 
 // Shorter names on the option cards, also only in the full preview. The step's title and the group name above the cards already say the

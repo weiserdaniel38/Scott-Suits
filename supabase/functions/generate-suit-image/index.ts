@@ -981,6 +981,17 @@ function stitchText(spec: string): string {
     (/^Suit type: Pants only/m.test(spec) ? " wherever a trouser button shows" : vestOnly(spec) ? " in the button close-up and on the vest front" : " in the cuff close-up and on the front buttons");
 }
 
+// The trousers' own "Buttonhole Thread Color" (2026-12-28). Empty when it
+// matches the fabric (nothing to point out) or the order has none.
+function trouserHoleText(spec: string): string {
+  const t = sectionValue(spec, "PANTS", "Buttonhole Thread Color");
+  if (!t || /^match/i.test(t)) return "";
+  const name = t.replace(/\s*\(.*$/, "");
+  const hex = (t.match(/#[0-9a-f]{6}/i) || [])[0];
+  return "wherever a trouser button shows with its buttonhole (waistband tab, back pockets), that buttonhole is edged in " + name +
+    " thread" + (hex ? " (" + hex + ")" : "") + ", a thin neat stitched line beside the button; this color is only on the trouser buttonholes, never on the seams, and no buttons or buttonholes are added to show it";
+}
+
 function keyDetails(spec: string, ownLining = false, buttonPhoto = false): string {
   const out: string[] = [];
   if (vestOnly(spec)) {
@@ -1014,6 +1025,7 @@ function keyDetails(spec: string, ownLining = false, buttonPhoto = false): strin
     out.push("- TROUSER LENGTH: " + TROUSER_LENGTH + ".");
     const ext = (spec.match(/^Waistband Extension Style: (.+)$/m) || [])[1] || "";
     out.push("- TROUSER FRONT CLOSURE (front view and waistband close-up): " + trouserClosureText(ext) + ".");
+    if (trouserHoleText(spec)) out.push("- TROUSER BUTTONHOLES: " + trouserHoleText(spec) + ".");
   }
   if (/^Front Button: Double Breasted/im.test(spec)) {
     out.push("- JACKET LENGTH: the double-breasted jacket is " + JACKET_LENGTH + ".");
