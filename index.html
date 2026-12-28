@@ -191,7 +191,7 @@
   var asked=/[?&]season=(winter|spring|summer|autumn)\b/.exec(location.search);
   var season=asked?asked[1]:["winter","spring","summer","autumn"][Math.floor((new Date().getMonth()+1)%12/3)];
   document.documentElement.setAttribute("data-season",season);
-  var tag=season==="winter"?"20261228winter":"20261228seasons";
+  var tag=season==="winter"?"20261228winter":"20261228summer";
   [["tall","(max-width:900px)"],["wide","(min-width:901px)"]].forEach(function(p){
     var l=document.createElement("link");
     l.rel="preload";l.as="image";l.media=p[1];
@@ -202,7 +202,7 @@
 </script>
 <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/jost-300.woff2?v=1" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/jost-400.woff2?v=1" crossorigin>
-<link rel="stylesheet" href="./style.css?v=20261228seasons">
+<link rel="stylesheet" href="./style.css?v=20261228summer">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261227refresh"></script>
 <link rel="stylesheet" href="./brand.css?v=20261227felt">
