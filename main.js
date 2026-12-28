@@ -11290,7 +11290,8 @@ const pantsDesigner = createDesigner(
     fabric: () => jacketDesigner.getSelections().fabric,
     buttonNail: () => jacketDesigner.getSelections().buttonNail,
     threadColor: () => jacketDesigner.getSelections().threadColor,
-    buttonholeThreadColor: () => jacketDesigner.getSelections().buttonholeThreadColor,
+    // (The jacket's front and sleeve buttonholes, not the lapel one.)
+    buttonholeThreadColor: () => jacketDesigner.getSelections().frontButtonholeThreadColor,
     monogramThreadColor: () => jacketDesigner.getSelections().monogramThreadColor,
   },
   PANTS_CATALOG_GROUPS

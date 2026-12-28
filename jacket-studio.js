@@ -1632,6 +1632,14 @@
     out.fabric = f && !/^__same_as__/.test(f) && opt("fabric", f) ? f : v.fabric;
     return out;
   }
+  // A pants thread pick (button thread, buttonholes, stitching): the mouse's
+  // or the customer's own, "Same as Jacket" resolved; null when not picked.
+  const PANTS_SAME = { threadColor: "threadColor", buttonholeThreadColor: "frontButtonholeThreadColor", buttonNail: "buttonNail" };
+  function pantsPick(key) {
+    const P = typeof pantsDesigner !== "undefined" ? pantsDesigner : null;
+    const x = P && P.rawSelections ? withHover(P, P.rawSelections())[key] : null;
+    return /^__same_as__/.test(x || "") ? D.rawSelections()[PANTS_SAME[key]] || null : x || null;
+  }
   // The folded pants are built from Daniel's reference photo (2026-11-22,
   // "Match this": charcoal pants folded flat, waistband on the right with
   // two belt loops, a slit back pocket with a button, the leg folded back
@@ -1851,6 +1859,12 @@
     "b-bp-right-button": [[381, 256.2, 8.8]], "b-bp-rhombus": [[120.6, 253.2, 8.6], [375.4, 251.8, 8.6]],
     "b-bp-peach": [[133, 253.6, 8.2], [364.5, 252.6, 8.2]],
     "b-bp-tab-round": [[125, 259.5, 7.4], [371, 259.5, 7.4]], "b-bp-tab-pointed": [[125, 257.5, 7.4], [371, 257.5, 7.4]] };
+  // Which way each button's hole shows past it, as in the photos: right on
+  // the waistband tabs, down on the slit pockets, up on flaps and pocket
+  // tabs. (The side tabs' and buckles' buttons show none.)
+  const PANTS_HOLE_DIR = (name) => /^f-tab/.test(name) ? [1, 0]
+    : /^b-bp-(both|left|right)/.test(name) ? [0, 1]
+    : /^b-bp|^f-watch/.test(name) ? [0, -1] : null;
   // The curved flap is drawn (standingMap) in the shape of Daniel's drawing:
   // its photo page had no point in the middle. Each flap's top corners.
   PANTS_BV_CELLS["b-bp-peach"] = [];
@@ -2118,9 +2132,18 @@
     // four-hole button), sitting on the cloth with a small shadow and a
     // touch of the cloth's own colour so it belongs to the pair.
     const stamp = (PANTS_FV_TRUE[PANTS_BUTTON.page] || []).find((t) => t.t === "b");
+    // The picked threads: the buttonhole's color (a matching one is already
+    // in the photo) and the stitch that holds the button on (Daniel
+    // 2026-12-28: "i cant see where the button thread color is").
+    const holeOpt = PANTS_CATALOG.buttonholeThreadColor.options.find((o) => o.name === pantsPick("buttonholeThreadColor"));
+    const threadOpt = PANTS_CATALOG.threadColor.options.find((o) => o.name === pantsPick("threadColor"));
+    const threadC = (threadOpt && threadOpt.hex) || threadHex("_matched", { _raw: {} }, hex);
+    const nail = pantsPick("buttonNail");
     if (stamp) names.forEach((name) => (PANTS_BUTTON_SPOTS[name] || []).forEach((b0) => {
       const b = tall ? [b0[0], pantsTallY(b0[0], b0[1], back), b0[2]] : b0;
       const r = b[2] + 0.6, sc = r / PANTS_BUTTON.r;
+      const dir = PANTS_HOLE_DIR(name);
+      if (dir && holeOpt && holeOpt.hex) hole(c, [b[0] + dir[0] * (r - 2), b[1] + dir[1] * (r - 2)], [b[0] + dir[0] * (r + 10), b[1] + dir[1] * (r + 10)], holeOpt.hex, 2);
       c.save();
       c.shadowColor = "rgba(0,0,0,0.5)"; c.shadowBlur = 2.4 * k; c.shadowOffsetY = 1.1 * k;
       c.drawImage(truthF, stamp.s[0] * PANTS_TRUE_K, stamp.s[1] * PANTS_TRUE_K, stamp.s[2] * PANTS_TRUE_K, stamp.s[3] * PANTS_TRUE_K,
@@ -2130,6 +2153,17 @@
       c.beginPath(); c.arc(b[0], b[1], r - 0.3, 0, Math.PI * 2); c.clip();
       c.globalCompositeOperation = "color"; c.globalAlpha = 0.4;
       c.fillStyle = hex; c.fillRect(b[0] - r, b[1] - r, 2 * r, 2 * r);
+      c.restore();
+      // From hole to hole, as on the jacket's buttons.
+      const h = 2.5 * sc;
+      c.save();
+      c.translate(b[0], b[1]);
+      c.strokeStyle = threadC; c.lineWidth = 1.7 * sc; c.lineCap = "round";
+      c.beginPath();
+      if (nail === "II Shape Sewing Button") { c.moveTo(-h, -h); c.lineTo(-h, h); c.moveTo(h, -h); c.lineTo(h, h); }
+      else if (nail === "Square Shape Sewing Button") c.rect(-h, -h, 2 * h, 2 * h);
+      else { c.moveTo(-h, -h); c.lineTo(h, h); c.moveTo(h, -h); c.lineTo(-h, h); }
+      c.stroke();
       c.restore();
     }));
     const dk = (al) => "rgba(0,0,0," + (al * st.a).toFixed(3) + ")";
@@ -3659,7 +3693,28 @@
   };
   // The standing pants on a phone (PR #776): the waist for the waistband, loops and pockets, the
   // hem for the bottoms, the seat for the back pockets and monogram.
+  // The thread steps (button thread, buttonholes, button stitching) go close
+  // on a button, on computers too (Daniel 2026-12-28: the pants were cut off
+  // and the thread could not be seen). It is the first visible one of the
+  // picked options: waistband tab, back pocket, watch pocket, side tabs.
+  // null: no button shows, so the whole pair stays.
+  const STAGE_PANTS_THREAD = { threadColor: 1, buttonholeThreadColor: 1, buttonNail: 1 };
+  function pantsButtonSpot() {
+    const pa = pantsAnswers(current());
+    const tries = [["waistbandExtension", PANTS_FV_PICKS], ["backPocket", PANTS_BV_PICKS], ["watchPocket", PANTS_FV_PICKS], ["waistbandStyle", PANTS_FV_PICKS]];
+    for (const [key, picks] of tries) {
+      const spots = PANTS_BUTTON_SPOTS[picks[key][String(pa[key] || "")]];
+      if (spots) return { back: picks === PANTS_BV_PICKS, x: (VBW - PSTAND_W * PSTAND_SCALE) / 2 + spots[0][0] * PSTAND_SCALE, y: 28 + spots[0][1] * PSTAND_SCALE };
+    }
+    return null;
+  }
   function pantsFocus(k) {
+    if (STAGE_PANTS_THREAD[k]) {
+      const b = pantsButtonSpot();
+      if (!b) return null;
+      const w = isPhone() ? 85 : 135;
+      return [b.x - w / 2, b.y - w / 2, w, w, w];
+    }
     if (k === "bottomStyle") return [140, PSTAND_VH - 440, 520, 412];
     if (k === "frontPleat" || k === "frontPocket" || k === "pickStitch") return [140, 40, 520, 640];
     if (STAGE_PANTS_BACK[k]) return [140, 40, 520, 560];
@@ -3684,11 +3739,11 @@
     const id = stageSec.id;
     if (standing) {
       if (id !== "pantsSection") return null;
-      // Steps with no spot of their own (thread, button stitching) keep the
-      // waist close-up on a phone: the whole pair renders too small there.
-      // Computers show the whole pair again ("too much" zoom, 2026-12-10).
-      if (!isPhone()) return null;
-      return pantsFocus(k) || [140, 40, 520, 640];
+      // Steps with no spot of their own keep the waist close-up on a phone:
+      // the whole pair renders too small there. Computers show the whole
+      // pair ("too much" zoom, 2026-12-10) except for the thread steps.
+      if (!isPhone() && !STAGE_PANTS_THREAD[k]) return null;
+      return pantsFocus(k) || (isPhone() ? [140, 40, 520, 640] : null);
     }
     if (id === "designer" && lay.jacket) {
       if (STAGE_MONO_KEYS[k]) { const mp = monogramPlace(); return mp.view === view ? mp.focus : null; }
@@ -3793,8 +3848,8 @@
   const STAGE_VIEWS = { backvent: "back", facing: "inside", lining: "inside", insidepocket: "inside", monogram: "inside", monogramThreadColor: "inside", monogramFont: "inside" };
   const STAGE_VEST_BACK = { backstyle: 1, buckle: 1, lining: 1 };
   // The pants questions about the front (pleats, waistband, loops, front and
-  // watch pockets, pick stitching) show the front of the pants; the rest
-  // (back pockets, the bottom, thread) the folded pants.
+  // watch pockets, pick stitching) show the front of the pants; the thread
+  // ones the side with a button (STAGE_PANTS_THREAD above).
   const STAGE_PANTS_FRONT = { frontPleat: 1, waistLineHeight: 1, waistbandStyle: 1, waistbandExtension: 1, beltLoops: 1, frontPocket: 1, watchPocket: 1, pickStitch: 1, bottomStyle: 1 };
   // ... and the ones about the back (back pockets, the monogram) its back.
   const STAGE_PANTS_BACK = { backPocket: 1, monogram: 1, monogramFont: 1, monogramThreadColor: 1 };
@@ -3805,6 +3860,10 @@
     if (stageSec.id === "designer" && lay.jacket && STAGE_MONO_KEYS[k]) return monogramPlace().view;
     if (stageSec.id === "designer") return (lay.jacket && STAGE_VIEWS[k]) || "front";
     if (stageSec.id === "pantsSection" && lay.pants && STAGE_PANTS_BACK[k]) return "pantsback";
+    if (stageSec.id === "pantsSection" && lay.pants && STAGE_PANTS_THREAD[k]) {
+      const b = pantsButtonSpot();
+      return b && b.back ? "pantsback" : "pantsfront";
+    }
     if (stageSec.id === "pantsSection" && lay.pants && STAGE_PANTS_FRONT[k]) return "pantsfront";
     if (stageSec.id === "vestSection" && lay.vest && lay.vest !== "fixed" && !lay.jacket) return STAGE_VEST_BACK[k] ? "back" : "front";
     return "front";
@@ -3829,6 +3888,9 @@
       const r = el.getBoundingClientRect();
       if (r.height && r.bottom > top && r.top >= -1) top = r.bottom;
     });
+    // Bars not laid out yet: a top of 0 made the picture as tall as the whole
+    // window, its bottom cut off (Daniel 2026-12-28). Keep the last good one.
+    if (top < 1) return;
     const v = Math.round(top) + "px";
     if (stage.style.getPropertyValue("--stage-top") !== v) stage.style.setProperty("--stage-top", v);
   }
@@ -3851,6 +3913,11 @@
   }
   if (window.ResizeObserver) new ResizeObserver(() => copyToStage()).observe(stageBtn);
   window.addEventListener("resize", () => { positionStage(); copyToStage(); });
+  // The bars change height after the page is up (logo, fonts, zoom).
+  if (window.ResizeObserver) {
+    const barsRO = new ResizeObserver(() => positionStage());
+    [document.querySelector("nav"), document.querySelector(".process")].forEach((el) => { if (el) barsRO.observe(el); });
+  }
   // Where the small picture sits: in the empty space to the right of the
   // questions when there is room, otherwise a small card in the corner just
   // above the Back / Next bar.

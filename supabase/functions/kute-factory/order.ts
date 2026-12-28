@@ -67,7 +67,7 @@ const NO_BELT_LOOPS = "3329";
 
 // Steps handled by hand below rather than by the catalog's own codes.
 const JACKET_BY_HAND = new Set(["facing", "monogram", "monogramFont", "sleevecuffstyle", "cuffbuttons", "lining", "feltundercollar", "feltColor", "buttoncolor", "threadColor", "buttonholeThreadColor", "frontButtonholeThreadColor", "buttonholeColorPlacement", "lapelButtonholeStyle", "monogramThreadColor", "fabric"]);
-const PANTS_BY_HAND = new Set(["monogram", "monogramFont", "monogramThreadColor", "threadColor", "fabric"]);
+const PANTS_BY_HAND = new Set(["monogram", "monogramFont", "monogramThreadColor", "threadColor", "buttonholeThreadColor", "fabric"]);
 
 const CUFF_BUTTON_CODES: Record<string, string> = {
   "3 Flat Button": "0624",
@@ -469,8 +469,11 @@ export function buildFactoryOrder(input: BuildInput): BuildResult {
     }
     const pantsRow = !bodyMode && pleatAllowance ? withAllowance(row, pleatAllowance) : row;
     const pThread = s(row.pants_thread_color);
-    if (matched(pants.threadColor, pThread)) pc.push("345H", "345F");
-    else pc.push("345J:" + pThread, "345G:" + pThread);
+    pc.push(matched(pants.threadColor, pThread) ? "345H" : "345J:" + pThread);
+    // Buttonholes have their own color since 2026-12-28; orders without one
+    // keep the button thread's color, as before.
+    const pHole = s(row.pants_buttonhole_thread_color) || pThread;
+    pc.push(matched(pants.buttonholeThreadColor || pants.threadColor, pHole) ? "345F" : "345G:" + pHole);
     if (button && !matched(jacket.buttoncolor, button)) pc.push("3454:" + button);
     const pantsEmbs = monogram(row, "Trousers", "monogram_placement", "pants_monogram_text", "pants_monogram_font",
       "pants_monogram_thread_color", PANTS_EMB_POSITIONS, emb.MXK, pants.monogramFont, warnings, notes);
