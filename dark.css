@@ -23,17 +23,25 @@ html[data-brand="scott"]:not(#dk){
   color-scheme:dark;}
 html[data-brand="scott"] body:not(#dk){background-color:var(--ink);color:var(--ivory);}
 
-/* Logo: cream words, gold S, rose needle (scripts/make_home_dark.py) */
-html[data-brand="scott"] :is(img.logo-mark,body > .wrap > header img){content:url("./assets/logo-full-dark.png?v=20261228dark");}
+/* Logo: cream words, soft gold S (scripts/make_home_dark.py) */
+html[data-brand="scott"] :is(img.logo-mark,body > .wrap > header img){content:url("./assets/logo-full-dark.png?v=20261228gold");}
 
-/* === Landing page: the same season photos with the room lights down === */
+/* === Landing page: Daniel's dark picture in winter ("Dark mode landing page",
+   2026-12-28), the season photos with the lights down otherwise. Cream words,
+   gold buttons and lines, as he drew it. === */
+html[data-brand="scott"]:not(#dk#dk) body.home-page:not(.designing):not(.order-done-view){--ivory:#FBF1DD;--brass:#ECCB93;--brass-light:#F6DEB4;--brass-rgb:236,203,147;}
 html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view){background:var(--ink);color:var(--ivory);}
-html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{background:var(--ink);border-image:url("./assets/home/home-winter-tall-dark.jpg?v=20261228dark") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
+html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{background:var(--ink);border-image:url("./assets/home/home-winter-tall-dark.jpg?v=20261228gold") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
 html[data-season="spring"][data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-spring-tall-dark.jpg?v=20261228dark");}
 html[data-season="summer"][data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-summer-tall-dark.jpg?v=20261228dark");}
 html[data-season="autumn"][data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-autumn-tall-dark.jpg?v=20261228dark");}
 html[data-brand="scott"]:not(#dk) body.home-page:not(.designing):not(.order-done-view) :is(.hero h1,.hero h1 em,.hero-welcome,.hero p.lead,footer,footer a):not(#dk){color:var(--ivory);}
 html[data-brand="scott"] .landing-thread:not(#dk) :is(.lt-trail,.lt-line){stroke:var(--brass);}
+
+html[data-brand="scott"] body.home-page:not(.designing):not(.order-done-view) .hero-rule:not(#dk#dk){background:linear-gradient(90deg,rgba(236,203,147,0),#ECCB93 25%,#ECCB93 75%,rgba(236,203,147,0));}
+html[data-brand="scott"] body.home-page:not(.designing):not(.order-done-view) .hero-rule:not(#dk#dk)::after{filter:brightness(1.5) saturate(.85);}
+html[data-brand="scott"] .landing-thread:not(#dk) .lt-needle path{fill:#ECCB93;}
+html[data-brand="scott"] body.home-page:not(.designing):not(.order-done-view) .hero-cta .btn-primary:not(#np#np#np#np#np#np){color:var(--brass);}
 
 /* The white winter frost at the page edges reads as smudges on dark: left out
    (the landing photo keeps its own) */
@@ -56,7 +64,7 @@ html[data-brand="scott"] :is(#designPreview.suit-preview.design-preview,.nav-car
 html[data-brand="scott"] .hiw-icon:not(#dk#dk){background:var(--surface);color:var(--brass);}
 html[data-brand="scott"] footer:not(#dk#dk){border-top-color:var(--line);}
 html[data-brand="scott"] :is(nav,.process,.wiz-bar):not(#dk#dk){border-color:var(--line);box-shadow:none;}
-html[data-brand="scott"] body.home-page:not(.designing):not(.order-done-view) nav:not(#dk#dk#dk){border-color:transparent;}
+html[data-brand="scott"] body.home-page:not(.designing):not(.order-done-view) nav:not(#dk#dk#dk){border-color:rgba(236,215,190,0.32);}
 html[data-brand="scott"] .measure-input-wrap:not(#dk){background:var(--surface);border-color:rgba(237,230,220,0.18);box-shadow:none;}
 html[data-brand="scott"] :is(.preview-add-cart,.checkout-measure-btn,.past-order-measure-btn,.promo-msg):not(#dk){color:var(--brass);}
 html[data-brand="scott"] :is(.lb-view-toggle button,.studio-modes button,.ps-type button,.account-tab,.studio-chip,.mono-font-chip,.designer.stage-on .wiz-seg:not(.current)):not(#np#np#np#np#np#np){color:var(--ivory-dim);}

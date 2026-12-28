@@ -1,6 +1,9 @@
 """Evening versions of the landing photos for the phones' dark mode (dark.css).
 
-Same four seasonal photos, with the room lights turned down: the wall, table
+Winter is Daniel's own dark picture (2026-12-28) with the lettering painted out
+(clean_dark.py in the project files, dark-mode/), so it is not made here.
+
+The other seasonal photos, with the room lights turned down: the wall, table
 top and floor go dark so the lettering reads light on dark, while the cloth
 stack, flowers and brass keep most of their light, as if lit by a lamp.
 Run from the repo root:  python3 scripts/make_home_dark.py
@@ -9,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
-for season in ("winter", "spring", "summer", "autumn"):
+for season in ("spring", "summer", "autumn"):
     im = np.asarray(Image.open(f"assets/home/home-{season}-tall.jpg").convert("RGB")).astype(float) / 255
     h, w, _ = im.shape
     lum = im @ [0.2126, 0.7152, 0.0722]
@@ -49,12 +52,12 @@ for season in ("winter", "spring", "summer", "autumn"):
     Image.fromarray((out.clip(0, 1) * 255 + 0.5).astype("uint8")).save(
         f"assets/home/home-{season}-tall-dark.jpg", quality=86, optimize=True, progressive=True)
 
-# The logo for the same dark page: cream words, brighter gold S, rose needle.
+# The logo for the same dark page: cream words, soft gold S and needle, as in his picture.
 im = np.asarray(Image.open("assets/logo-full-burgundy.png").convert("RGBA")).astype(float)
 r, g, b = im[..., 0], im[..., 1], im[..., 2]
 needle = np.clip((b - g) / 20, 0, 1)[..., None]                    # wine: more blue than green
 gold = np.clip((r - b) / 40, 0, 1)[..., None] * (1 - needle)       # brown: far more red than blue
-cream, warm, rose = np.array([240, 233, 222.0]), np.array([198, 152, 92.0]), np.array([205, 150, 160.0])
+cream, warm, rose = np.array([250, 241, 224.0]), np.array([236, 200, 146.0]), np.array([250, 226, 186.0])
 alpha = np.clip(im[..., 3] / np.percentile(im[..., 3][im[..., 3] > 100], 60) * 255, 0, 255)
 rgb = cream * (1 - needle - gold) + warm * gold + rose * needle
 Image.fromarray(np.dstack([rgb, alpha]).round().astype("uint8"), "RGBA").save("assets/logo-full-dark.png", optimize=True)
