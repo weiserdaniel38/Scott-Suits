@@ -13,10 +13,10 @@ html[data-brand="scott"] body nav .nav-right:not(#hd#hd){display:flex;align-item
 html[data-brand="scott"] body nav .navlinks:not(#hd#hd){display:none;}
 
 html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd){width:40px;height:44px;}
-html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd) svg{width:23px;height:23px;stroke:#221E19;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
+html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd) svg{width:23px;height:23px;stroke:var(--ivory);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;}
 html[data-brand="scott"] body nav .nav-cart-btn:not(#hd#hd):hover svg{stroke:var(--brass);}
 
-html[data-brand="scott"] nav .nav-cart-btn:focus-visible{outline:1px solid #74444D;outline-offset:2px;}
+html[data-brand="scott"] nav .nav-cart-btn:focus-visible{outline:1px solid var(--brass);outline-offset:2px;}
 
 @media(max-width:900px){
   html[data-brand="scott"] body nav .nav-inner:not(#hd#hd){padding:8px 14px;}

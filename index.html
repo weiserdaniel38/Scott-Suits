@@ -17,6 +17,7 @@
 <!-- Home Screen app: opens full screen (no Safari bars) when added
      from Share > Add to Home Screen. See manifest.webmanifest and sw.js. -->
 <link rel="manifest" href="./manifest.webmanifest?v=20261119cream">
+<meta name="theme-color" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" content="#1C1A18">
 <meta name="theme-color" content="#F7F5F1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -192,10 +193,13 @@
   var season=asked?asked[1]:["winter","spring","summer","autumn"][Math.floor((new Date().getMonth()+1)%12/3)];
   document.documentElement.setAttribute("data-season",season);
   var tags={winter:{tall:"20261228clear",wide:"20261228winter"}}[season]||{tall:"20261228summer",wide:"20261228summer"};
+  // The dark photo, on phones set to dark (same rule as the dark.css link).
+  var dark=window.matchMedia&&matchMedia("(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)").matches;
   [["tall","(max-width:900px)"],["wide","(min-width:901px)"]].forEach(function(p){
     var l=document.createElement("link");
     l.rel="preload";l.as="image";l.media=p[1];
     l.href="./assets/home/home-"+season+"-"+p[0]+".jpg?v="+tags[p[0]];
+    if(dark){if(p[0]==="wide")return;l.media="all";l.href="./assets/home/home-"+season+"-tall-dark.jpg?v=20261228dark";}
     document.head.appendChild(l);
   });
 })();
@@ -206,13 +210,15 @@
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261227refresh"></script>
 <link rel="stylesheet" href="./brand.css?v=20261227felt">
-<link rel="stylesheet" href="./glass.css?v=20261224ivory2">
-<link rel="stylesheet" href="./header.css?v=20261227footer">
+<link rel="stylesheet" href="./glass.css?v=20261228dark">
+<link rel="stylesheet" href="./header.css?v=20261228dark">
 <link rel="stylesheet" href="./winter.css?v=20261228frost">
-<link rel="stylesheet" href="./no-pills.css?v=20261227review">
-<link rel="stylesheet" href="./suit-type-list.css?v=20261227home">
-<link rel="stylesheet" href="./option-list.css?v=20261228levels">
+<link rel="stylesheet" href="./no-pills.css?v=20261228dark">
+<link rel="stylesheet" href="./suit-type-list.css?v=20261228dark">
+<link rel="stylesheet" href="./option-list.css?v=20261228dark">
 <link rel="stylesheet" href="./landing-thread.css?v=20261228white">
+<!-- Dark mode, phones only: follows the phone's own setting. See dark.css. -->
+<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261228dark">
 </head>
 <body class="home-page">
 

@@ -13,7 +13,7 @@ html[data-brand="scott"] #vestPicker:not(#ol#ol) :is(.suit-type-eyebrow,.level-p
 html[data-brand="scott"] #levelPicker:not(#ol#ol) .level-price-note{border:0;background:none;padding:0;max-width:none;margin:12px auto 0;font-size:16px;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;max-width:960px;margin:44px auto 40px;}
 html[data-brand="scott"] .vest-picker:not(#ol#ol) .level-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:700px;}
-html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;min-height:0;padding:6px 20px;background:none;border:0;border-left:1px solid #ddd8d1;border-radius:0;box-shadow:none;transform:none;text-align:center;}
+html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;min-height:0;padding:6px 20px;background:none;border:0;border-left:1px solid var(--hair);border-radius:0;box-shadow:none;transform:none;text-align:center;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card:first-child{border-left:0;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) :is(.level-divider,.level-go){display:none;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-img{width:230px;height:200px;max-width:100%;margin:0 0 26px;object-fit:contain;mix-blend-mode:multiply;}
@@ -21,15 +21,15 @@ html[data-brand="scott"] .level-picker:not(#ol#ol) .level-img{width:230px;height
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-text{display:block;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-name{display:block;font-size:19px !important;line-height:1.25;font-weight:400;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-rec{display:inline-block;top:0;margin:0 0 0 8px;font-weight:400;}
-html[data-brand="scott"] .level-picker:not(#ol#ol) .level-desc{margin:4px 0 0;font-size:16px;line-height:1.35;color:#6d6864;}
-html[data-brand="scott"] .level-picker:not(#ol#ol) .level-side{display:block;margin:12px 0 0;font-size:18px;line-height:1.25;color:#74444D;white-space:nowrap;}
-@media (hover:hover){html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card:hover .level-name{color:#74444D;}}
+html[data-brand="scott"] .level-picker:not(#ol#ol) .level-desc{margin:4px 0 0;font-size:16px;line-height:1.35;color:var(--soft);}
+html[data-brand="scott"] .level-picker:not(#ol#ol) .level-side{display:block;margin:12px 0 0;font-size:18px;line-height:1.25;color:var(--brass);white-space:nowrap;}
+@media (hover:hover){html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card:hover .level-name{color:var(--brass);}}
 @media (max-width:760px){
 html[data-brand="scott"] body.designing #suitTypeSection.active.level-picking:not(#ol#ol#ol){padding:clamp(12px,4svh,34px) 20px clamp(8px,2svh,24px);}
 html[data-brand="scott"] .level-picker:not(#ol#ol) h2{font-size:23px;}
 html[data-brand="scott"] #levelPicker:not(#ol#ol) .level-price-note{font-size:14px;margin-top:8px;}
-html[data-brand="scott"] .level-picker:not(#ol#ol) .level-grid{display:block;max-width:none;margin:clamp(10px,3svh,26px) 0 clamp(8px,2.4svh,22px);border-top:1px solid #ddd8d1;}
-html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card{display:grid;grid-template-columns:min(96px,24vw) minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;height:clamp(92px,17svh,126px);padding:0;border-left:0;border-bottom:1px solid #ddd8d1;text-align:left;}
+html[data-brand="scott"] .level-picker:not(#ol#ol) .level-grid{display:block;max-width:none;margin:clamp(10px,3svh,26px) 0 clamp(8px,2.4svh,22px);border-top:1px solid var(--hair);}
+html[data-brand="scott"] .level-picker:not(#ol#ol) .level-card{display:grid;grid-template-columns:min(96px,24vw) minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;height:clamp(92px,17svh,126px);padding:0;border-left:0;border-bottom:1px solid var(--hair);text-align:left;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-img{width:100%;height:calc(clamp(92px,17svh,126px) - 14px);max-height:92px;margin:0;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-name{font-size:17px !important;}
 html[data-brand="scott"] .level-picker:not(#ol#ol) .level-rec{display:block;margin:1px 0 0;font-size:10px;}
@@ -40,24 +40,24 @@ html[data-brand="scott"] .level-picker:not(#ol#ol) .level-side{margin:0;font-siz
 /* --- Style steps in the designer: drawings, thin lines, no cards ---------
    The row carries the page colour so the drawings' white paper blends in
    while a new step is still fading in. */
-html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(.same-as-card):not(#ol#ol){background:#F7F5F1;border-color:transparent;border-radius:0;box-shadow:none;}
+html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(.same-as-card):not(#ol#ol){background:var(--ink);border-color:transparent;border-radius:0;box-shadow:none;}
 html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(#ol#ol) img.opt-swatch{background:none;mix-blend-mode:multiply;}
-html[data-brand="scott"] .designer-grid .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-name{color:#74444D;position:relative;}
+html[data-brand="scott"] .designer-grid .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-name{color:var(--brass);position:relative;}
 /* One short line under the picked name, however many lines the name takes */
-html[data-brand="scott"] .designer-grid .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-name::after{content:"";position:absolute;left:50%;bottom:-7px;width:32px;height:1px;margin-left:-16px;background:#74444D;}
+html[data-brand="scott"] .designer-grid .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-name::after{content:"";position:absolute;left:50%;bottom:-7px;width:32px;height:1px;margin-left:-16px;background:var(--brass);}
 html[data-brand="scott"] .designer.stage-on .designer-grid .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-name::after,
 html[data-brand="scott"] .designer .options.color-list .opt-card.selected:not(.fabric-tile):not(.same-as-card):not(#ol#ol) .opt-name::after{bottom:0;}
 html[data-brand="scott"] .designer-grid .opt-card.selected > .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol){margin-top:11px;}
 html[data-brand="scott"] .designer.stage-on .designer-grid .opt-card.selected > .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol){margin-top:4px;}
-@media (hover:hover){html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(#ol#ol):hover .opt-name{color:#74444D;}}
+@media (hover:hover){html[data-brand="scott"] .designer-grid .opt-card:not(.fabric-tile):not(#ol#ol):hover .opt-name{color:var(--brass);}}
 html[data-brand="scott"] .designer-grid .zoom-btn:not(#ol#ol){background:none;border:0;box-shadow:none;}
-html[data-brand="scott"] .designer-grid .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol){position:static;background:none;border:0;padding:0;color:#74444D;}
+html[data-brand="scott"] .designer-grid .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol){position:static;background:none;border:0;padding:0;color:var(--brass);}
 
 /* Wide screens: columns split by thin lines. Each choice draws its own left
    and top line; the grid hides the outer ones. */
 @media (min-width:761px){
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(#ol){gap:0;overflow:hidden;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-card:not(#ol#ol){display:flex;flex-direction:column;align-items:center;margin:-1px 0 0 -1px;padding:16px 16px 18px;border:0;border-left:1px solid #ddd8d1;border-top:1px solid #ddd8d1;text-align:center;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-card:not(#ol#ol){display:flex;flex-direction:column;align-items:center;margin:-1px 0 0 -1px;padding:16px 16px 18px;border:0;border-left:1px solid var(--hair);border-top:1px solid var(--hair);text-align:center;}
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-card:not(#ol#ol) .opt-name{padding:12px 0 0;font-size:16px;text-align:center;}
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-card:not(#ol#ol) .opt-highlight{margin:4px 0 0;}
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid > .opt-card .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol){order:5;align-self:center;margin:4px 0 0;}
@@ -65,9 +65,9 @@ html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt
 /* Phones: two across, drawing above its name, the same thin lines (Daniel,
    2026-12-27: "option cards as is but in grid view instead of list"). */
 @media (max-width:760px){
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid):not(#ol){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;overflow:hidden;border-top:1px solid #ddd8d1;border-bottom:1px solid #ddd8d1;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-section-divider:not(#ol#ol){grid-column:1 / -1;margin:0;padding:20px 0 8px;border-top:1px solid #ddd8d1;}
-html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0;margin:-1px -1px 0;padding:12px 10px 20px;border:1px solid #ddd8d1;text-align:center;}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid):not(#ol){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;overflow:hidden;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-section-divider:not(#ol#ol){grid-column:1 / -1;margin:0;padding:20px 0 8px;border-top:1px solid var(--hair);}
+html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:0;margin:-1px -1px 0;padding:12px 10px 20px;border:1px solid var(--hair);text-align:center;}
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-swatch{width:100%;max-width:150px;height:auto;aspect-ratio:1;object-fit:contain;}
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-name{padding:8px 0 0;font-size:16px;line-height:1.25;text-align:center;}
 html[data-brand="scott"] .designer:not(.stage-on) .options:not(.color-list) .opt-grid:not(.fabric-palette-grid) > .opt-card:not(#ol#ol) .opt-highlight{margin:4px 0 0;text-align:center;}
@@ -90,8 +90,8 @@ html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[da
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="4"] > .opt-card:not(#ol#ol#ol) .opt-name{font-size:11.5px;letter-spacing:.01em;}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-card.selected:not(#ol#ol#ol) .opt-name::after{bottom:-4px;}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-card .opt-badge:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol){margin-top:4px;font-size:10px;letter-spacing:0;}
-html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-section-divider:not(#ol#ol#ol){grid-column:1 / -1;align-self:stretch;display:flex;align-items:flex-end;margin:0 -1px;padding:7px 4px 4px 2px;border:0;border-top:1px solid #ddd8d1;font-size:11px;line-height:1.15;letter-spacing:.06em;}
-html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-section-divider.fit-next:not(#ol#ol#ol){padding-left:7px;border-left:1px solid #ddd8d1;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-section-divider:not(#ol#ol#ol){grid-column:1 / -1;align-self:stretch;display:flex;align-items:flex-end;margin:0 -1px;padding:7px 4px 4px 2px;border:0;border-top:1px solid var(--hair);font-size:11px;line-height:1.15;letter-spacing:.06em;}
+html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid > .opt-section-divider.fit-next:not(#ol#ol#ol){padding-left:7px;border-left:1px solid var(--hair);}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid:not([data-cols="2"]) .txt-group{display:none;}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="5"] > .opt-card:not(#ol#ol#ol){padding:5px 2px 9px;}
 html[data-brand="scott"] .designer:not(.stage-on) .options .opt-grid.fit-grid[data-cols="5"] > .opt-card:not(#ol#ol#ol) .opt-name{font-size:11px;letter-spacing:0;}
@@ -107,23 +107,23 @@ html[data-brand="scott"] .designer .options.color-list .opt-card:not(.fabric-til
    ring round them (Daniel, 2026-12-27); the tick and the line under the name
    show the pick. Lining photos keep a ring, now touching the photo. */
 @media (max-width:899px){
-html[data-brand="scott"] .designer.stage-on .options.color-list .opt-grid > .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-swatch{box-shadow:0 0 0 2px #74444D;}
+html[data-brand="scott"] .designer.stage-on .options.color-list .opt-grid > .opt-card.selected:not(.fabric-tile):not(#ol#ol) .opt-swatch{box-shadow:0 0 0 2px var(--brass);}
 html[data-brand="scott"] .designer.stage-on .options.color-list .opt-grid > .opt-card:not(.fabric-tile):not(#ol#ol) img.opt-swatch[src*="button-photo-"]{border-radius:0;box-shadow:none;transform:scale(1.12);}
 }
 /* "Same as jacket": plain words between two lines */
-html[data-brand="scott"] .designer-grid .fabric-palette-grid .opt-card.same-as-card:not(#ol#ol){background:none;border:0;border-top:1px solid #ddd8d1;border-bottom:1px solid #ddd8d1;border-radius:0;box-shadow:none;outline:0;color:#221E19;}
+html[data-brand="scott"] .designer-grid .fabric-palette-grid .opt-card.same-as-card:not(#ol#ol){background:none;border:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);border-radius:0;box-shadow:none;outline:0;color:var(--ivory);}
 
 /* --- Measurements and order page choices ---------------------------------- */
-html[data-brand="scott"] .meas-wiz-options:not(#ol){gap:0;border-top:1px solid #ddd8d1;}
-html[data-brand="scott"] :is(.meas-wiz-option,.meas-type-opt):not(#ol#ol){background:none;border:0;border-bottom:1px solid #ddd8d1;border-radius:0;box-shadow:none;padding:20px 0;}
+html[data-brand="scott"] .meas-wiz-options:not(#ol){gap:0;border-top:1px solid var(--hair);}
+html[data-brand="scott"] :is(.meas-wiz-option,.meas-type-opt):not(#ol#ol){background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0;box-shadow:none;padding:20px 0;}
 html[data-brand="scott"] .meas-type-opt:not(#ol#ol){padding:14px 0;}
 html[data-brand="scott"] :is(.meas-wiz-option,.meas-type-opt):not(#ol#ol) b{font-weight:400;font-size:18px;}
-html[data-brand="scott"] :is(.meas-wiz-option.active,.meas-type-opt.likely):not(#ol#ol) b{color:#74444D;}
-@media (hover:hover){html[data-brand="scott"] :is(.meas-wiz-option,.meas-type-opt):not(#ol#ol):hover b{color:#74444D;}}
-html[data-brand="scott"] .fulfill-choice:not(#ol){gap:0;border-top:1px solid #ddd8d1;border-bottom:1px solid #ddd8d1;}
+html[data-brand="scott"] :is(.meas-wiz-option.active,.meas-type-opt.likely):not(#ol#ol) b{color:var(--brass);}
+@media (hover:hover){html[data-brand="scott"] :is(.meas-wiz-option,.meas-type-opt):not(#ol#ol):hover b{color:var(--brass);}}
+html[data-brand="scott"] .fulfill-choice:not(#ol){gap:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);}
 html[data-brand="scott"] .fulfill-option:not(#ol#ol){background:none;border:0;border-radius:0;box-shadow:none;padding:16px 16px 16px 32px;}
 html[data-brand="scott"] .fulfill-option:not(#ol#ol) input{left:2px;top:18px;}
-html[data-brand="scott"] .fulfill-option:has(input:checked):not(#ol#ol) .fulfill-title{color:#74444D;}
+html[data-brand="scott"] .fulfill-option:has(input:checked):not(#ol#ol) .fulfill-title{color:var(--brass);}
 html[data-brand="scott"] .protect-block.needs-choice .fulfill-choice:not(#ol#ol){border-color:#c0563b;}
 
 /* Full preview on wide screens, thread colours (both brands): "Match Fabric"
@@ -156,7 +156,7 @@ html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .options.lining
 }
 .designer .designer-grid .options.lining-list .opt-grid > .opt-card:not(#ol#ol#ol#ol) .upload-swatch{display:flex;align-items:center;justify-content:center;}
 /* "More options" now floats over the pictures: page colour behind the words. */
-html[data-brand="scott"] .designer:has(.options.lining-list) .wiz-more:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol){background:#F7F5F1 !important;padding:6px 14px;}
+html[data-brand="scott"] .designer:has(.options.lining-list) .wiz-more:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol){background:var(--ink) !important;padding:6px 14px;}
 /* The close-up on computers shows the whole photo too, not a square of it. */
 @media (min-width:761px){
 html #lightbox#lightbox .lightbox-frame.lightbox-frame-xl:has(> #lightboxImg[src*="lining-zoom-"]){width:auto;max-width:min(60vw,calc((100vh - 430px) * 1.43));}

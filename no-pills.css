@@ -16,37 +16,37 @@ html[data-brand="scott"] :is(
   .contact-form button):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np){
   border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;
   -webkit-backdrop-filter:none;backdrop-filter:none;
-  color:#74444D;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
+  color:var(--brass);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
 html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.nav-cta,.admin-order-btn):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np)::before,
 html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.nav-cta,.admin-order-btn):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np)::after{content:none;}
 html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.btn-google,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.admin-order-btn,.preview-add-cart,.contact-form button):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np):is(:hover,:active){color:#8E6169;background:none;}
 /* How It Works: older rules here use !important */
-html[data-brand="scott"] #howItWorksStartBtn:not(#np#np#np#np){background:none !important;color:#74444D !important;}
+html[data-brand="scott"] #howItWorksStartBtn:not(#np#np#np#np){background:none !important;color:var(--brass) !important;}
 /* the line runs under the words only, not under a separate arrow */
 html[data-brand="scott"] :is(#heroStartDesigningBtn,#heroMeasureFirstBtn,#howItWorksStartBtn):not(#np#np#np#np#np#np#np){display:block;text-align:center;}
 html[data-brand="scott"] :is(.wiz-more,.suit-type-go):not(#np#np#np#np){display:inline-block;}
 html[data-brand="scott"] :is(#heroStartDesigningBtn,#heroMeasureFirstBtn,#howItWorksStartBtn,.wiz-more,.suit-type-go):not(#np#np#np#np) span[aria-hidden]{display:inline-block;margin-left:10px;}
-html[data-brand="scott"] #addAnotherSuitBtn:not(#np#np#np#np){border:0;background:none;box-shadow:none;color:#74444D;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
+html[data-brand="scott"] #addAnotherSuitBtn:not(#np#np#np#np){border:0;background:none;box-shadow:none;color:var(--brass);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
 /* the arrow inside a button takes the button's colour */
 html[data-brand="scott"] .hero-cta .btn-primary:not(#np#np#np#np#np) span[aria-hidden]{color:inherit;}
 /* line text buttons up with the edge of the page */
 html[data-brand="scott"] :is(.nav-startover-btn,.wiz-back,.suit-type-go):not(#np#np#np#np#np){padding-left:0;padding-right:0;}
 html[data-brand="scott"] .wiz-bar .wiz-next:not(:where(#submitOrderBtn)):not(#np#np#np#np#np){padding-left:14px;padding-right:0;}
 /* "More options" floats over the cards: a soft page-coloured glow keeps it readable */
-html[data-brand="scott"] .wiz-more:not(#np#np#np#np#np){text-shadow:0 0 4px #F7F5F1,0 0 8px #F7F5F1,0 0 12px #F7F5F1;}
+html[data-brand="scott"] .wiz-more:not(#np#np#np#np#np){text-shadow:0 0 4px var(--ink),0 0 8px var(--ink),0 0 12px var(--ink);}
 /* on phones "Choose" is only an arrow, so it needs no line */
 @media (max-width:760px){html[data-brand="scott"] .suit-type-go:not(#np#np#np#np#np){display:flex;align-items:center;justify-content:center;text-decoration:none;}html[data-brand="scott"] .suit-type-go:not(#np#np#np#np#np) span{margin-left:0;}}
 
 /* Tags and notices: plain words */
 html[data-brand="scott"] :is(.level-rec,.opt-badge-rec,.body-scan-new,.hiw-perks li,.suit-reveal-details li,.suit-preview-wait-notice,.wishlist-edit-bar,.admin-past-count,.admin-badge,.admin-factory-state,.admin-suit-due):not(#np#np#np#np#np){
-  background:none;border:0;border-radius:0;box-shadow:none;color:#74444D;padding-left:0;padding-right:0;}
+  background:none;border:0;border-radius:0;box-shadow:none;color:var(--brass);padding-left:0;padding-right:0;}
 html[data-brand="scott"] .admin-suit-due.is-done:not(#np#np#np#np#np){color:#1d6b3a;}
 html[data-brand="scott"] :is(.hiw-perks,.suit-reveal-details):not(#np#np#np#np#np){gap:4px 18px;}
 
 /* Tabs, switches and pick-one chips: words with a line under the chosen one */
 html[data-brand="scott"] :is(.lb-view-toggle,.studio-modes,.ps-type,.account-tabs):not(#np#np#np#np#np){background:none;border:0;border-radius:0;box-shadow:none;padding:0;}
 html[data-brand="scott"] :is(.lb-view-toggle button,.studio-modes button,.ps-type button,.account-tab,.studio-chip,.mono-font-chip):not(#np#np#np#np#np){background:none;box-shadow:none;border:0;border-radius:0;border-bottom:1px solid transparent;color:rgba(34,30,25,0.62);}
-html[data-brand="scott"] :is(.lb-view-toggle button.active,.studio-modes button.active,.ps-type button.selected,.account-tab.active,.studio-chip.active,.mono-font-chip.selected):not(#np#np#np#np#np){border-bottom-color:#74444D;color:#221E19;}
+html[data-brand="scott"] :is(.lb-view-toggle button.active,.studio-modes button.active,.ps-type button.selected,.account-tab.active,.studio-chip.active,.mono-font-chip.selected):not(#np#np#np#np#np){border-bottom-color:var(--brass);color:var(--ivory);}
 
 /* The switch itself stays, without the pill drawn around it */
 html[data-brand="scott"] .preview-switch-btn:not(#np#np#np#np#np){background:none;border:0;box-shadow:none;}
@@ -54,4 +54,4 @@ html[data-brand="scott"] .preview-switch-btn:not(#np#np#np#np#np){background:non
 /* Step names under the suit picture: plain words, the current one underlined */
 html[data-brand="scott"] .designer.stage-on .wiz-seg:not(#np#np#np#np#np){background:none;border:0;border-bottom:1px solid transparent;border-radius:0;padding:7px 2px 5px;margin-right:12px;color:rgba(34,30,25,0.62);}
 html[data-brand="scott"] .designer.stage-on .wiz-seg-review:not(#np#np#np#np#np){background:var(--ink);margin:0 0 0 auto;padding-left:14px;box-shadow:-14px 0 12px -4px var(--ink),var(--row-bleed,0px) 0 0 var(--ink);}
-html[data-brand="scott"] .designer.stage-on .wiz-seg.current:not(#np#np#np#np#np){color:#74444D;border-bottom-color:#74444D;}
+html[data-brand="scott"] .designer.stage-on .wiz-seg.current:not(#np#np#np#np#np){color:var(--brass);border-bottom-color:var(--brass);}
