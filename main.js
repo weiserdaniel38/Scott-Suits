@@ -111,7 +111,13 @@ function fabricTierOf(code) {
 
 // An item is priced by its dearest fabric: the jacket fabric, or the pants
 // fabric when the customer picked a different, pricier one for the pants.
+// A part still set to "same as the jacket" (no jacket fabric picked yet) isn't
+// a fabric of its own, so it follows the jacket instead of counting as an
+// unknown, top-price fabric.
 function fabricPriceTier(jacketSel, pantsSel, vestSel) {
+  const sameAsJacket = (sel) => !!(jacketSel && sel && /^__same_as__/.test(sel.fabric || ""));
+  if (sameAsJacket(pantsSel)) pantsSel = null;
+  if (sameAsJacket(vestSel)) vestSel = null;
   return Math.max(fabricTierOf(jacketSel && jacketSel.fabric), fabricTierOf(pantsSel && pantsSel.fabric), fabricTierOf(vestSel && vestSel.fabric));
 }
 
@@ -14881,7 +14887,7 @@ function updateOrderSummaryUI() {
     if (persPriceEl) persPriceEl.textContent = usd(total);
     return;
   }
-  submitBtn.textContent = PAYMENT_ENABLED ? "Pay " + usd(total) + (shipped ? (liveShippingRates() ? " + shipping + tax" : " + tax") : "") + " & Submit Order" : "Submit Order";
+  submitBtn.textContent = PAYMENT_ENABLED ? "Continue to payment" : "Submit Order";
   if (!orderTotalNote) return;
   const qty = cartItems.length || 1;
   let text = "Total: " + usd(total) + " (" + qty + (qty === 1 ? " suit" : " suits") + (protection ? " + " + usd(protection) + " Alteration Protection" : "") + (discount ? ", " + usd(discount) + " off with promo code " + appliedPromo.code : "") + (shipping ? " + " + usd(shipping) + " shipping" : "") + ")";
@@ -19246,12 +19252,21 @@ function updateProcessBarForSuitType() {
 // the $80 custom lining photo and the $200 full canvas when chosen. Called from every designer
 // summary refresh and whenever the suit type changes.
 function refreshDesignerPrice() {
+  // Until a fabric is picked the price is only the lowest it can be.
+  const designFabricPicked = () => {
+    try {
+      const d = isVestOnlyType(currentSuitType) ? vestDesigner : isPantsOnlyType(currentSuitType) ? pantsDesigner : jacketDesigner;
+      return !!d.getSelections().fabric;
+    } catch (e) {
+      return false;
+    }
+  };
   let extra = 0;
   try { extra = typeof jacketDesigner !== "undefined" && hasJacketStep() ? jacketSurchargeUsd(jacketDesigner.getSelections()) : 0; } catch (e) { extra = 0; }
   const price = suitPriceForType(currentSuitType, currentFabricTier()) + extra;
   ["totalPrice", "pantsTotalPrice", "vestTotalPrice"].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = "$" + price;
+    if (el) el.textContent = (designFabricPicked() ? "$" : "From $") + price;
   });
   let costLine = "", barLine = "";
   if (qaShowMyCost && adminCosts && !PRICES_HIDDEN) {
