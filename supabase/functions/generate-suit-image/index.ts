@@ -163,6 +163,11 @@ const HIDDEN_OPTION_LABELS = [
 const NO_MONOGRAM = "no monogram or embroidery anywhere on the garment";
 const MONO = "a small embroidered monogram (about 4 cm wide) spelling the Monogram Text exactly, in the Monogram Font style and the monogram thread color,";
 
+// How the inside of the front is built, from Daniel's photos of two finished
+// jackets (2026-12-28): the pen and waist pockets are on the wearer's left,
+// the tab and button on the wearer's right.
+const INSIDE_BAND = "inside: at chest height the suit fabric facing runs inward as a horizontal band of SUIT FABRIC about 7 cm tall with softly rounded corners, so the lining is one piece above the band and one piece below it; every pocket opening is edged with two thin lips of the LINING fabric";
+
 const OPTION_LOOKS: Record<string, Record<string, string>> = {
   // ------------------------------------------------------------- JACKET
   Lining: {
@@ -259,10 +264,10 @@ const OPTION_LOOKS: Record<string, Record<string, string>> = {
     "No Lining Construction": "UNLINED jacket: no lining at all inside; the inside shows the suit fabric facings and neat bound seams",
   },
   "Inside Pocket Style": {
-    "Regular Inner Pocket": "inside: a welt pocket on each side of the chest (the one on the wearer's left closed by a small pointed tab and button that are sewn INSIDE, on the lining; the outside of the jacket has no tab or button at the chest), a short pen pocket welt just below the wearer's right chest pocket, and ONE more welt pocket at waist height on the wearer's right side only",
-    "Fashion Inner Pocket": "inside: a welt pocket on each side of the chest (the one on the wearer's left closed by a small pointed tab and button that are sewn INSIDE, on the lining; the outside of the jacket has no tab or button at the chest), a short pen pocket welt just below the wearer's right chest pocket, and a welt pocket at waist height on BOTH sides",
-    "Combination Inner Pocket": "inside: a welt pocket on each side of the chest (the one on the wearer's left closed by a small pointed tab and button that are sewn INSIDE, on the lining; the outside of the jacket has no tab or button at the chest) with a short welt just below it; on the wearer's right, a narrow upright pen slot high on the facing near the lapel, a small teardrop-shaped pen pocket just below the chest pocket, and ONE more welt pocket at waist height",
-    "Water Drop Pen Pocket": "inside: a welt pocket on each side of the chest (the one on the wearer's left closed by a small pointed tab and button that are sewn INSIDE, on the lining; the outside of the jacket has no tab or button at the chest); just below the wearer's RIGHT chest pocket a small water-drop (teardrop) shaped pen pocket; and ONE more welt pocket at waist height on the wearer's right side only",
+    "Regular Inner Pocket": INSIDE_BAND + "; a welt pocket on each side of the chest, cut into that band (the one on the wearer's RIGHT closed by a small pointed tab and button made of the lining, sewn INSIDE; the outside of the jacket has no tab or button at the chest), a short pen pocket welt just below the wearer's LEFT chest pocket, and ONE more welt pocket at waist height on the wearer's LEFT side only",
+    "Fashion Inner Pocket": INSIDE_BAND + "; a welt pocket on each side of the chest, cut into that band (the one on the wearer's RIGHT closed by a small pointed tab and button made of the lining, sewn INSIDE; the outside of the jacket has no tab or button at the chest), a short pen pocket welt just below the wearer's LEFT chest pocket, and a welt pocket at waist height on BOTH sides",
+    "Combination Inner Pocket": INSIDE_BAND + "; a welt pocket on each side of the chest, cut into that band (the one on the wearer's RIGHT closed by a small pointed tab and button made of the lining, sewn INSIDE; the outside of the jacket has no tab or button at the chest) with a short welt just below it; on the wearer's left, a narrow upright pen slot high on the facing near the lapel, a small teardrop-shaped pen pocket just below the chest pocket, and ONE more welt pocket at waist height",
+    "Water Drop Pen Pocket": INSIDE_BAND + "; a welt pocket on each side of the chest, cut into that band (the one on the wearer's RIGHT closed by a small pointed tab and button made of the lining, sewn INSIDE; the outside of the jacket has no tab or button at the chest); just below the wearer's LEFT chest pocket a small water-drop (teardrop) shaped pen pocket; and ONE more welt pocket at waist height on the wearer's LEFT side only",
     "No Inner Pockets": "inside: NO pockets at all; the lining and facings are plain, with no welts, tabs or buttons",
   },
   "Monogram Placement": {
@@ -442,12 +447,13 @@ function describeSpec(spec: string): string {
 // Prompt
 // ---------------------------------------------------------------------------
 // What the folded-open front in the jacket-only sheet shows inside. The model
-// scattered welts down the lining and put the button tab on the outside.
+// scattered welts down the lining and put the button tab on the outside. This
+// is the wearer's left front; the right one (tab and button) is in layoutFor.
 const INSIDE_VIEW: Record<string, string> = {
-  "Regular Inner Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, running from the fabric facing into the lining; a short pen pocket welt (about 5 cm wide) a little below it; and ONE more horizontal welt pocket at waist height",
-  "Fashion Inner Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, running from the fabric facing into the lining; a short pen pocket welt (about 5 cm wide) a little below it; and ONE more horizontal welt pocket at waist height",
-  "Combination Inner Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, running from the fabric facing into the lining; a narrow upright pen slot high on the facing near the lapel; a small teardrop-shaped pen pocket just below the chest welt; and ONE more horizontal welt pocket at waist height",
-  "Water Drop Pen Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, running from the fabric facing into the lining; a small water-drop (teardrop) shaped pen pocket just below it; and ONE more horizontal welt pocket at waist height",
+  "Regular Inner Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, cut into a horizontal band of suit fabric (about 7 cm tall, rounded corners) that runs inward from the facing, with lining above and below the band and thin lips of the lining fabric edging the pocket; a short pen pocket welt (about 5 cm wide) a little below it, still on the band; and ONE more horizontal welt pocket at waist height, in the lining",
+  "Fashion Inner Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, cut into a horizontal band of suit fabric (about 7 cm tall, rounded corners) that runs inward from the facing, with lining above and below the band and thin lips of the lining fabric edging the pocket; a short pen pocket welt (about 5 cm wide) a little below it, still on the band; and ONE more horizontal welt pocket at waist height, in the lining",
+  "Combination Inner Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, cut into a horizontal band of suit fabric (about 7 cm tall, rounded corners) that runs inward from the facing, with lining above and below the band and thin lips of the lining fabric edging the pocket; a narrow upright pen slot high on the facing near the lapel; a small teardrop-shaped pen pocket just below the chest welt, still on the band; and ONE more horizontal welt pocket at waist height, in the lining",
+  "Water Drop Pen Pocket": "exactly ONE horizontal inside welt pocket at chest height, level with the outside chest pocket, cut into a horizontal band of suit fabric (about 7 cm tall, rounded corners) that runs inward from the facing, with lining above and below the band and thin lips of the lining fabric edging the pocket; a small water-drop (teardrop) shaped pen pocket just below it, still on the band; and ONE more horizontal welt pocket at waist height, in the lining",
   "No Inner Pockets": "NO inside pockets at all: the facing and lining are completely plain",
 };
 
@@ -493,7 +499,13 @@ Right side, two square close-up panels stacked: (3) a close-up of the vest's fro
   const lower = (spec.match(/^Lower Pockets: (.+)$/m) || [])[1] || "";
   const lowerLooks = (OPTION_LOOKS["Lower Pockets"] || {})[lower];
   const hipNote = (lowerLooks ? " (" + lowerLooks + ")" : "") + (/Slant/.test(lower) ? " (" + SLANT_HIP + ")" : "");
-  const insideView = INSIDE_VIEW[insideStyle] || INSIDE_VIEW["Regular Inner Pocket"];
+  // The pen and waist pockets are inside the wearer's left front, so that one
+  // is folded open, unless the monogram is inside the right one (MONO_PANELS).
+  const openRight = /^Monogram[^:\n]*: .*Right Inside Pocket/m.test(spec);
+  const insideView = openRight && insideStyle !== "No Inner Pockets"
+    ? "the wearer's RIGHT front is the open one: exactly ONE horizontal inside welt pocket at chest height, cut into a horizontal band of suit fabric (about 7 cm tall, rounded corners) that runs inward from the facing, with lining above and below the band, thin lips of the lining fabric edging the pocket, and a small pointed tab of lining with one button closing it" +
+      (insideStyle === "Fashion Inner Pocket" ? "; and ONE more horizontal welt pocket at waist height, in the lining" : "")
+    : "the wearer's LEFT front is the open one: " + (INSIDE_VIEW[insideStyle] || INSIDE_VIEW["Regular Inner Pocket"]);
   const zip = ankleZipper(spec);
   const openNote = ". The front that stays closed shows exactly the same outside pockets as that side of the front view (its hip pocket" +
     (/Slant/.test(lower) ? ", on the same diagonal as in the front view" : "") + ", plus the ticket pocket or chest pocket if that side has one" +
@@ -1440,7 +1452,7 @@ You receive the sheet layout, notes on the reference images the image model will
 - Buttons: every button (front, cuffs, trousers) is the one chosen button: name its material and look in words (e.g. iridescent mother-of-pearl shell, streaked horn, grained corozo) and tell the image model to copy the button photo exactly; never let it fall back to generic plain buttons. "Matched to the fabric" means plain buttons in a tone matching the cloth.
 - Vest only: when the suit type says "Vest only", the sheet shows ONLY the vest described in the VEST section (no jacket, no trousers); its front is the fabric, its back the lining; describe its buttons, neckline or lapels, bottom edge, pockets, back strap and buckle as given.
 - Three-piece suit: when the description has a VEST section, the jacket is worn over a matching vest in the same fabric, buttoned, visible between the jacket fronts in the front view; describe its buttons, neckline or lapels, bottom edge and pockets as given. No vest otherwise.
-- Lining: if the facing style says the jacket is unlined, show no lining anywhere. Otherwise show the given lining color/pattern only inside the jacket body (inside the neck opening, or the front edge folded open). On the sleeves, at most a small sliver of lining may peek out at the bottom corner of the cuff vent; the sleeve cuff close-up shows a closed, buttoned cuff, never folded open.
+- Lining: if the facing style says the jacket is unlined, show no lining anywhere. Otherwise show the given lining color/pattern only inside the jacket body (inside the neck opening, or the front edge folded open); a print is upright, at its real size, and runs on without a break down each front. On the sleeves, at most a small sliver of lining may peek out at the bottom corner of the cuff vent; the sleeve cuff close-up shows a closed, buttoned cuff, never folded open.
 - "Opening" or "working" sleeve cuffs only means the cuff buttonholes are real and functional; draw them closed and buttoned, never unbuttoned or folded open.
 - Monograms: only where a "Monogram Text" is given and its placement shows in a panel (the rules after your prompt say which panel): the exact letters, in the given font style and monogram thread color, small. Otherwise no monogram is visible.
 - No people, faces, hands, logos or watermarks, and no text or labels apart from that monogram.

@@ -142,6 +142,8 @@
   // pixels per centimetre (PX_CM in scripts/make_jacket_cloth.py).
   const UNITS_CM = 8.9;
   const CLOTH_PX_CM = 64;
+  // The lining tiles' own (PX_CM in scripts/make_lining_tiles.py).
+  const LINING_PX_CM = 32;
 
   // ---- Classic look for anything not picked yet (drawing only) ----------
   function firstNavySolid() {
@@ -191,7 +193,7 @@
     { id: "monogram", label: "Monogram", view: "inside", keys: ["monogram", "monogramFont", "monogramThreadColor"], at: { inside: [520, 400] } },
     { id: "collar", label: "Under Collar", view: "back", keys: ["feltundercollar", "feltColor"], at: { back: [400, 52], inside: [400, 52] } },
     { id: "facing", label: "Facing", view: "inside", keys: ["facing"], at: { inside: [222, 640] } },
-    { id: "ipocket", label: "Inside Pockets", view: "inside", keys: ["insidepocket"], at: { inside: [270, 318] } },
+    { id: "ipocket", label: "Inside Pockets", view: "inside", keys: ["insidepocket"], at: { inside: [270, 337] } },
     { id: "shoulder", label: "Shoulders", view: "back", keys: ["sleevecrown", "construction"], at: { back: [160, 190] } },
   ];
   const mapped = {};
@@ -316,6 +318,12 @@
       const photo = D.getLiningPhoto ? D.getLiningPhoto() : null;
       const im = photo ? img(photo) : null;
       return { key: "l:upload:" + (photo ? photo.length : 0) + (im ? "ok" : ""), hex: "#8a8378", img: im, size: 220, strength: { a: 0.75, b: 0.35 }, ready: !photo || !!im || imgBad(photo), sheen: true };
+    }
+    // A print: its seamless tile at the size it is on the finished jacket
+    // (scripts/make_lining_tiles.py).
+    if (o && o.tileImg && !imgBad(o.tileImg)) {
+      const im = img(o.tileImg), k = UNITS_CM / LINING_PX_CM;
+      return { key: "l:" + o.name + (im ? ":t" : ""), hex: o.hex || "#555", img: im, size: im ? im.naturalWidth * k : 0, sizeH: im ? im.naturalHeight * k : 0, strength: { a: 0.75, b: 0.4 }, ready: !!im, sheen: true };
     }
     if (o && o.img && !o.matchesFabric) {
       const im = img(o.img);
@@ -484,6 +492,13 @@
     const spine = [[120, 170], [115, 450], [108, 700], [105, 900]];
     return { key: "inside", units: VBW, pieces: [{ kind: "spine", poly: sleeve, pts: spine }, { kind: "spine", poly: mirrorPts(sleeve, 800), pts: mirrorPts(spine, 800) }] };
   })();
+  // The lining (Daniel's jacket photos, 2026-12-28, "This is how the lining is
+  // patterned"): the print the right way up, leaning a little with each front,
+  // and each front cut from its own part of the cloth.
+  const LINING_GRAIN = { key: "lining", units: VBW, pieces: [
+    { kind: "turn", poly: [[100, 120], [400, 120], [400, 952], [100, 952]], at: [190, 330], angle: -3 },
+    { kind: "turn", poly: [[400, 120], [700, 120], [700, 952], [400, 952]], at: [655, 392], angle: 3 },
+  ] };
   // Folded pants: the waist end lies across the picture underneath; the
   // hem end folds back over it at a slant, from the fold at the top left
   // down to the hem.
@@ -974,17 +989,6 @@
     const pts = rotPath([raw[0], raw[1], [hw, h - k], [hw - k, h], [-hw + k, h], [-hw, h - k]], cx, top, deg);
     const ctrl = rotPath([[hw, h], [-hw, h]], cx, top, deg);
     return "M" + PT(pts[0]) + " L" + PT(pts[1]) + " L" + PT(pts[2]) + " Q" + PT(ctrl[0]) + " " + PT(pts[3]) + " L" + PT(pts[4]) + " Q" + PT(ctrl[1]) + " " + PT(pts[5]) + " Z";
-  }
-  // A slit pocket (besom): one or two lips and a dark mouth.
-  function besom(g, layer, cx, cy, w, deg, two) {
-    const h = two ? 11 : 6;
-    clothPiece(g, layer, boxPath(cx, cy - h / 2, w, h, deg, 0), { shadow: 0.35, blur: 2.5, drop: 1 });
-    const a = rotPath([[-w / 2 + 1, two ? 0 : -h / 2 + 0.6], [w / 2 - 1, two ? 0 : -h / 2 + 0.6]], cx, cy, deg);
-    g.save();
-    g.strokeStyle = edge(1.35);
-    g.lineWidth = 1.3;
-    g.beginPath(); g.moveTo(a[0][0], a[0][1]); g.lineTo(a[1][0], a[1][1]); g.stroke();
-    g.restore();
   }
   // A button seen face on (front) or edge on (sleeves: squashed).
   function button(g, x, y, r, look, opts) {
@@ -2288,7 +2292,7 @@
     // A plain satin is one smooth colour on a panel this size (its swatch
     // photo, repeated, shows every fold); a print keeps its pattern.
     if (lp.size && plainLining(own ? raw.lining : v._raw && v._raw.lining)) lp = Object.assign({}, lp, { img: null, size: 0, key: lp.key + ":flat" });
-    else if (lp.size) lp = Object.assign({}, lp, { size: lp.size * 0.4 * s, even: 4, key: lp.key + ":even" });
+    else if (lp.size) lp = Object.assign({}, lp, { size: lp.size * 0.4 * s, sizeH: (lp.sizeH || lp.size) * 0.4 * s, even: 4, key: lp.key + ":even" });
     return lp;
   }
   // The vest's back, from Daniel's back photo (2026-11-22: plain satin, a
@@ -2958,15 +2962,22 @@
   // Built from Daniel's inside reference (2026-11-22;
   // scripts/make_jacket_photo_inside.py): shirt and tie in the photo (the tie
   // takes the fabric color like on the front), the jacket, lining and pants
-  // lit from its shading. The chosen lining fills INSIDE_LINING; its welt
-  // pockets are in the photo; the monogram is written on the lining.
+  // lit from its shading. Built like Daniel's finished jackets (his photos,
+  // 2026-12-28: "This is how the pockets are inside"): the facing runs inward
+  // at chest height as a band of suit cloth with rounded corners; the lining
+  // (INSIDE_LINING) is one piece above it and one below; the chest pockets are
+  // cut into the band, edged in the lining; the monogram is on the band.
   const PHOTO_INSIDE = "./assets/jacket-photo-inside.webp?v=3";
-  const SHADE_INSIDE = "./assets/jacket-photo-shade-inside.webp?v=3";
-  const INSIDE_LINING = "M299.8,160.1 L295.2,167.9 L273.6,200.7 L255.9,226.9 L236.2,261.6 L214.6,298.9 L193,327.1 L186.5,346.7 L183.8,369 L179.3,423.4 L176.6,488.9 L176.6,554.4 L178.6,587.1 L181.2,619.9 L181.2,652.6 L178.6,685.4 L176.6,718.1 L173.4,750.9 L168.8,783.6 L162.2,807.9 L155.7,832.8 L149.8,857 L146.5,881.9 L147.2,895 L155.7,906.1 L170.1,911.4 L195,909.4 L212,903.5 L215.9,865.5 L221.2,826.2 L223.8,803.3 L225.8,760.7 L230.4,719.4 L235.6,685.4 L240.8,659.2 L244.8,630.4 L261.8,626.4 L267,587.1 L276.9,521.6 L283.4,456.1 L288,357.9 L291.9,259.6 L298.5,194.1 Z " +
-    "M498.2,161.4 L504.8,166 L537.5,218.4 L568.3,261.6 L594.5,292.4 L609.6,323.2 L618.8,346.7 L622,379.5 L622.7,423.4 L622.7,554.4 L620.7,587.1 L618.8,619.9 L618.1,652.6 L620.7,685.4 L624,718.1 L628.6,750.9 L633.8,783.6 L640.4,807.9 L646.9,832.8 L651.5,857 L654.8,881.9 L653.5,896.3 L646.9,905.5 L630.6,910.7 L607.6,908.1 L589.3,902.2 L587.3,883.2 L582.7,842.6 L578.8,809.8 L577.5,800 L572.9,760.7 L568.3,719.4 L563.1,685.4 L560.5,659.2 L557.2,630.4 L542.1,626.4 L530.3,587.1 L525.8,521.6 L519.2,456.1 L510.7,357.9 L502.8,259.6 L496.3,194.1 Z";
+  const SHADE_INSIDE = "./assets/jacket-photo-shade-inside.webp?v=4";
+  const INSIDE_LINING = "M299.8,160.1 L295.2,167.9 L273.6,200.7 L255.9,226.9 L236.2,261.6 L222.5,286 L219.8,290.9 L217.8,295.4 L216.5,299.6 L215.8,303.5 L215.9,306.9 L216.5,310.1 L217.9,312.8 L219.9,315.3 L222.6,317.3 L225.9,319 L230,320.4 L234.6,321.4 L240,322 L300,319 L291.9,259.6 L298.5,194.1 Z " +
+    "M300,382 L246,386 L238,386.5 L229.8,387.3 L222.2,388.7 L215.2,390.6 L208.8,393.1 L203,396.1 L197.8,399.6 L193.1,403.8 L189,408.4 L185.5,413.6 L182.6,419.4 L180.3,425.7 L178.6,432.6 L177.4,440 L176.6,488.9 L176.6,554.4 L178.6,587.1 L181.2,619.9 L181.2,652.6 L178.6,685.4 L176.6,718.1 L173.4,750.9 L168.8,783.6 L162.2,807.9 L155.7,832.8 L149.8,857 L146.5,881.9 L147.2,895 L155.7,906.1 L170.1,911.4 L195,909.4 L212,903.5 L215.9,865.5 L221.2,826.2 L223.8,803.3 L225.8,760.7 L230.4,719.4 L235.6,685.4 L240.8,659.2 L244.8,630.4 L261.8,626.4 L267,587.1 L276.9,521.6 L283.4,456.1 Z " +
+    "M498.2,161.4 L504.8,166 L537.5,218.4 L568.3,261.6 L577.1,286 L579.8,290.9 L581.8,295.4 L583.1,299.6 L583.8,303.5 L583.7,306.9 L583.1,310.1 L581.7,312.8 L579.7,315.3 L577,317.3 L573.7,319 L569.6,320.4 L565,321.4 L559.6,322 L499.6,319 L502.8,259.6 L496.3,194.1 Z " +
+    "M499.6,382 L553.6,386 L561.6,386.5 L569.8,387.3 L577.4,388.7 L584.4,390.6 L590.8,393.1 L596.6,396.1 L601.8,399.6 L606.5,403.8 L610.6,408.4 L614.1,413.6 L617,419.4 L619.3,425.7 L621,432.6 L622.2,440 L622.7,554.4 L620.7,587.1 L618.8,619.9 L618.1,652.6 L620.7,685.4 L624,718.1 L628.6,750.9 L633.8,783.6 L640.4,807.9 L646.9,832.8 L651.5,857 L654.8,881.9 L653.5,896.3 L646.9,905.5 L630.6,910.7 L607.6,908.1 L589.3,902.2 L587.3,883.2 L582.7,842.6 L578.8,809.8 L577.5,800 L572.9,760.7 L568.3,719.4 L563.1,685.4 L560.5,659.2 L557.2,630.4 L542.1,626.4 L530.3,587.1 L525.8,521.6 L519.2,456.1 Z";
   // Half lining: across the chest only.
-  const INSIDE_HALF = "M299.8,160.1 L295.2,167.9 L273.6,200.7 L255.9,226.9 L236.2,261.6 L214.6,298.9 L193,327.1 L186.5,346.7 L183.8,369 L179.3,423.4 L177.4,470 L282,470 L283.4,456.1 L288,357.9 L291.9,259.6 L298.5,194.1 Z " +
-    "M498.2,161.4 L504.8,166 L537.5,218.4 L568.3,261.6 L594.5,292.4 L609.6,323.2 L618.8,346.7 L622,379.5 L622.7,423.4 L622.7,470 L520.6,470 L519.2,456.1 L510.7,357.9 L502.8,259.6 L496.3,194.1 Z";
+  const INSIDE_HALF = "M299.8,160.1 L295.2,167.9 L273.6,200.7 L255.9,226.9 L236.2,261.6 L222.5,286 L219.8,290.9 L217.8,295.4 L216.5,299.6 L215.8,303.5 L215.9,306.9 L216.5,310.1 L217.9,312.8 L219.9,315.3 L222.6,317.3 L225.9,319 L230,320.4 L234.6,321.4 L240,322 L300,319 L291.9,259.6 L298.5,194.1 Z " +
+    "M300,382 L246,386 L238,386.5 L229.8,387.3 L222.2,388.7 L215.2,390.6 L208.8,393.1 L203,396.1 L197.8,399.6 L193.1,403.8 L189,408.4 L185.5,413.6 L182.6,419.4 L180.3,425.7 L178.6,432.6 L177.4,440 L176.9,470 L282,470 L283.4,456.1 Z " +
+    "M498.2,161.4 L504.8,166 L537.5,218.4 L568.3,261.6 L577.1,286 L579.8,290.9 L581.8,295.4 L583.1,299.6 L583.8,303.5 L583.7,306.9 L583.1,310.1 L581.7,312.8 L579.7,315.3 L577,317.3 L573.7,319 L569.6,320.4 L565,321.4 L559.6,322 L499.6,319 L502.8,259.6 L496.3,194.1 Z " +
+    "M499.6,382 L553.6,386 L561.6,386.5 L569.8,387.3 L577.4,388.7 L584.4,390.6 L590.8,393.1 L596.6,396.1 L601.8,399.6 L606.5,403.8 L610.6,408.4 L614.1,413.6 L617,419.4 L619.3,425.7 L621,432.6 L622.2,440 L622.3,470 L520.6,470 L519.2,456.1 Z";
   // o.fabric: paint the whole picture in this fabric (pants on their own);
   // o.pants: the pants in their own fabric when it differs from the jacket's.
   function drawInside(g, v, anchors, o) {
@@ -2985,7 +2996,7 @@
     const linPath = half ? INSIDE_HALF : INSIDE_LINING;
     const regions = [{ path: null, paint: fp, grain: INSIDE_GRAIN }];
     if (pp) regions.push({ path: PANTS_FRONT_REGION, paint: pp });
-    if (lined) regions.push({ path: linPath, paint: lp, highlight: 0.9 });
+    if (lined) regions.push({ path: linPath, paint: lp, highlight: 0.9, grain: LINING_GRAIN });
     const layer = cachedLayer("inside|" + fp.key + "|" + (pp ? pp.key : "") + "|" + lp.key + "|" + facing, () => shadedLayer(shade, regions));
     g.drawImage(tiePhoto(photo, PHOTO_INSIDE, tieHex(fp.hex), [340, 70, 116, 600]), 0, 0, VBW, VBH);
     relight(g.canvas);
@@ -2997,39 +3008,114 @@
       line(g, [[177.5, 470], [262.5, 470]], pipe, 1.4);
       line(g, [[532.5, 470], [622.5, 470]], pipe, 1.4);
     }
-    // Inside pockets: the photo's two chest welts are the standard ones.
-    // "Extra Lower Pocket" adds one lower on the viewer's left, "Extra Pen
-    // Pockets" a pen pocket on the right; "No Inside Pockets" covers the
-    // welts with the lining just above them.
+    // Inside pockets, where they are on Daniel's finished jackets (photos
+    // 2026-12-28; the viewer's right is the wearer's left): a chest pocket on
+    // each side; the viewer's left one closes with a pointed tab and button;
+    // under the viewer's right one a short pen pocket, and lower down a waist
+    // pocket in the lining. "Extra Lower Pocket" adds the waist pocket on the
+    // other side; "Water Drop" is a teardrop in place of the pen pocket.
     const ip = String(v.insidepocket || "");
-    if (/^No Inner/.test(ip)) {
-      [[233, 352], [567, 352]].forEach((c) => {
-        const x0 = (c[0] - 44) * RES, y0 = (c[1] - 9) * RES, w = 88 * RES, h = 18 * RES;
-        g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-        g.drawImage(layer, x0, y0 - 20 * RES, w, h, x0, y0, w, h);
-        g.restore();
+    if (!/^No Inner/.test(ip)) {
+      const trim = lined ? lp : fp;
+      const pk = insidePocketLayer(shade, trim, (q) => {
+        insideWelt(q, 233, 353, 88, 8, -1.2);
+        insideTab(q, 231, 353.6, 42, 22);
+        insideWelt(q, 567, 353, 88, 8, 1.2);
+        if (/Water Drop/.test(ip)) insideDrop(q, 590, 361);
+        else insideWelt(q, 597, 373, 31, 5.4, 1.2, true);
+        // (Under a half lining the waist is bare cloth, the pocket the same.)
+        // It runs back under the front's inner edge, never onto the pants.
+        q.g.save(); q.g.clip(new Path2D(INSIDE_LINING));
+        insideWelt(q, 582, 640, 56, 6.6, 1.5);
+        if (/^Fashion/.test(ip)) insideWelt(q, 218, 640, 56, 6.6, -1.5);
+        q.g.restore();
       });
-    }
-    if (/^Fashion/.test(ip)) besom(g, layer, 212, 610, 40, 0, true);
-    if (/^Combination/.test(ip)) {
-      clothPiece(g, layer, "M582,402 C591,414 594,424 594,430 C594,438 588,443 582,443 C576,443 570,438 570,430 C570,424 573,414 582,402 Z", { shadow: 0.35, blur: 3, drop: 1.5, stitch: "M582,407 C589,417 591,425 591,430 C591,436 587,440 582,440 C577,440 573,436 573,430 C573,425 575,417 582,407 Z" });
-      line(g, [[574, 416], [590, 416]], "rgba(0,0,0,0.55)", 1.2);
-    }
-    // "Water Drop Pen Pocket" (factory 080P): a teardrop pen pocket under the
-    // viewer's left chest welt (the wearer's right), as in Daniel's drawing.
-    if (/Water Drop/.test(ip)) {
-      clothPiece(g, layer, "M218,402 C227,414 230,424 230,430 C230,438 224,443 218,443 C212,443 206,438 206,430 C206,424 209,414 218,402 Z", { shadow: 0.35, blur: 3, drop: 1.5, stitch: "M218,407 C225,417 227,425 227,430 C227,436 223,440 218,440 C213,440 209,436 209,430 C209,425 211,417 218,407 Z" });
-      line(g, [[210, 416], [226, 416]], "rgba(0,0,0,0.55)", 1.2);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pk, 0, 0); g.restore();
+      button(g, 231, 368.4, 4.7, buttonLook(v, fp.hex));
     }
     const mg = v.monogram;
-    if (mg === "On Left Inside Pocket") monogramText(g, 567, 322, v, 12, 0);
-    else if (mg === "On Right Inside Pocket") monogramText(g, 233, 322, v, 12, 0);
+    if (mg === "On Left Inside Pocket") monogramText(g, 567, 337.5, v, 12, 0);
+    else if (mg === "On Right Inside Pocket") monogramText(g, 233, 337.5, v, 12, 0);
     else if (mg === "On Right Inside Pocket, Monogram On Satin") {
-      g.save(); g.fillStyle = "#f1ece2"; g.fillRect(535, 312, 64, 20); g.restore();
-      monogramText(g, 567, 322, v, 12, 0);
+      g.save(); g.fillStyle = "#f1ece2"; g.fillRect(535, 329, 64, 16.5); g.restore();
+      monogramText(g, 567, 337.8, v, 12, 0);
     }
     anchors.monogram = mg === "On Right Inside Pocket" ? [233, 340] : [567, 340];
     return true;
+  }
+
+  // The inside pockets on their own layer: made in the lining's cloth, lit
+  // like the lining, and cut to the jacket so none runs onto the shirt.
+  function insidePocketLayer(shade, paint, drawAll) {
+    const t = mk(CW, CH), tg = t.getContext("2d");
+    // The trim is cut across the lining, so its print is not in line with it.
+    const cloth = mk(CW, CH), cg = cloth.getContext("2d");
+    cg.translate(31 * RES, 17 * RES);
+    cg.fillStyle = paintStyle(cg, paint);
+    cg.fillRect(-31 * RES, -17 * RES, CW, CH);
+    tg.scale(RES, RES);
+    drawAll({ g: tg, cloth: cloth, ea: edgeFor(paint.hex), light: lum(paint.hex) });
+    tg.setTransform(1, 0, 0, 1, 0, 0);
+    tg.globalCompositeOperation = "destination-in";
+    const sk = unitK(shade);
+    tg.drawImage(shade, 0, 0, VBW * sk, VBH * sk, 0, 0, CW, CH);
+    return t;
+  }
+  function insideCloth(q, path, shadow) {
+    const g = q.g, p = new Path2D(path);
+    g.save();
+    g.shadowColor = "rgba(0,0,0," + shadow + ")"; g.shadowBlur = 2.4 * RES; g.shadowOffsetY = 1 * RES;
+    g.fillStyle = "#000"; g.fill(p);
+    g.restore();
+    g.save(); g.clip(p); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q.cloth, 0, 0); g.restore();
+    return p;
+  }
+  // A slit edged with a lip of lining above and below (one lip for the pen
+  // pocket), closed by a small bar tack at each end.
+  function insideWelt(q, cx, cy, w, h, deg, one) {
+    const g = q.g, hw = w / 2;
+    const p = insideCloth(q, boxPath(cx, cy - h / 2, w, h, deg, 0), 0.4);
+    g.save();
+    g.translate(cx, cy); g.rotate(deg * Math.PI / 180);
+    // Each lip is rolled: light on top, turning under toward the mouth.
+    const lips = one ? [[-h / 2, h]] : [[-h / 2, h / 2], [0, h / 2]];
+    lips.forEach((l) => {
+      const gr = g.createLinearGradient(0, l[0], 0, l[0] + l[1]);
+      gr.addColorStop(0, "rgba(255,255,255,0.12)"); gr.addColorStop(0.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.32)");
+      g.fillStyle = gr; g.fillRect(-hw, l[0], w, l[1]);
+    });
+    g.lineCap = "butt";
+    g.strokeStyle = "rgba(0,0,0,0.8)"; g.lineWidth = one ? 0.9 : 1.2;
+    g.beginPath(); g.moveTo(-hw + 0.8, one ? -h / 2 + 0.3 : 0); g.lineTo(hw - 0.8, one ? -h / 2 + 0.3 : 0); g.stroke();
+    g.strokeStyle = "rgba(0,0,0," + (q.ea * 0.9).toFixed(3) + ")"; g.lineWidth = 0.7;
+    g.strokeRect(-hw, -h / 2, w, h);
+    g.lineWidth = 1.2;
+    [-hw, hw].forEach((x) => { g.beginPath(); g.moveTo(x, -h / 2 - 0.7); g.lineTo(x, h / 2 + 0.7); g.stroke(); });
+    g.restore();
+    return p;
+  }
+  // The pointed tab that buttons the pocket, folded from the lining; it comes
+  // out of the slit. The button is the jacket's own (drawn by drawInside).
+  function insideTab(q, cx, y, w, h) {
+    const g = q.g, hw = w / 2;
+    const p = insideCloth(q, "M" + (cx - hw) + "," + y + " L" + (cx + hw) + "," + y + " L" + (cx + 1.4) + "," + (y + h - 0.8) + " Q" + cx + "," + (y + h + 0.4) + " " + (cx - 1.4) + "," + (y + h - 0.8) + " Z", 0.45);
+    g.save();
+    const gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, "rgba(0,0,0,0.35)"); gr.addColorStop(0.22, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.1)");
+    g.fillStyle = gr; g.fill(p);
+    g.strokeStyle = "rgba(0,0,0," + (q.ea * 0.8).toFixed(3) + ")"; g.lineWidth = 0.7; g.stroke(p);
+    g.beginPath(); g.moveTo(cx, y + 6.5); g.lineTo(cx, y + 11); g.lineWidth = 1; g.stroke();
+    g.restore();
+  }
+  // The water-drop pen pocket: a small teardrop, its point up.
+  function insideDrop(q, cx, y) {
+    const g = q.g;
+    const p = insideCloth(q, "M" + cx + "," + y + " C" + (cx + 5) + "," + (y + 7) + " " + (cx + 7.5) + "," + (y + 11) + " " + (cx + 7.5) + "," + (y + 15.5) + " A7.5,7.5 0 0 1 " + (cx - 7.5) + "," + (y + 15.5) + " C" + (cx - 7.5) + "," + (y + 11) + " " + (cx - 5) + "," + (y + 7) + " " + cx + "," + y + " Z", 0.4);
+    g.save();
+    g.strokeStyle = "rgba(0,0,0," + (q.ea * 0.95).toFixed(3) + ")"; g.lineWidth = 0.8; g.stroke(p);
+    g.strokeStyle = "rgba(0,0,0,0.75)"; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(cx - 5.4, y + 9.6); g.lineTo(cx + 5.4, y + 9.6); g.stroke();
+    g.restore();
   }
 
   // The pants in the inside photo: everything between the jacket's front

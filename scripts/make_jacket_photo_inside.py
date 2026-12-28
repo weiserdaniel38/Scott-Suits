@@ -14,6 +14,14 @@ back view (scripts/make_jacket_photo_back.py), same scale and placement:
   chosen lining there,
 - the shirt and tie stay in the base photo (jacket-photo-inside.webp); the
   page recolors the tie to the fabric like on the front.
+
+Pocket band (Daniel, 2026-12-28, photos of two finished jackets: "This is how
+the pockets are inside"): the facing runs inward at chest height as a band of
+suit cloth with rounded corners, so the lining is one piece above it and one
+below, and the chest pockets are cut into the cloth. The reference has the
+welts straight in the lining, so the band's light is rebuilt here from the
+facing beside it. The pockets themselves are drawn by the page (they follow
+the Inside Pockets pick and take the lining's cloth).
 """
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -63,6 +71,41 @@ LIN_R = [(693, 250), (703, 257), (753, 337), (800, 403), (840, 450), (863, 497),
          (920, 1386), (895, 1394), (860, 1390), (832, 1381), (829, 1352), (822, 1290), (816, 1240),
          (814, 1225), (807, 1165), (800, 1102), (792, 1050), (788, 1010), (783, 966), (760, 960),
          (742, 900), (735, 800), (725, 700), (712, 550), (700, 400), (690, 300)]
+S = 0.655
+CX = 543.0
+HEMY = 1425.0
+to_photo = lambda u, v: (CX + (u - 400) / S, HEMY + (v - 931) / S)
+
+
+def curve(p0, c, p1, n=14):
+    return [tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * d for a, b, d in zip(p0, c, p1))
+            for t in np.linspace(0, 1, n)]
+
+
+# The band's edges in picture units, viewer's left (the right side mirrors
+# them on its own seam): the lining above ends in BAND_TOP, the lining below
+# starts with BAND_LOW. Both run past the shirt's edge at the inner end.
+BAND_TOP = curve((222.5, 286), (203, 319), (240, 322)) + [(300, 319)]
+BAND_LOW = [(300, 382), (246, 386)] + curve((238, 386.5), (183, 390), (177.4, 440))
+mirror_u = lambda pts: [(799.6 - u, v) for u, v in pts]
+
+
+bottom = lambda poly: max(range(len(poly)), key=lambda i: poly[i][1])
+
+
+def split(poly, top, low):
+    """The traced lining outline as the piece above the band and the one below."""
+    n = bottom(poly)
+    outer, inner = poly[:n + 1], poly[n + 1:]
+    y = lambda pt: 931 + (pt[1] - HEMY) * S
+    up = [p for p in outer if y(p) < top[0][1]] + [to_photo(*q) for q in top] + [p for p in inner if y(p) < top[-1][1] - 2]
+    lo = [to_photo(*q) for q in low] + [p for p in outer if y(p) > low[-1][1]] + [p for p in inner if y(p) > low[0][1] + 2]
+    return up, lo
+
+
+UP_L, LOW_L = split(LIN_L, BAND_TOP, BAND_LOW)
+UP_R, LOW_R = split(LIN_R, mirror_u(BAND_TOP), mirror_u(BAND_LOW))
+PIECES = [UP_L, LOW_L, UP_R, LOW_R]
 # The half lining stops here (picture y 470).
 HALF_Y = 1425.0 + (470 - 931) / 0.655
 
@@ -130,13 +173,55 @@ Lmin = np.asarray(Image.fromarray(np.clip(L, 0, 255).astype(np.uint8)).filter(Im
 L = np.where(cloth < 0.98, np.minimum(L, Lmin), L)
 jacket = np.clip(1 - bd, 0, 1)
 
+# The pocket band: where lining (or its seam and welts) was and cloth is now.
+# Its light comes from the facing on the same row, falling off softly toward
+# the shirt, with the facing's own fine grain.
+
+
+def blur(a, r):
+    n = int(r * 3 + 1)
+    k = np.exp(-np.arange(-n, n + 1) ** 2 / (2.0 * r * r)); k /= k.sum()
+    for ax in (0, 1):
+        pad = [(0, 0), (0, 0)]; pad[ax] = (n, n)
+        q = np.pad(a, pad, 'edge')
+        a = sum(w * np.take(q, np.arange(i, i + a.shape[ax]), ax) for i, w in enumerate(k))
+    return a
+
+
+lin = mask(polys=PIECES)
+ys = np.arange(GH)
+for side, poly in ((-1, LIN_L), (1, LIN_R)):
+    outer = poly[:bottom(poly) + 1]  # the seam with the facing
+    sx = np.interp(ys, [y for x, y in outer], [x for x, y in outer])
+    d = (sx[:, None] - np.arange(GW)[None, :]) * side  # how far in from the old seam
+    region = (d > -12) & (d < 190)
+    ends = np.clip((np.where(ys > 540, 165, 130) - np.abs(ys - 540)) / 45, 0, 1)[:, None]  # eases in above and below
+    # facing brightness beside the seam, smooth down the jacket
+    col = np.array([L[y, int(sx[y] + side * 12):int(sx[y] + side * 24)].mean() if side > 0
+                    else L[y, int(sx[y] - 24):int(sx[y] - 12)].mean() for y in ys])
+    col = np.convolve(np.pad(col, 20, 'edge'), np.ones(41) / 41, 'valid')
+    fall = 1 - 0.20 * np.clip(d / 135, 0, 1) ** 1.6
+    band = col[:, None] * fall
+    fine = L - blur(L, 3)
+    grain = np.zeros_like(L)
+    for y in range(405, 710):
+        x0 = int(sx[y])
+        strip = fine[y, x0 + 12:x0 + 30] if side > 0 else fine[y, x0 - 30:x0 - 12]
+        grain[y] = np.resize(np.concatenate([strip, strip[::-1]]), GW)
+    w = region * ends * np.clip((d + 12) / 6, 0, 1) * (1 - lin) * (cloth > 0.02)
+    L = L * (1 - w) + (band + grain * 0.8) * w
+# Seams: a fine dark line where lining meets cloth, and the lining rolling
+# under it.
+rows = (np.abs(ys - to_photo(0, 352)[1]) < 150)[:, None]
+soft_lin = blur(lin, 1.0)
+newedge = np.clip(1 - np.abs(soft_lin - 0.5) * 2, 0, 1) * rows * (cloth > 0.5)
+under = np.clip(1 - blur(lin, 5), 0, 1) * 2 * lin * rows
+L = L * (1 - 0.42 * newedge) * (1 - 0.22 * np.clip(under, 0, 1))
+
 # The picture is 800 x 952 units; the files are K times that, close to the
 # reference's own sharpness (jacket-studio.js reads the size from the file).
 K = 1.5
 W, H = int(800 * K), int(952 * K)
-S = 0.655
-CX = 543.0
-HEMY = 1425.0
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 xx = (xx + 0.5) / K - 0.5
 yy = (yy + 0.5) / K - 0.5
@@ -200,8 +285,8 @@ def cut(poly, ymax):
 
 
 path = lambda poly: 'M' + ' L'.join('%g,%g' % P(x, y) for x, y in poly) + ' Z'
-print('INSIDE_LINING = "%s " +\n  "%s";' % (path(LIN_L), path(LIN_R)))
-print('INSIDE_HALF = "%s " +\n  "%s";' % (path(cut(LIN_L, HALF_Y)), path(cut(LIN_R, HALF_Y))))
+print('  const INSIDE_LINING = "%s";' % ' " +\n    "'.join(path(p) for p in PIECES))
+print('  const INSIDE_HALF = "%s";' % ' " +\n    "'.join(path(cut(p, HALF_Y)) for p in PIECES))
 for name, (x, y) in {'tie top-left': (470, 130), 'tie bottom-right': (610, 1010), 'monogram R': (798, 488),
                      'welt L': (288, 541), 'welt R': (798, 541), 'pants top': (543, 950), 'hem': (543, 1425)}.items():
     print(name, P(x, y))
