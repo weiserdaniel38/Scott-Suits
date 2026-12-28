@@ -1,0 +1,18 @@
+/* Winter on every page (Daniel, 2026-12-28: "add subtle winter theme across
+   site matching landing page style"). The frost and small snowflakes from the
+   landing picture sit on the left and right edges, behind everything, and stay
+   put while the page scrolls. December to February only: html[data-season] is
+   set in index.html's head and, on the other pages, in header.js. The landing
+   page has its own picture, so it is left out. Scott's Suits only. The
+   :not(#wt) only lifts these rules above the older background rules. */
+html[data-season="winter"][data-brand="scott"] body:is(:not(.home-page),.designing,.order-done-view):not(#wt)::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:1;animation:none;transform:none;filter:none;
+  background:url("./assets/home/frost-left.webp?v=20261228frost") left var(--frost-out,0px) top/auto 100% no-repeat,url("./assets/home/frost-right.webp?v=20261228frost") right var(--frost-out,0px) top/auto 100% no-repeat;}
+/* The top bar and the step bar under it cover the page, so each carries the
+   same frost, lined up with the page's. */
+html[data-season="winter"][data-brand="scott"] body:is(:not(.home-page),.designing,.order-done-view) :is(nav,.process):not(#wt#wt#wt){
+  background-image:url("./assets/home/frost-left.webp?v=20261228frost"),url("./assets/home/frost-right.webp?v=20261228frost");
+  background-position:left var(--frost-out,0px) top var(--frost-up,0px),right var(--frost-out,0px) top var(--frost-up,0px);background-size:auto 100vh;background-repeat:no-repeat;}
+html[data-season="winter"][data-brand="scott"] .process{--frost-up:calc(var(--nav-height,60px) * -1);}
+/* Phones: words run nearly to the edge, so the frost sits a little further out. */
+@media(max-width:600px){html[data-season="winter"][data-brand="scott"]{--frost-out:-12px;}}

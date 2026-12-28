@@ -3050,9 +3050,9 @@
     const t = mk(CW, CH), tg = t.getContext("2d");
     // The trim is cut across the lining, so its print is not in line with it.
     const cloth = mk(CW, CH), cg = cloth.getContext("2d");
-    cg.translate(31 * RES, 17 * RES);
+    cg.translate(31 * RES, 45 * RES);
     cg.fillStyle = paintStyle(cg, paint);
-    cg.fillRect(-31 * RES, -17 * RES, CW, CH);
+    cg.fillRect(-31 * RES, -45 * RES, CW, CH);
     tg.scale(RES, RES);
     drawAll({ g: tg, cloth: cloth, ea: edgeFor(paint.hex), light: lum(paint.hex) });
     tg.setTransform(1, 0, 0, 1, 0, 0);

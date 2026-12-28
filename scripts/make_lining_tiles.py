@@ -30,6 +30,14 @@ ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets"
 PHOTO_CM = 14.7
 PX_CM = 32
 MIN_OVERLAP = PX_CM // 2
+# Added to every join's cost. Low, so the print's own repeat wins; high for
+# the figures on plain ground below, where a perfect join on the bare ground
+# would cut a figure away.
+FLOOR = 0.0
+SPARSE = {"FLLDL093"}
+# The print repeats just over twice across the photo: use one repeat (start
+# and share of the photo's width, clear of a cut figure), not the whole photo.
+SHORT = {"FLLYH186": (0, 0.52), "FLLYH188": (0.25, 0.52)}
 
 
 def level(a):
@@ -72,9 +80,8 @@ def soften(a, scale=1):
 def join(img, T):
     w = img.shape[1]
     p, c = cut(np.abs(img[:, T:] - img[:, :w - T]).mean(2) + 0.5)
-    # A bigger piece of the print wins when it joins about as well (the 4: a
-    # near-perfect join on plain ground must not cut a figure away).
-    return (c + 4) * (1 + 2.5 * (1 - T / w)), p
+    # A bigger piece of the print wins when it joins about as well.
+    return (c + FLOOR) * (1 + 2.5 * (1 - T / w)), p
 
 
 def wrap_x(a):
@@ -95,11 +102,16 @@ def wrap_x(a):
 
 
 def make(code):
+    global FLOOR
+    FLOOR = 4.0 if code in SPARSE else 0.0
     im = Image.open(os.path.join(ASSETS, "lining-zoom-%s.jpg" % code)).convert("RGB")
     k = PHOTO_CM * PX_CM / im.width
     im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     b = 3
     a = level(np.asarray(im).astype(np.float32)[b:-b, b:-b])
+    if code in SHORT:
+        x0, w = (round(a.shape[1] * v) for v in SHORT[code])
+        a = a[:, x0:x0 + w + MIN_OVERLAP]
     a, cx = wrap_x(a)
     a, cy = wrap_x(a.transpose(1, 0, 2))
     a = a.transpose(1, 0, 2)
