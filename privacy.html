@@ -10,6 +10,7 @@
 <!-- Home Screen app: opens full screen (no Safari bars) when added
      from Share > Add to Home Screen. See manifest.webmanifest and sw.js. -->
 <link rel="manifest" href="./manifest.webmanifest?v=20261119cream">
+<meta name="theme-color" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" content="#1C1A18">
 <meta name="theme-color" content="#F7F5F1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -56,6 +57,8 @@
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
 <script>document.documentElement.setAttribute("data-season",["winter","spring","summer","autumn"][Math.floor((new Date().getMonth()+1)%12/3)]);</script>
 <link rel="stylesheet" href="./winter.css?v=20261228frost">
+<!-- Dark mode, phones only: follows the phone's own setting. See dark.css. -->
+<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261228dark">
 </head>
 <body>
 <div class="wrap">
