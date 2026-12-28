@@ -3462,7 +3462,8 @@
   let drag = null;
   const pointers = new Map();
   let pinch = null;
-  let lastTap = null;
+  let press = null;
+  let lastTapAt = 0;
   canvasBox.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".studio-marker") || e.target.closest(".studio-zoom")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3475,23 +3476,10 @@
       const k0 = fit.k * zoom.s;
       pinch = { d: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), s: zoom.s, px: zoom.cx + mx / k0, py: zoom.cy + my / k0 };
       drag = null;
-      lastTap = null;
+      press = null;
       return;
     }
-    // Double tap in the big picture: zoom in on that spot, again to zoom out.
-    if (bigOpen) {
-      const now = performance.now();
-      if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
-        lastTap = null;
-        e.preventDefault();
-        if (zoom.s > 1.2) return resetZoom();
-        measure();
-        const r = canvasBox.getBoundingClientRect();
-        const k0 = fit.k * zoom.s;
-        return zoomTo(zoom.cx + (e.clientX - r.left - fit.w / 2) / k0, zoom.cy + (e.clientY - r.top - fit.h / 2) / k0, 2.5);
-      }
-      lastTap = { t: now, x: e.clientX, y: e.clientY };
-    }
+    press = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     if (zoom.s <= 1.01) return;
     drag = { x: e.clientX, y: e.clientY, z: Object.assign({}, zoom), id: e.pointerId };
   });
@@ -3518,8 +3506,24 @@
     if (pointers.size < 2) pinch = null;
     if (drag && drag.id === e.pointerId) drag = null;
   };
+  // One tap in the big picture zooms in on that spot, the next one zooms out
+  // (Daniel 2026-12-28: "tap to zoom on full preview"). A quick second tap is
+  // part of a double tap and changes nothing, so a double tap still zooms in.
+  canvasBox.addEventListener("pointerup", (e) => {
+    const p = press;
+    press = null;
+    if (!bigOpen || !p || p.id !== e.pointerId || e.button > 0) return;
+    const now = performance.now();
+    if (now - p.t > 500 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10 || now - lastTapAt < 320) return;
+    lastTapAt = now;
+    if (zoom.s > 1.2) return resetZoom();
+    measure();
+    const r = canvasBox.getBoundingClientRect();
+    const k0 = fit.k * zoom.s;
+    zoomTo(zoom.cx + (e.clientX - r.left - fit.w / 2) / k0, zoom.cy + (e.clientY - r.top - fit.h / 2) / k0, 2.5);
+  });
   window.addEventListener("pointerup", endPointer);
-  window.addEventListener("pointercancel", endPointer);
+  window.addEventListener("pointercancel", (e) => { press = null; endPointer(e); });
   // In the big picture the mouse wheel zooms on its own (Daniel 2026-11-22:
   // "zooming on preview w the scroller on mouse should work"), toward the
   // spot under the mouse; elsewhere only ctrl+wheel (a trackpad pinch).
@@ -3687,7 +3691,7 @@
   big.setAttribute("aria-label", "Your jacket so far");
   big.innerHTML = '<div class="suit-peek-card">' +
     '<div class="suit-peek-head"><div><div class="suit-peek-eyebrow">Your jacket so far</div>' +
-    '<p class="suit-peek-sub">Updates as you choose. Pinch or double tap to zoom in.</p>' +
+    '<p class="suit-peek-sub">Updates as you choose. Tap a spot to zoom in.</p>' +
     "</div>" +
     '<button type="button" class="suit-peek-close" aria-label="Close">&times;</button></div>' +
     '<div class="suit-peek-stage"></div></div>';
@@ -3760,16 +3764,78 @@
   // choices as one quiet row. Fabric keeps its own swatch page and the small
   // peek card (Daniel: "I still want the fabrics to open the way they do
   // now"). main.js puts "stage-off" on the section for the Fabric step.
-  // Tapping the picture opens the same big Front / Back / Inside view.
+  // Tapping the picture zooms in on that spot; the corner button opens the
+  // same big Front / Back / Inside view.
   const stage = document.createElement("div");
   stage.className = "suit-stage";
-  stage.innerHTML = '<button type="button" class="suit-stage-pic loading" aria-label="See your suit up close">' +
-    '<canvas aria-hidden="true"></canvas><span class="suit-stage-zoom" aria-hidden="true">' + ICON_EXPAND + "</span></button>";
+  stage.innerHTML = '<div class="suit-stage-pic loading">' +
+    '<canvas aria-hidden="true"></canvas><button type="button" class="suit-stage-zoom" aria-label="Open the big picture: front, back and inside">' + ICON_EXPAND + "</button></div>";
   const stageBtn = stage.querySelector(".suit-stage-pic");
   const stageCanvas = stage.querySelector("canvas");
   const stageG = stageCanvas.getContext("2d");
   let stageSec = null;
-  stageBtn.onclick = () => openBig();
+  stage.querySelector(".suit-stage-zoom").onclick = () => openBig();
+  // ---- Tap to zoom (Daniel 2026-12-28: "tap to zoom on full preview") -----
+  // One tap frames the spot under the finger, right on the page; drag to look
+  // around; the next tap goes back. It stays while options are tried, so the
+  // change is seen up close, and ends with the step or the view.
+  // stageTap: null (the step's own frame), { whole } (a step that is already
+  // a close-up shows the whole picture first) or { x, y, size } (the middle
+  // and the shorter side of the frame, in picture units).
+  const TAP_SIZE = 400;
+  let stageTap = null;
+  let stageBase = null;   // the uncropped frame, set by copyToStage
+  let stagePress = null;
+  let stageTapAt = 0;
+  // A tap's place in the picture. Goes by the canvas's box on the screen, so
+  // the page scale on wide screens does not matter.
+  function stageSpot(e) {
+    const r = stageCanvas.getBoundingClientRect();
+    const f = (v) => Math.max(0, Math.min(1, v));
+    return { x: stageShown.x + f((e.clientX - r.left) / r.width) * stageShown.w, y: stageShown.y + f((e.clientY - r.top) / r.height) * stageShown.h };
+  }
+  function tapStage(e) {
+    if (!stageShown || !stageBase || stageAnim) return;
+    const tag = { key: stageShown.key, step: stageStep() };
+    if (stageTap && stageTap.size) stageTap = null;
+    else if (Math.min(stageShown.w, stageShown.h) > TAP_SIZE * 1.3 || (stageTap && stageTap.whole)) {
+      stageTap = Object.assign(stageSpot(e), tag, { size: Math.min(TAP_SIZE, Math.min(stageShown.w, stageShown.h) / 1.6) });
+    } else stageTap = Object.assign(tag, { whole: true });
+    copyToStage();
+  }
+  function stageStep() { return stageSec ? stageSec.id + "|" + (stageSec.getAttribute("data-stage-step") || "") : ""; }
+  stageBtn.addEventListener("pointerdown", (e) => {
+    if (e.button > 0 || e.target.closest(".suit-stage-zoom")) return;
+    if (!e.isPrimary) { stagePress = null; return; }
+    stagePress = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false,
+      from: stageTap && stageTap.size && stageShown && !stageAnim ? Object.assign({}, stageShown) : null };
+  });
+  window.addEventListener("pointermove", (e) => {
+    const p = stagePress;
+    if (!p || p.id !== e.pointerId) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (!p.moved && Math.hypot(dx, dy) <= 10) return;
+    p.moved = true;
+    if (!p.from || !stageTap || !stageTap.size || !stageBase) return;
+    const r = stageCanvas.getBoundingClientRect();
+    const f = p.from, b = stageBase;
+    const x = Math.max(b.x, Math.min(b.x + b.w - f.w, f.x - dx / r.width * f.w));
+    const y = Math.max(b.y, Math.min(b.y + b.h - f.h, f.y - dy / r.height * f.h));
+    stageTap.x = x + f.w / 2;
+    stageTap.y = y + f.h / 2;
+    paintStage({ x: x, y: y, w: f.w, h: f.h }, stageShown.key, stageBtn.clientWidth, stageBtn.clientHeight);
+  });
+  window.addEventListener("pointerup", (e) => {
+    const p = stagePress;
+    if (!p || p.id !== e.pointerId) return;
+    stagePress = null;
+    const now = performance.now();
+    // (The quick second tap of a double tap changes nothing.)
+    if (p.moved || now - p.t > 500 || now - stageTapAt < 320) return;
+    stageTapAt = now;
+    tapStage(e);
+  });
+  window.addEventListener("pointercancel", () => { stagePress = null; });
   // ---- Zoom to the option (Daniel 2026-12-10: "any customization that is
   // necessary, zoom in to where the customization is ... only if it's
   // absolutely necessary") -------------------------------------------------
@@ -3780,7 +3846,7 @@
   // fabric) keep the whole picture. Each spot is a rectangle in picture
   // units (x, y, w, h); the frame grows it to the box's own shape (so the
   // box is filled) and keeps it inside the picture. Phones and computers
-  // alike; tapping the picture still opens the whole suit.
+  // alike; the corner button opens the whole suit.
   // Daniel 2026-12-10 after a first wider set: "Not so many zoom options
   // it's too much". Only the truly small details zoom now.
   const JACKET_FRONT_FOCUS = {
@@ -3917,8 +3983,13 @@
     const f = stageFocus(lay, standing);
     // (A close-up of the jacket stays on the jacket, not the pants below it.)
     const fbase = !standing && lay.jacket ? { x: base.x, y: base.y, w: base.w, h: Math.min(base.h, VBH - 20 - base.y) } : base;
-    const target = f ? frameFocus(f, fbase, bw / bh) : { x: base.x, y: base.y, w: base.w, h: base.h };
     const key = view + "|" + picH + "|" + (lay.jacket ? "j" : "") + (lay.vest ? "v" : "") + (lay.pants ? "p" : "");
+    stageBase = base;
+    // The customer's own tap wins over the step's frame (tapStage above).
+    if (stageTap && (stageTap.key !== key || stageTap.step !== stageStep())) stageTap = null;
+    const target = stageTap && stageTap.size ? frameFocus([stageTap.x, stageTap.y, 0, 0, stageTap.size], base, bw / bh)
+      : f && !stageTap ? frameFocus(f, fbase, bw / bh) : { x: base.x, y: base.y, w: base.w, h: base.h };
+    stageBtn.classList.toggle("tapped", !!(stageTap && stageTap.size));
     const from = stageShown && stageShown.key === key ? stageShown : null;
     const same = from && Math.abs(from.x - target.x) < 0.5 && Math.abs(from.y - target.y) < 0.5 && Math.abs(from.w - target.w) < 0.5 && Math.abs(from.h - target.h) < 0.5;
     if (stageAnim) { cancelAnimationFrame(stageAnim); stageAnim = 0; }
