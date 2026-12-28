@@ -149,7 +149,7 @@ const SYSTEM =
   "Sleeve buttons: count them and say whether they touch/overlap (kissing) or are spaced. " +
   "Trousers (whenever trousers show in any photo, answer every trouser step; use \"Not visible\" only for details truly out of frame): " +
   "Waistband adjusters: look closely at both SIDES of the waistband for small tabs or straps with a button or buckle (typical of tuxedo trousers and Tom Ford / Italian styles); if you see them, pick that adjuster option (a pointed strap running along the side seam through a metal slide buckle = pointed side straps with buckle; a short square tab through a buckle = side buckle tabs; a tab fastened with a button = side button tabs), and such trousers almost always have no belt loops. These straps sit on the side seam just below the waistband and are often easiest to see on a back or close-up photo. " +
-  "Back pockets: count them on a back photo and check for a button and for flaps. " +
+  "Back pockets: count them on a back photo and check for a button, for flaps, and for a small buttoned tab over the slit (rounded or pointed end). " +
   "Belt loops: if the waistband is clean with no loops, answer No Belt Loops. " +
   "Closure tab: look at the front centre of the waistband: does the waistband extend past the fly as a tab (rounded, pointed or square, with or without a visible button), or do both sides simply meet at the centre with nothing showing? " +
   "Front pockets: side seam pockets are hidden in the outer leg seam (no visible opening on the front), slanted pockets show a diagonal opening from the waistband. Pleats: look for folds at the waistband; a clean front is flat. " +

@@ -404,6 +404,8 @@ const OPTION_LOOKS: Record<string, Record<string, string>> = {
     "Besom With Buttons": "TWO back pockets, each a double-besom (two lips) with one button below it",
     "Besom, Left Button": "TWO double-besom back pockets; only the wearer's LEFT one has a button below it",
     "Besom, No Buttons": "TWO double-besom back pockets with NO buttons",
+    "Besom, Round Button Tab": "TWO double-besom back pockets, each closed by a small tab of the suit fabric (about 2.5 cm wide, 3.5 cm long) that comes out from the middle of the slit and hangs down over the lower lip, its bottom end ROUNDED like a U, with one button in the middle of the tab; no flaps",
+    "Besom, Pointed Button Tab": "TWO double-besom back pockets, each closed by a small tab of the suit fabric (about 2.5 cm wide, 3.5 cm long) that comes out from the middle of the slit and hangs down over the lower lip, straight sides ending in a V-shaped POINT, with one button in the middle of the tab; no flaps",
     "Right Besom With Button": "ONE double-besom back pocket on the wearer's RIGHT only, with a button below it; no pocket on the left",
     "Right Besom, No Button": "ONE double-besom back pocket on the wearer's RIGHT only, no button; no pocket on the left",
     "Rhombus Pocket Flap": "TWO back pockets with flaps whose lower edge comes to a shallow V point (rhombus), each with one button",
