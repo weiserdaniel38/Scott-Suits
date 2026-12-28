@@ -5,6 +5,11 @@
 // styled in header.css. S.W. Atelier keeps its own bar.
 (function () {
   if (document.documentElement.getAttribute("data-brand") !== "scott") return;
+  // The season, for winter.css. index.html sets it earlier, in its head.
+  var root = document.documentElement;
+  if (!root.getAttribute("data-season")) {
+    root.setAttribute("data-season", ["winter", "spring", "summer", "autumn"][Math.floor((new Date().getMonth() + 1) % 12 / 3)]);
+  }
   var nav = document.querySelector("nav");
   var inner = nav && nav.querySelector(".nav-inner");
   var right = inner && inner.querySelector(".nav-right");
