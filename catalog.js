@@ -380,7 +380,7 @@ JACKET_CATALOG.pickStitch = {
     // Factory "0.6cm pick stitch on collar and front (including lapel)", 05L3,
     // from Daniel's factory screenshot 2026-11-01 (not in the API code list).
     // Collar, lapels and front edges only, no pockets.
-    { name: "Pick Stitch Collar Lapels Front", displayName: "Collar, Lapels & Front", factoryCode: "05L3", img: "./assets/jacket-pickstitch-lapels.jpg" },
+    { name: "Pick Stitch Collar Lapels Front", displayName: "Collar to Hem", specName: "Collar, Lapels & Front", factoryCode: "05L3", img: "./assets/jacket-pickstitch-lapels.jpg" },
     { name: "Pick Stitch Edges", displayName: "Lapels, Edges & Pockets", specName: "Lapels & Edges", factoryCode: "0576", img: "./assets/jacket-pickstitch-edges.jpg?v=4",
       hiddenWhen: {
         pockettype: ["No Pocket"],
