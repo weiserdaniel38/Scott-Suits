@@ -182,7 +182,8 @@
   // has fallen. Since 2026-12-28 it follows the season's photo: snow in winter,
   // blossom petals in spring, a few leaves in autumn. Summer has
   // flecks of light instead ("subtle sparkles", then "more realistic like
-  // flecks of yellow bright light"): dust floating through the sunbeams,
+  // flecks of yellow bright light", then "more
+  // white with a small yellow tinge"): dust floating through the sunbeams,
   // glowing as it catches the sun and dimming again.
   var FLAKE = "M12 1V23M2.5 6.5L21.5 17.5M2.5 17.5L21.5 6.5M9 3L12 6L15 3M9 21L12 18L15 21M3 10.5L7 9.2L6 5.2M21 13.5L17 14.8L18 18.8M3 13.5L7 14.8L6 18.8M21 10.5L17 9.2L18 5.2";
   var PETAL = "M12 2C18 7 18.5 15 12.6 22L12 20.6L11.4 22C5.5 15 6 7 12 2Z";
@@ -232,7 +233,7 @@
     var w = window.innerWidth, h = window.innerHeight, count = Math.round(Math.min(90, 38 + w / 28));
     for (var n = 0; n < count; n++) {
       // mostly tiny bright flecks, a few big soft ones close to the eye
-      var close = Math.random() < 0.14, size = close ? 20 + Math.random() * 16 : 8 + Math.pow(Math.random(), 2) * 12;
+      var close = Math.random() < 0.14, size = close ? 20 + Math.random() * 16 : 9 + Math.pow(Math.random(), 2) * 13;
       var bright = close ? 0.4 + Math.random() * 0.2 : 0.75 + Math.random() * 0.25;
       var fleck = document.createElement("i");
       fleck.className = close ? "fleck close" : "fleck";
