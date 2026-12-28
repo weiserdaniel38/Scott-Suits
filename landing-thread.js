@@ -14,10 +14,11 @@
   if (!btn || !host || !star || root.getAttribute("data-brand") !== "scott" || root.classList.contains("hero-video-on")) return;
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (calm.matches) return;
+  var wide = window.matchMedia("(min-width:901px) and (min-height:600px)");
 
   var FIRST_DELAY = 700, REPEAT_EVERY = 9000, MAX_REPEATS = 5;
-  var TRAVEL = 2300, SEW = 1700, FINISH = 900;
-  var TAIL = 130, TAIL_STEPS = 12;
+  var TRAVEL = 2300, TOUR = 7000, SEW = 1700, FINISH = 900;
+  var TAIL = 130, TOUR_TAIL = 300, TAIL_STEPS = 12;
   var STITCH = 9, GAP = 5, NEEDLE = 30;
 
   var words = document.createRange();
@@ -59,7 +60,54 @@
       !document.body.classList.contains("order-done-view") && btn.offsetParent !== null;
   }
   function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  // for the long flight: an even speed with a soft start and landing
+  function glide(t) {
+    var r = 0.18, v = 1 / (1 - r);
+    return t < r ? v * t * t / (2 * r) : t > 1 - r ? 1 - v * (1 - t) * (1 - t) / (2 * r) : v * (t - r / 2);
+  }
   function clamp(t) { return Math.max(0, Math.min(1, t)); }
+
+  // Computers (Daniel, 2026-12-28: "do some longer maneuvers"): out to the
+  // right with a loop, up over the folded cloth and round one and a half times,
+  // back under the headline, a loop on the left, then down past the tray and in
+  // along the table. The things in the photo keep to its left and right edges
+  // and scale with the window height, so stops near them do too; the others
+  // follow the text.
+  function tour(g, h) {
+    var W = root.clientWidth, H = window.innerHeight, drop = g.y - g.sy;
+    var stops = [[g.sx, g.sy], [g.sx + 0.07 * H, g.sy + drop * 0.42]];
+    function right(f) { return W - f * H - h.left; }
+    function left(f) { return f * H - h.left; }
+    function down(f) { return f * H - h.top; }
+    function loop(x, y, r, turns, way) {       // starts at the bottom; way 1 heads right, -1 left
+      for (var i = 0; i <= turns * 8; i++) {
+        var a = i * Math.PI / 4;
+        stops.push([x + way * Math.sin(a) * r * H, y + Math.cos(a) * r * H]);
+      }
+    }
+    loop((g.sx + right(0.33)) / 2, g.sy + drop * 0.45, 0.06, 1, 1);
+    stops.push([right(0.37), g.sy + drop * 0.12]);
+    loop(right(0.18), down(0.29), 0.055, 1.5, 1);
+    stops.push([right(0.38), down(0.32)], [(g.sx + right(0.33)) / 2, g.sy + drop * 0.36], [g.sx, g.sy + drop * 0.62]);
+    loop((g.sx + left(0.24)) / 2, g.sy + drop * 0.42, 0.07, 1, -1);
+    stops.push([left(0.3), g.sy + drop * 0.56], [left(0.29), g.y - 0.08 * H], [left(0.38), g.y + 0.02 * H], [(left(0.38) + g.x0) / 2, g.y + 0.018 * H], [g.x0, g.y]);
+
+    // a smooth curve through the stops, its bends scaled to the gaps between them
+    function gap(p, q) { return Math.hypot(q[0] - p[0], q[1] - p[1]); }
+    var n = stops.length, lean = stops.map(function (s, i) {
+      if (i === 0) return [0, 1];
+      if (i === n - 1) return [1, 0];
+      var p = stops[i - 1], q = stops[i + 1], one = gap(p, s) || 1, two = gap(s, q) || 1;
+      var x = (s[0] - p[0]) / one * two + (q[0] - s[0]) / two * one, y = (s[1] - p[1]) / one * two + (q[1] - s[1]) / two * one, len = Math.hypot(x, y) || 1;
+      return [x / len, y / len];
+    });
+    var d = "M" + stops[0].join(" ");
+    for (var i = 0; i < n - 1; i++) {
+      var a = stops[i], b = stops[i + 1], pull = gap(a, b) * 0.36;
+      d += "C" + [a[0] + lean[i][0] * pull, a[1] + lean[i][1] * pull, b[0] - lean[i + 1][0] * pull, b[1] - lean[i + 1][1] * pull, b[0], b[1]].join(" ");
+    }
+    return d;
+  }
 
   // Measured every frame: the greeting or a late font can move the button.
   function measure() {
@@ -71,12 +119,15 @@
       y: w.top - h.top + (w.height - size * 1.445) / 2 + size * 1.07 + 7.5,
       sx: s.left - h.left + s.width / 2, sy: s.top - h.top + 8
     };
-    var key = [g.x0, g.x1, g.y, g.sx, g.sy].map(Math.round).join();
+    var key = [g.x0, g.x1, g.y, g.sx, g.sy, root.clientWidth, window.innerHeight].map(Math.round).join();
     if (key === layout) return;
     layout = key;
     geo = g;
     var drop = g.y - g.sy, left = g.x0 - Math.min(46, g.x0 - 8), d = "M" + g.sx + " " + g.sy;
-    if (drop > 260) {
+    g.tour = wide.matches;
+    if (g.tour) {
+      d = tour(g, h);
+    } else if (drop > 260) {
       // tall screens: one easy loop on the way down
       var cx = g.sx - 72, cy = g.sy + drop * 0.42, r = 25;
       d += "C" + g.sx + " " + (g.sy + drop * 0.2) + " " + (cx + r) + " " + (cy - r * 3) + " " + (cx + r) + " " + cy +
@@ -102,7 +153,7 @@
   // (Daniel, 2026-12-26). `head` may run past the end of the path: the rest of
   // the thread then slips away into the first stitches.
   function drawTrail(head) {
-    var tail = Math.min(TAIL, geo.length * 0.6), step = tail / TAIL_STEPS;
+    var tail = geo.tour ? TOUR_TAIL : Math.min(TAIL, geo.length * 0.6), step = tail / TAIL_STEPS;
     trail.forEach(function (piece, n) {
       var from = Math.max(0, head - tail + n * step), to = Math.min(geo.length, head - tail + (n + 1) * step);
       piece.style.display = to > from ? "" : "none";
@@ -125,12 +176,14 @@
     frame = 0;
     if (!onLanding()) { rest(); return; }
     measure();
-    var t = now - startedAt, travel = full ? TRAVEL : 0, width = geo.x1 - geo.x0;
+    var t = now - startedAt, travel = full ? (geo.tour ? TOUR : TRAVEL) : 0, width = geo.x1 - geo.x0;
 
     if (t < travel) {
-      var at = ease(clamp(t / travel)) * geo.length;
+      var at = (geo.tour ? glide : ease)(clamp(t / travel)) * geo.length;
       var a = trail[0].getPointAtLength(Math.max(0, at - 1)), b = trail[0].getPointAtLength(Math.min(geo.length, at + 1));
       drawTrail(at);
+      // on the long flight the button keeps its line until the needle is close
+      if (geo.tour) underline(1 - 0.78 * clamp((t - travel + 700) / 700));
       drawStitches(0, 0);
       placeNeedle(b.x, b.y, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, clamp(t / 300));
     } else if (t < travel + SEW) {
@@ -162,6 +215,10 @@
     btn.style.removeProperty("text-decoration-color");
   }
 
+  function underline(strength) {
+    btn.style.setProperty("text-decoration-color", "rgba(116,68,77," + strength + ")", "important");
+  }
+
   function play(whole) {
     rest();
     if (!onLanding() || calm.matches) return;
@@ -170,7 +227,7 @@
     svg.style.display = "block";
     star.classList.add("lt-playing");
     // a faint line stays, so it always reads as a button
-    btn.style.setProperty("text-decoration-color", "rgba(116,68,77,0.22)", "important");
+    underline(whole && wide.matches ? 1 : 0.22);
     startedAt = performance.now();
     draw(startedAt);
     if (whole) letItSnow();
