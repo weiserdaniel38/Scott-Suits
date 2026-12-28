@@ -3479,11 +3479,17 @@ html[data-brand="sw"].hero-video-on .hero #heroStartDesigningBtn span{color:#1A1
    full-screen photo (sunlit wall, fabric stack) behind a see-through
    header, a centred spaced-caps headline with a gold rule and star, two
    outlined pill buttons near the bottom and small caps footer links.
-   Phones and tablets: the tall photo fills the screen, nothing scrolls.
-   Desktop: cream wall on the left with the text, photo on the right. */
-html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:#F7F5F1;}
-html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{position:absolute;inset:0;opacity:1;background:#F7F5F1 url("./assets/home/home-bg-tall.jpg?v=20261227ivory") 58% 50%/cover no-repeat;}
+   Since 2026-12-28 the photo is his winter picture (frost, snowy branches):
+   "Make this the new landing page". It is drawn as a border image: the
+   branches stay on the left edge and the fabrics on the right edge at their
+   true shape, and only the plain wall between them stretches, so one file
+   fits every phone and tablet. Desktop works the same way with a closer crop
+   (home-winter-wide.jpg). The text is centred between them.
+   The photo from before is still in assets/home/home-bg-*.jpg. */
+html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:#F7F5F1;--home-h:100vh;}
+html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{position:absolute;inset:0;opacity:1;background:#F7F5F1;border-image:url("./assets/home/home-winter-tall.jpg?v=20261228winter") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > nav{flex:none;}
+@media(min-height:500px){html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > nav{background:transparent;}}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .logo-block::after{content:"";align-self:center;width:1px;height:62px;margin-left:clamp(14px,4vw,34px);background:linear-gradient(180deg,rgba(168,122,69,0),#A87A45 18%,#A87A45 82%,rgba(168,122,69,0));}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .nav-inner{justify-content:flex-start;}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .nav-right{margin-left:auto;}
@@ -3510,17 +3516,12 @@ html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > footer svg{width:14px;height:14px;}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-grid::before,html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-grid::after,html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero::before,html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero::after{display:none;}
 @media(max-width:600px){html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .navlinks{font-size:11.5px;}html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .navlinks .navlink-btn{padding:6px 7px;}}
-/* Laptops and desktops: text on the plain wall on the left, the photo
-   anchored right at full height and faded in behind the text column. */
+/* Laptops and desktops: the closer crop, text centred, buttons on the table. */
 @media(min-width:901px){
-  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){--home-tw:min(520px,42vw);--home-tm:max(24px,calc((100vw - 1180px) / 2));--home-fade:max(calc(100vw - 100vh * 1.02 + 20px),calc(var(--home-tm) + var(--home-tw) - 100px));}
-  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{background:
-    linear-gradient(90deg,#F7F5F1 var(--home-fade),rgba(247,245,241,0.55) calc(var(--home-fade) + 140px),rgba(247,245,241,0) calc(var(--home-fade) + 320px)),
-    url("./assets/home/home-bg-wide.jpg?v=20261227ivory") right center/auto 100% no-repeat,
-    #F7F5F1;}
-  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-text{width:var(--home-tw);margin-left:var(--home-tm);padding:clamp(40px,14vh,160px) 0 clamp(40px,10vh,110px);justify-content:flex-start;}
+  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image:url("./assets/home/home-winter-wide.jpg?v=20261228winter") 0 487 0 515 fill / 0 calc(var(--home-h) * 487 / 1120) 0 calc(var(--home-h) * 515 / 1120) stretch;}
+  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-text{padding:clamp(28px,11vh,130px) 24px clamp(24px,6vh,64px);}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero h1{font-size:clamp(24px,2.5vw,42px);}
-  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-cta{margin-top:clamp(40px,9vh,90px);max-width:360px;}
+  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-cta{max-width:360px;}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > footer{font-size:11px;}
 }
 /* Tablets upright: same layout, a little larger */
@@ -3594,7 +3595,7 @@ html[data-brand="scott"] .opt-badge{letter-spacing:0.06em;}
    lifted to stay above the browser bar; in the app lvh = svh, no change. */
 @supports (height:100lvh){
   @media(max-width:900px){
-    html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){min-height:100lvh;}
+    html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){min-height:100lvh;--home-h:100lvh;}
     html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-text{padding-top:clamp(18px,9lvh,110px);padding-bottom:clamp(12px,calc(7lvh - (100lvh - 100svh) * 0.8),72px);}
     html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > footer{margin-bottom:calc(100lvh - 100svh);}
   }
@@ -3650,18 +3651,6 @@ html[data-brand="scott"] .opt-badge{letter-spacing:0.06em;}
    button (the landing page rules had left its light lettering on a clear
    background, so it could not be read). */
 html[data-brand="scott"] #howItWorksStartBtn{background:var(--glass-dark) !important;color:#FFF8F2 !important;border-color:transparent !important;}
-
-/* === LANDING PAGE ON WIDE SCREENS (Daniel's wide mockup, 2026-11-17) ===
-   From 1600px up the page scales with the screen like his mockup: the photo
-   runs edge to edge (spool and swatches on the left, fabrics on the right),
-   and the text sits left of centre. Laptops (901-1599px), tablets and phones are unchanged. */
-@media(min-width:1600px){
-  /* Lettering, buttons, header and footer keep their normal laptop size
-     (Daniel, 2026-11-17: "make the letters and buttons much smaller like
-     before"); only the photo and where the text sits follow the mockup. */
-  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){--home-tm:calc(37vw - var(--home-tw) / 2);}
-  html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{background:url("./assets/home/home-bg-xwide.jpg?v=20261227ivory") 12% 50%/cover no-repeat,#F7F5F1;}
-}
 
 /* Fabric step: quiet "Show: All · Solid · Pinstripe ..." type filter (2026-11-17). */
 .fabric-type-filter{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0;margin:2px 0 8px;font-size:10.5px;font-weight:500;letter-spacing:0.5px;text-transform:uppercase;line-height:1.9;}
