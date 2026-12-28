@@ -95,9 +95,10 @@
     "Shawl": Object.assign({}, FRONT_DB_BASE, {"photo":"./assets/jacket-photo-front-db-shawl.webp?v=21","shade":"./assets/jacket-photo-shade-front-db-shawl.webp?v=21","mirror":795.2,"profiles":["db-shawl-R","db-shawl-L"],"sides":[[520,202.7,597.3],[560,202.0,598.0],[600,195.3,604.0],[640,187.3,611.3],[680,182.0,618.0],[720,175.3,624.0],[760,170.0,630.0],[800,166.0,634.0]],"lapelHole":[[498.2,196.0],[520.2,189.0]],"cuffs":[0.96,16.08,4.2],"pockets":{"top":634,"inL":293.0,"inR":511},"rows":{"R1":[485.6,280.2,521.8],"R2":[602.6,332.7,484.8],"R3":[715.6,332.6,484.8],"B3":[[677.6,332.7,484.8],[752.6,332.1,484.8]],"A1":[[469.6,276.2,529.8],[535.6,303.2,506.8]]}}),
     "Arc Lapel": Object.assign({}, FRONT_DB_BASE, {"photo":"./assets/jacket-photo-front-db-arc.webp?v=20","shade":"./assets/jacket-photo-shade-front-db-arc.webp?v=20","mirror":800.7,"profiles":["db-arc-R","db-arc-L"],"sides":[[520,202.0,599.3],[560,202.0,600.0],[600,196.0,605.3],[640,188.7,612.0],[680,183.3,618.7],[720,178.0,625.3],[760,172.7,630.7],[800,167.3,635.3]],"lapelHole":[[486.8,196.0],[508.8,189.0]],"cuffs":[0.959,16.78,4.9],"pockets":{"top":634,"inL":293.0,"inR":511},"rows":{"R1":[448.8,281.5,520.5],"R2":[565.8,334.0,483.5],"R3":[678.8,333.0,483.5],"B3":[[640.8,333.3,483.5],[715.8,332.6,483.5]],"A1":[[432.8,277.5,528.5],[498.8,304.5,505.5]]}}),
   };
-  // Fish mouth has no photo of its own yet: the Semi-Notch one shows the same
-  // narrow, level opening with the lapel's tip pointing straight out.
+  // Fish mouth uses the Semi-Notch photos (same narrow, level opening, the
+  // tip pointing straight out); Daniel preferred this to a new photo.
   FRONT_SB["Fish Mouth Lapel"] = FRONT_SB["Semi-Notch Lapel"];
+  FRONT_DB["Fish Mouth Lapel"] = FRONT_DB["Semi-Notch Lapel"];
   // The chest pocket styles off the same photos (scripts/make_jacket_pockets.py):
   // one picture each (shadow on top, light under it); x from the lapel's
   // edge at height ay (below 0: that much runs on under the lapel).
