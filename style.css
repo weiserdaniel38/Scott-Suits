@@ -3490,7 +3490,7 @@ html[data-brand="sw"].hero-video-on .hero #heroStartDesigningBtn span{color:#1A1
    visitor's month, and winter is what shows without it.
    The photo from before is still in assets/home/home-bg-*.jpg. */
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:#F7F5F1;--home-h:100vh;}
-html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{position:absolute;inset:0;opacity:1;background:#F7F5F1;border-image:url("./assets/home/home-winter-tall.jpg?v=20261228winter") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
+html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{position:absolute;inset:0;opacity:1;background:#F7F5F1;border-image:url("./assets/home/home-winter-tall.jpg?v=20261228clear") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
 html[data-season="spring"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-spring-tall.jpg?v=20261228summer");}
 html[data-season="summer"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-summer-tall.jpg?v=20261228summer");}
 html[data-season="autumn"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-autumn-tall.jpg?v=20261228summer");}
