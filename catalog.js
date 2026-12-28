@@ -378,7 +378,15 @@ JACKET_CATALOG.pickStitch = {
     // Factory "0.6cm pick stitch on collar and front (including lapel)", 05L3,
     // from Daniel's factory screenshot 2026-11-01 (not in the API code list).
     // Collar, lapels and front edges only, no pockets.
+    // Lapels Only 058D, Chest Pocket & Flaps 0573 and the double row 05Z0: turned
+    // on for our account by the factory 2026-12-28 (not in the API code list).
+    { name: "Pick Stitch Lapels Only", displayName: "Lapels Only", factoryCode: "058D", img: "./assets/jacket-pickstitch-lapelsonly.jpg" },
     { name: "Pick Stitch Collar Lapels Front", displayName: "Collar to Hem", specName: "Collar, Lapels & Front", factoryCode: "05L3", img: "./assets/jacket-pickstitch-lapels.jpg" },
+    { name: "Pick Stitch Collar Lapels Front Double", displayName: "Collar to Hem, Double Row", factoryCode: "05Z0", img: "./assets/jacket-pickstitch-double.jpg" },
+    // Only with flap lower pockets and a chest pocket.
+    { name: "Pick Stitch Pockets Only", displayName: "Chest Pocket & Flaps", factoryCode: "0573", img: "./assets/jacket-pickstitch-pocketsonly.jpg",
+      hiddenWhen: { pockettype: ["No Pocket"] },
+      onlyWhen: { lowerpocket: ["Double Besom W/ Flap", "Double Besom W/ Flap And Double Besom Ticket Pocket", "Double Besom W/ Flap And Ticket Pocket W/ Flap", "Slant Pocket Flap", "Slant Pocket Flap + Double Besom Ticket Pocket", "Slant Pocket Flap + Double Besom W/ Flat Ticket Pocket", "Diamond Flap", "Diamond Flap With Buttons"] } },
     { name: "Pick Stitch Edges", displayName: "Lapels, Edges & Pockets", specName: "Lapels & Edges", factoryCode: "0576", img: "./assets/jacket-pickstitch-edges.jpg?v=4",
       hiddenWhen: {
         pockettype: ["No Pocket"],
