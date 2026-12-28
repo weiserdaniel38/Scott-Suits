@@ -371,6 +371,7 @@ JACKET_CATALOG.pickStitch = {
   label: "Pick Stitching",
   column: "jacket_pick_stitch",
   description: "Small stitches just inside the edges. A classic handmade detail.",
+  // Grouped by one or two rows of stitches (Daniel, 2026-12-28).
   options: [
     { name: "No Pick Stitching", displayName: "None", factoryCode: "0570", img: "./assets/jacket-pickstitch-none.jpg?v=2", badge: "Standard" },
     // The factory refuses these with some pockets (test drafts, 2026-10-25),
@@ -380,21 +381,21 @@ JACKET_CATALOG.pickStitch = {
     // Collar, lapels and front edges only, no pockets.
     // Lapels Only 058D, Chest Pocket & Flaps 0573 and the double row 05Z0: turned
     // on for our account by the factory 2026-12-28 (not in the API code list).
-    { name: "Pick Stitch Lapels Only", displayName: "Lapels Only", factoryCode: "058D", img: "./assets/jacket-pickstitch-lapelsonly.jpg" },
-    { name: "Pick Stitch Collar Lapels Front", displayName: "Collar to Hem", specName: "Collar, Lapels & Front", factoryCode: "05L3", img: "./assets/jacket-pickstitch-lapels.jpg" },
-    { name: "Pick Stitch Collar Lapels Front Double", displayName: "Collar to Hem, Double Row", factoryCode: "05Z0", img: "./assets/jacket-pickstitch-double.jpg" },
+    { section: "Single", name: "Pick Stitch Lapels Only", displayName: "Lapels Only", factoryCode: "058D", img: "./assets/jacket-pickstitch-lapelsonly.jpg" },
+    { section: "Single", name: "Pick Stitch Collar Lapels Front", displayName: "Collar to Hem", specName: "Collar, Lapels & Front", factoryCode: "05L3", img: "./assets/jacket-pickstitch-lapels.jpg" },
     // Only with flap lower pockets and a chest pocket.
-    { name: "Pick Stitch Pockets Only", displayName: "Chest Pocket & Flaps", factoryCode: "0573", img: "./assets/jacket-pickstitch-pocketsonly.jpg",
+    { section: "Single", name: "Pick Stitch Pockets Only", displayName: "Chest Pocket & Flaps", factoryCode: "0573", img: "./assets/jacket-pickstitch-pocketsonly.jpg",
       hiddenWhen: { pockettype: ["No Pocket"] },
       onlyWhen: { lowerpocket: ["Double Besom W/ Flap", "Double Besom W/ Flap And Double Besom Ticket Pocket", "Double Besom W/ Flap And Ticket Pocket W/ Flap", "Slant Pocket Flap", "Slant Pocket Flap + Double Besom Ticket Pocket", "Slant Pocket Flap + Double Besom W/ Flat Ticket Pocket", "Diamond Flap", "Diamond Flap With Buttons"] } },
-    { name: "Pick Stitch Edges", displayName: "Lapels, Edges & Pockets", specName: "Lapels & Edges", factoryCode: "0576", img: "./assets/jacket-pickstitch-edges.jpg?v=4",
+    { section: "Single", name: "Pick Stitch Edges", displayName: "Lapels, Edges & Pockets", specName: "Lapels & Edges", factoryCode: "0576", img: "./assets/jacket-pickstitch-edges.jpg?v=4",
       hiddenWhen: {
         pockettype: ["No Pocket"],
         lowerpocket: ["Double Besom Pocket", "Double Besom Pocket + Double Besom Ticket Pocket", "Double Besom Slant Pocket", "Patch Pocket", "Patch Pocket + Double Besom Ticket Pocket", "No Front Pocket"],
       } },
-    { name: "Pick Stitch All Seams", displayName: "Lapels, Edges & Seams", factoryCode: "0577", img: "./assets/jacket-pickstitch-seams.jpg?v=4",
+    { section: "Single", name: "Pick Stitch All Seams", displayName: "Lapels, Edges & Seams", factoryCode: "0577", img: "./assets/jacket-pickstitch-seams.jpg?v=4",
       // The factory refuses seam pick stitching on an unlined jacket (test drafts, 2026-11-09).
       hiddenWhen: { pockettype: ["No Pocket"], facing: ["No Lining Construction"] }, replaceWith: ["Pick Stitch Edges", "Pick Stitch Collar Lapels Front"] },
+    { section: "Double", name: "Pick Stitch Collar Lapels Front Double", displayName: "Collar to Hem, Double Row", factoryCode: "05Z0", img: "./assets/jacket-pickstitch-double.jpg" },
   ],
 };
 
@@ -4031,6 +4032,7 @@ const STAGE_HELP = {
 // rest. Only the card is shortened: the review, bag, order and emails keep the
 // full displayName, which is the key here.
 const CARD_NAME = {
+  "Collar to Hem, Double Row": "Collar to Hem",
   "Single Breasted, 1 Button": "1 Button",
   "Single Breasted, 2 Buttons": "2 Buttons",
   "Single Breasted, 3 Buttons": "3 Buttons",
