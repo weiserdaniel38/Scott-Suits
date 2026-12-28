@@ -47,7 +47,7 @@
   // shading, filled in below with each photo's numbers). The band from the
   // roll line to the edge is stretched or squeezed to the chosen width.
   const LAPEL_PROFILES = {};
-  const LAPEL_STD = { "Semi-Notch Lapel": 8.3, "Fish Mouth Lapel": 8.3, "Semi-Peak Lapel": 8.3, "Peak Lapel": 8.9, "Shawl": 8.9, "Arc Lapel": 8.9, "Diamond Lapel": 8 };
+  const LAPEL_STD = { "Semi-Notch Lapel": 8.3, "Fish Mouth Lapel": 8.6, "Semi-Peak Lapel": 8.3, "Peak Lapel": 8.9, "Shawl": 8.9, "Arc Lapel": 8.9, "Diamond Lapel": 8 };
   // Single breasted fronts from Daniel's clean photos (2026-11-22,
   // Scott_Suits_Lapel_Options.pdf: the same jacket once per lapel, no pockets
   // or buttons; scripts/make_jacket_photo_front2.py prints these numbers).
