@@ -2888,7 +2888,7 @@ PANTS_CATALOG.fabric = {
 // (Daniel 2026-12-28: "show as much lining as possible in the option cards"):
 // lining-card-<code>.jpg, made by scripts/make_lining_cards.py. `img` stays the
 // square picture that paints the suit drawing. Solids have no pattern to show.
-const LINING_PHOTO_V = "?v=20261228full";
+const LINING_PHOTO_V = "?v=20261228full3";
 LINING_PATTERN_TYPES.forEach((pt) => {
   if (pt.name === "Solid") return;
   const card = (src) => src && src.replace("/lining-", "/lining-card-") + LINING_PHOTO_V;
