@@ -2887,10 +2887,13 @@ const LINING_PHOTO_V = "?v=20261228full4";
 LINING_PATTERN_TYPES.forEach((pt) => {
   if (pt.name === "Solid") return;
   const card = (src) => src && src.replace("/lining-", "/lining-card-") + LINING_PHOTO_V;
+  // Paints the suit drawing: the print as a seamless tile at its real size
+  // (scripts/make_lining_tiles.py).
+  const tile = (src) => src && src.replace("/lining-", "/lining-tile-") + "?v=1";
   pt.cardImg = card(pt.representativeImg);
   pt.colorFamilies.forEach((f) => {
     f.cardImg = card(f.representativeImg);
-    f.options.forEach((o) => { o.cardImg = card(o.img); });
+    f.options.forEach((o) => { o.cardImg = card(o.img); o.tileImg = tile(o.img); });
   });
 });
 const LINING_MATCH_OPTION = { name: "Match Fabric", displayName: "Match Suit Fabric", specName: "Match Fabric", img: "./assets/match-fabric-color-icon.jpg", matchesFabric: true };
