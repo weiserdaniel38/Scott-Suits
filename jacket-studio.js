@@ -1798,9 +1798,9 @@
   // Frame: PSTAND_W x PSTAND_H photo units for both views.
   const PSTAND_W = 489, PSTAND_H = 1410;
   const PANTS_FV_SHADE = "./assets/pants-front-shade.webp?v=20261220c";
-  const PANTS_BV_SHADE = "./assets/pants-back-shade.webp?v=20261220c";
+  const PANTS_BV_SHADE = "./assets/pants-back-shade.webp?v=20261228waist";
   const PANTS_FV_OPTS = "./assets/pants-front-options.webp?v=20261220c";
-  const PANTS_BV_OPTS = "./assets/pants-back-options.webp?v=20261220c";
+  const PANTS_BV_OPTS = "./assets/pants-back-options.webp?v=20261228waist";
   // The buttons and buckles as the photos show them (real pixels, 2x).
   const PANTS_FV_TRUE_IMG = "./assets/pants-front-true.webp?v=20261220c";
   const PANTS_BV_TRUE_IMG = "./assets/pants-back-true.webp?v=20261220c";
@@ -1851,7 +1851,9 @@
     "Right Side Double Besom Pocket No Button": "b-bp-right-nobutton",
     "Rhombus Shape Pocket Flap": "b-bp-rhombus", "Peach Shape Pocket Flap": "b-bp-peach" } };
   // The back photo's waistband (photo units), for the drawn belt loops.
-  const PANTS_BV_BAND = { top: 119, seam: 153, loopsX: [96, 244, 399] };
+  // One loop on the seat seam, one on each side of the back, evenly spaced;
+  // the outer two are seen a little from the side, so a touch narrower.
+  const PANTS_BV_LOOPS = [[102, 5.4], [250.5, 6.2], [399, 5.4]];
   // How big the standing pants are drawn: scaled to SCALE of the frame, the
   // pair centred in the picture's width.
   const PSTAND_VIEW_H = 1150, PSTAND_SCALE = PSTAND_VIEW_H / PSTAND_H;
@@ -1868,14 +1870,15 @@
   const PANTS_SHEET_W = 980;
   const standMaps = [];
   function pantsBandTop(x, back) {
-    if (back) { const e = Math.max(0, (Math.abs(x - 247) - 110) / 70); return 119 + 12 * e * e; }
+    // (back_top / back_seam in scripts/make_standing_pants.py.)
+    if (back) { const e = (x - 250.4) / 187; return 117 + 8 * e * e; }
     const u = Math.max(-1.05, Math.min(1.05, (x - 245) / 185));
     return 129 - 5 * u * u;
   }
   const PANTS_SEAM_X = [70, 100, 130, 160, 190, 220, 235, 250, 280, 310, 340, 370, 400, 430];
   const PANTS_SEAM_Y = [169, 170, 171.5, 174.5, 176, 177.5, 178, 177.5, 176.5, 175, 173, 170.5, 169.5, 169];
   function pantsSeamY(x, back) {
-    if (back) return 153.5;
+    if (back) { const e = (x - 250.4) / 187; return 157 + 9 * e * e; }
     const X = PANTS_SEAM_X, Y = PANTS_SEAM_Y;
     if (x <= X[0]) return Y[0];
     for (let i = 1; i < X.length; i++) if (x <= X[i]) return Y[i - 1] + (Y[i] - Y[i - 1]) * (x - X[i - 1]) / (X[i] - X[i - 1]);
@@ -1928,36 +1931,55 @@
       }
     }
     if (backLoops) {
-      // Each loop: its shadow on the band, then the band's own cloth put
-      // back inside it, and a fine edge. Only ever on the cloth (atop).
-      const before = mk(mw, mh * 2);
-      before.getContext("2d").drawImage(m, 0, 0);
+      // Each loop is a folded strip of the same cloth standing off the band
+      // (Daniel 2026-12-28, "this doesnt look real or natural at all": they
+      // were flat outlines with the waist seam running through them). Its
+      // shadow falls on the band, it goes over the top edge and is tucked
+      // under below the seam; its own light is round, not the band's.
       const x = backLoops === "X Loops";
-      const y1 = PANTS_BV_BAND.seam + 5;
-      [0, mh].forEach((off) => {
-        PANTS_BV_BAND.loopsX.forEach((cx) => {
-          const y0 = pantsBandTop(cx, true) + 0.5 - (tall ? PANTS_TALL_RISE : 0);
-          (x ? [[-6.5, 6.5], [6.5, -6.5]] : [[0, 0]]).forEach((o) => {
-            const hw = x ? 3 : 6.5;
-            const strap = new Path2D();
-            strap.moveTo(cx + o[0] - hw, y0); strap.lineTo(cx + o[1] - hw, y1);
-            strap.lineTo(cx + o[1] + hw, y1); strap.lineTo(cx + o[0] + hw, y0); strap.closePath();
+      PANTS_BV_LOOPS.forEach((lp) => {
+        const cx = lp[0], hw = x ? 3.9 : lp[1];
+        const y0 = pantsBandTop(cx, true) - 1.5 - (tall ? PANTS_TALL_RISE : 0);
+        const len = pantsSeamY(cx, true) + 7.5 - y0;
+        const tilt = (cx - 250.4) * 0.00048;
+        (x ? [[7, -7], [-7, 7]] : [[0, 0]]).forEach((o) => [0, mh].forEach((off) => {
+          const light = off > 0;
+          const strap = new Path2D(), r = 1.3;
+          strap.moveTo(-hw + r, 0); strap.lineTo(hw - r, 0); strap.quadraticCurveTo(hw, 0, hw, r);
+          strap.lineTo(hw, len - r); strap.quadraticCurveTo(hw, len, hw - r, len);
+          strap.lineTo(-hw + r, len); strap.quadraticCurveTo(-hw, len, -hw, len - r);
+          strap.lineTo(-hw, r); strap.quadraticCurveTo(-hw, 0, -hw + r, 0); strap.closePath();
+          g.save();
+          g.beginPath(); g.rect(0, off, mw, mh); g.clip();
+          g.translate(0, off); g.scale(q, q);
+          g.transform(1, tilt, (o[1] - o[0]) / len, 1, cx + o[0], y0);
+          // The shadow it throws: tight all round, longer below and right.
+          g.globalCompositeOperation = "source-atop";
+          [[0.42, 1.2, 0.2, 0.3], [0.34, 4.2, 1.5, 2.2]].forEach((sh) => {
             g.save();
-            g.beginPath(); g.rect(0, off, mw, mh); g.clip();
-            g.translate(0, off); g.scale(q, q);
-            g.globalCompositeOperation = "source-atop";
-            g.save();
-            g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 2.2 * q; g.shadowOffsetX = 0.5 * q; g.shadowOffsetY = 1.2 * q;
+            g.shadowColor = "rgba(0,0,0," + sh[0] + ")"; g.shadowBlur = sh[1] * q;
+            g.shadowOffsetX = sh[2] * q; g.shadowOffsetY = sh[3] * q;
             g.fillStyle = "#000"; g.fill(strap);
             g.restore();
-            g.save(); g.clip(strap);
-            g.setTransform(1, 0, 0, 1, 0, 0);
-            g.drawImage(before, 0, off, mw, mh, 0, off, mw, mh);
-            g.restore();
-            g.strokeStyle = "rgba(0,0,0,0.42)"; g.lineWidth = 0.7; g.stroke(strap);
-            g.restore();
           });
-        });
+          // The strip itself: plain lit cloth (nothing of the band behind).
+          g.globalCompositeOperation = "source-over";
+          g.fillStyle = light ? "rgb(56,56,56)" : "#fff"; g.fill(strap);
+          g.globalCompositeOperation = "source-atop";
+          g.save(); g.clip(strap);
+          const wash = (x0, ya, x1, yb, stops) => {
+            const w = g.createLinearGradient(x0, ya, x1, yb);
+            stops.forEach((t) => w.addColorStop(t[0], "rgba(" + (t[2] ? "255,255,255," : "0,0,0,") + t[1] + ")"));
+            g.fillStyle = w; g.fillRect(-hw - 1, -1, hw * 2 + 2, len + 2);
+          };
+          // Rounded across, both long edges folded under.
+          wash(-hw, 0, hw, 0, [[0, 0.34], [0.13, 0.05], [0.3, 0], [0.62, 0], [0.86, 0.12], [1, 0.42]]);
+          if (light) wash(-hw, 0, hw, 0, [[0.08, 0, 1], [0.3, 0.09, 1], [0.6, 0, 1]]);
+          // Over the top edge, and down into the tuck at the bottom.
+          wash(0, 0, 0, len, [[0, 0.3], [2.6 / len, 0], [1 - 9 / len, 0], [1 - 5 / len, 0.1], [1 - 2.2 / len, 0.02], [1, 0.34]]);
+          g.restore();
+          g.restore();
+        }));
       });
     }
     m.src = key; m.naturalWidth = mw; m.naturalHeight = mh * 2;

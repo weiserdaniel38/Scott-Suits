@@ -34,6 +34,7 @@ name -> { s: [x, y, w, h] in its sheet, d: [x, y] in the photo }, plus
 detected button centres (dark disc) for cells that have one.
 
 Run: python3 scripts/make_standing_pants.py [check-folder]
+     (--back-only rebuilds only the back view's pictures)
 """
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
@@ -45,7 +46,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SRC = os.path.join(ROOT, 'assets', 'reference', 'pants')
-CHECK = sys.argv[1] if len(sys.argv) > 1 else None
+BACK_ONLY = '--back-only' in sys.argv
+_args = [a for a in sys.argv[1:] if not a.startswith('--')]
+CHECK = _args[0] if _args else None
 
 
 def u8(a):
@@ -694,6 +697,104 @@ def heal_band(R, sc=1):
     return R
 
 
+# The back waistband (Daniel 2026-12-28, back view: "this doesnt look real or
+# natural at all"). His back page draws it as a flat lid: a domed, notched top
+# edge over a dead straight seam, so the band thins out toward the hips. It is
+# built here instead: one even band that wraps the waist (top edge and seam
+# bend together), rounded light, a sewn seam with its shadow, two back darts
+# (at his page's own marks) and smooth hips. Same numbers as pantsBandTop /
+# pantsSeamY in jacket-studio.js.
+BW_CX, BW_HALF = 250.4, 187.0
+
+
+def back_top(x):
+    return 117.0 + 8.0 * ((x - BW_CX) / BW_HALF) ** 2
+
+
+def back_seam(x):
+    return 157.0 + 9.0 * ((x - BW_CX) / BW_HALF) ** 2
+
+
+def back_waist(R, A):
+    h, w = R.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / K
+    # Hips: each side's outline as one smooth line, carried up to the band.
+    y0, y1 = 140 * K, 400 * K
+    rows = np.arange(y0, y1)
+    xl = np.array([np.interp(0.5, A[r, :w // 2][:-1][np.argmax(A[r] > 0.5) - 1:np.argmax(A[r] > 0.5) + 1], [0, 1]) + np.argmax(A[r] > 0.5) - 1 for r in rows])
+    Af = A[:, ::-1]
+    xr = np.array([np.interp(0.5, Af[r][np.argmax(Af[r] > 0.5) - 1:np.argmax(Af[r] > 0.5) + 1], [0, 1]) + np.argmax(Af[r] > 0.5) - 1 for r in rows])
+    xr = w - 1 - xr
+    t = (rows - y0) / float(y1 - y0)
+    side = []
+    for e in (xl, xr):
+        fit = np.polyval(np.polyfit(t, e, 5), t)
+        m = np.clip((t - 0.7) / 0.25, 0, 1)
+        e2 = fit * (1 - m) + e * m
+        full = np.concatenate([e2[0] - (e2[24] - e2[0]) / 24.0 * np.arange(y0, 0, -1), e2])
+        side.append(full)
+    L, Rr = side[0][:, None], side[1][:, None]
+    X = np.arange(w)[None, :].astype(np.float32)
+    A2 = A.copy()
+    inside = np.minimum(np.clip(X - L + 0.5, 0, 1), np.clip(Rr - X + 0.5, 0, 1))
+    # Top edge, its two corners barely rounded.
+    dtop = (yy[:y1] - back_top(xx[:y1])) * K
+    dside = np.minimum(X - L, Rr - X)
+    rad = 5.0
+    corner = rad - np.hypot(np.minimum(dtop - rad, 0), np.minimum(dside - rad, 0))
+    A2[:y1] = np.where((dtop < rad) & (dside < rad), np.clip(corner + 0.5, 0, 1), np.minimum(inside, np.clip(dtop + 0.5, 0, 1)))
+    # Cloth light above the pockets: the seat's own light carried up.
+    row = np.median(R[188 * K:200 * K], axis=0)
+    u = (np.arange(w) / float(K) - BW_CX) / BW_HALF
+    good = np.abs(u) < 0.9
+    good &= np.abs(np.arange(w) / float(K) - BW_CX) > 6
+    row = np.interp(np.arange(w), np.nonzero(good)[0], row[good])
+    row = ndimage.gaussian_filter1d(row, 22 * K, mode='nearest')
+    # Toward the hips the waist turns away; that shade is gone by the pockets.
+    turn = 0.16 * np.clip((np.abs(u) - 0.70) / 0.32, 0, 1)[None, :] ** 2
+    S = (row[None, :] * (1 - turn * np.clip((205 - yy) / 45.0, 0, 1))).astype(np.float32)
+    top, seam = back_top(xx), back_seam(xx)
+    v = (yy - top) / (seam - top)
+    band = v < 1
+    rng = np.random.RandomState(7)
+    wob = ndimage.gaussian_filter1d(rng.randn(w), 9 * K); wob /= np.abs(wob).max()
+    puck = ndimage.gaussian_filter1d(rng.randn(w), 2.2 * K); puck /= np.abs(puck).max()
+    ds = yy - seam
+    # The band: rolled at the top, full in the middle, tucked into the seam.
+    b = 1 + 0.055 * np.exp(-((v - 0.20) / 0.16) ** 2) - 0.05 * np.clip((v - 0.45) / 0.55, 0, 1) ** 2
+    b = b - 0.20 * np.exp(-np.clip(yy - top, 0, None) / 1.1)
+    b = b + 0.012 * wob[None, :] - 0.13 * np.exp(np.minimum(ds, 0) / 2.4)
+    # Below: the band's shadow falls on the seat, with the seam's faint pull.
+    c = 1 - (0.20 + 0.05 * puck[None, :]) * np.exp(-np.clip(ds, 0, None) / 3.6) - 0.05 * np.exp(-np.clip(ds, 0, None) / 14.0)
+    new = S * np.where(band, b, c)
+    # Darts: a fine line that dies out, the cloth lifting beside it.
+    for (ax, ay), (bx, by) in (((136, 0), (125.5, 214)), ((365, 0), (375.5, 214))):
+        ay = float(back_seam(np.float32(ax)))
+        q = np.clip((yy - ay) / (by - ay), 0, 1)
+        off = xx - (ax + (bx - ax) * q)
+        on = (yy > ay) * (1 - q) ** 0.8
+        new = new * (1 + on * (0.045 * np.exp(-((np.abs(off) - 3.0) / 2.2) ** 2) - 0.34 * np.exp(-(off / 0.62) ** 2) - 0.06 * np.exp(-(off / 5.0) ** 2)))
+    # The seam itself and the seat seam.
+    new = new * (1 - 0.50 * np.exp(-(ds / 0.62) ** 2))
+    cx = xx - 250.5
+    new = new * np.where(ds > 0, 1 - 0.46 * np.exp(-(cx / 0.62) ** 2) - 0.06 * np.exp(-(cx / 4.0) ** 2) + 0.03 * np.exp(-((np.abs(cx) - 4.5) / 2.5) ** 2), 1)
+    # (Later over the pockets, where his page has stray fold specks.)
+    mid = np.clip((0.86 - np.abs(xx - BW_CX) / BW_HALF) / 0.12, 0, 1)
+    m = np.clip((yy - 190 - 32 * mid) / (30.0 - 8 * mid), 0, 1); m = m * m * (3 - 2 * m)
+    return new * (1 - m) + R * m, A2
+
+
+def fold_clear(b, shape):
+    """0 over the stray fold specks above the back pockets (the darts are
+    drawn on the base map), 1 elsewhere."""
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32) / K
+    yy += b[1]; xx += b[0]
+    m = np.ones(shape, np.float32)
+    for c in (124, 166, 333, 375):
+        m[(np.abs(xx - c) < 9) & (yy < 222)] = 0
+    return np.minimum(m, gb(m, 1.5))
+
+
 def build_view(base_name, pages, out_map, out_sheet, out_true):
     Lb = load(base_name)
     alpha_b = cloth_alpha(Lb)
@@ -716,7 +817,10 @@ def build_view(base_name, pages, out_map, out_sheet, out_true):
         Rb2 = np.minimum(Rb2, Sb2 * (1 - LINE_DEPTH * bt[0]))
     if base_name == 'f-base':
         Rb2 = heal_band(Rb2, K)
-    save_map(out_map, Rb2, alpha_b2)
+    if back:
+        save_map(out_map, *back_waist(Rb2, alpha_b2))
+    else:
+        save_map(out_map, Rb2, alpha_b2)
     H, W = Lb.shape
     cells = {}
     sheets = []
@@ -810,6 +914,7 @@ def build_view(base_name, pages, out_map, out_sheet, out_true):
             x0, y0, x1, y1 = xs.min() // K, ys.min() // K, xs.max() // K + 1, ys.max() // K + 1
             cl.append(([int(x0), int(y0), int(x1), int(y1)], Ro2[y0 * K:y1 * K, x0 * K:x1 * K],
                        alpha_o2[y0 * K:y1 * K, x0 * K:x1 * K] * tm[y0 * K:y1 * K, x0 * K:x1 * K]))
+        if back: cl = [(b, R, A * fold_clear(b, A.shape)) for b, R, A in cl]
         cells[name] = cl
         sheets.append(name)
         tc = true_cells(name, Lo, Lb, alpha_o2, rgb_o2)
@@ -899,6 +1004,11 @@ def paste_diff(Lto, Lfrom, Lfrom_base, keep='all'):
 
 def main():
     os.makedirs(CHECK, exist_ok=True) if CHECK else None
+    if not BACK_ONLY: front_view()
+    back_view()
+
+
+def front_view():
     # 'Round Shape 5cm' (rounded tab WITH its button, on the 4 cm band) has
     # no page of its own: ChatGPT's sets pair it only with the 5 cm band.
     # Built as the no-button rounded tab page plus the square tab page's
@@ -911,6 +1021,12 @@ def main():
     missing = [n for n in FRONT if n not in front]
     if missing: print('missing front pages:', missing)
     tf, bf, size_f, ref_f = build_view('f-base', front, 'pants-front-shade.webp', 'pants-front-options.webp', 'pants-front-true.webp')
+    print('PANTS STANDING size front', size_f, 'Lref %.1f' % ref_f)
+    print('const PANTS_FV_CELLS = ' + json.dumps(tf) + ';')
+    print('const PANTS_FV_TRUE = ' + json.dumps(bf) + ';')
+
+
+def back_view():
     # The back's default (a button on BOTH pockets) is built from the
     # left-button page + its button lifted onto the right pocket.
     Lb6 = load('b-bp-leftbutton'); Lb7 = load('b-bp-nobuttons')
@@ -931,10 +1047,8 @@ def main():
     out.save(os.path.join(SRC, 'b-bp-both-buttons.webp'), lossless=True, quality=100, method=4)
     back = [n for n in BACK if os.path.exists(os.path.join(SRC, n + '.webp'))]
     tb, bb, size_b, ref_b = build_view('b-base', back, 'pants-back-shade.webp', 'pants-back-options.webp', 'pants-back-true.webp')
-    print('PANTS STANDING size front', size_f, 'back', size_b, 'Lref front %.1f back %.1f' % (ref_f, ref_b))
-    print('const PANTS_FV_CELLS = ' + json.dumps(tf) + ';')
+    print('PANTS STANDING size back', size_b, 'Lref %.1f' % ref_b)
     print('const PANTS_BV_CELLS = ' + json.dumps(tb) + ';')
-    print('const PANTS_FV_TRUE = ' + json.dumps(bf) + ';')
     print('const PANTS_BV_TRUE = ' + json.dumps(bb) + ';')
 
 
