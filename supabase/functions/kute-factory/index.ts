@@ -892,6 +892,12 @@ Deno.serve(async (req) => {
         return json(await kute("GET", "/craft/openApi/archives/" + name, params));
       }
       case "fabric":
+        // { action: "fabric", code, lining: true } asks the factory's lining
+        // list instead: type 37 = regular lining (0714, no extra charge),
+        // 2019072727 = customized (DIY) lining, which costs extra.
+        if (input.lining === true) {
+          return json(await kute("GET", "/fabric/fabric/aided/queryFabricLining", { fabricLiningCode: str(input.code) }));
+        }
         return json(await kute("GET", "/fabric/fabric/queryFabric", { fabricCode: str(input.code) }));
       case "stock":
         return json(await kute("GET", "/order/stock/" + encodeURIComponent(str(input.code))));
