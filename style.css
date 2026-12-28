@@ -3485,9 +3485,15 @@ html[data-brand="sw"].hero-video-on .hero #heroStartDesigningBtn span{color:#1A1
    true shape, and only the plain wall between them stretches, so one file
    fits every phone and tablet. Desktop works the same way with a closer crop
    (home-winter-wide.jpg). The text is centred between them.
+   Later that day he sent spring, summer and autumn ("Attached are all the
+   seasons"): the small script in index.html's head sets data-season from the
+   visitor's month, and winter is what shows without it.
    The photo from before is still in assets/home/home-bg-*.jpg. */
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view){position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:#F7F5F1;--home-h:100vh;}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{position:absolute;inset:0;opacity:1;background:#F7F5F1;border-image:url("./assets/home/home-winter-tall.jpg?v=20261228winter") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
+html[data-season="spring"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-spring-tall.jpg?v=20261228seasons");}
+html[data-season="summer"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-summer-tall.jpg?v=20261228seasons");}
+html[data-season="autumn"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-autumn-tall.jpg?v=20261228seasons");}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > nav{flex:none;}
 @media(min-height:500px){html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) > nav{background:transparent;}}
 html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .logo-block::after{content:"";align-self:center;width:1px;height:62px;margin-left:clamp(14px,4vw,34px);background:linear-gradient(180deg,rgba(168,122,69,0),#A87A45 18%,#A87A45 82%,rgba(168,122,69,0));}
@@ -3519,6 +3525,9 @@ html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(
 /* Laptops and desktops: the closer crop, text centred, buttons on the table. */
 @media(min-width:901px){
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image:url("./assets/home/home-winter-wide.jpg?v=20261228winter") 0 487 0 515 fill / 0 calc(var(--home-h) * 487 / 1120) 0 calc(var(--home-h) * 515 / 1120) stretch;}
+  html[data-season="spring"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-spring-wide.jpg?v=20261228seasons");}
+  html[data-season="summer"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-summer-wide.jpg?v=20261228seasons");}
+  html[data-season="autumn"][data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-autumn-wide.jpg?v=20261228seasons");}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-text{padding:clamp(28px,11vh,130px) 24px clamp(24px,6vh,64px);}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero h1{font-size:clamp(24px,2.5vw,42px);}
   html[data-brand="scott"]:not(.hero-video-on) body.home-page:not(.designing):not(.order-done-view) .hero-cta{max-width:360px;}
