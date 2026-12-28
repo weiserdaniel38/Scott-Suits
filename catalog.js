@@ -588,6 +588,9 @@ const PANTS_CATALOG = {
       { section: "Both Sides", name: "Double Besom Pocket", factoryCode: "3201", displayName: "Two Slit Pockets With Buttons", specName: "Besom With Buttons", img: "./assets/pants-bpocket-new-db-buttons.jpg" },
       { section: "Both Sides", name: "Double Besom Pocket Left W/ Button", factoryCode: "320B", displayName: "Two Slit Pockets, Button on Left", specName: "Besom, Left Button", img: "./assets/pants-bpocket-new-db-leftbutton.jpg" },
       { section: "Both Sides", name: "Double Besom Pocket W/ No Button", factoryCode: "3200", displayName: "Two Slit Pockets, No Buttons", specName: "Besom, No Buttons", img: "./assets/pants-bpocket-new-db-nobuttons.jpg" },
+      // Daniel's drawings, 2026-12-28: a slit pocket closed by a buttoned tab.
+      { section: "Button Tab", name: "Double Besom Pocket W/ Round Tab", factoryCode: "32C2", displayName: "Round Tab", specName: "Besom, Round Button Tab", img: "./assets/pants-bpocket-new-roundtab.jpg" },
+      { section: "Button Tab", name: "Double Besom Pocket W/ Pointed Tab", factoryCode: "3202", displayName: "Pointed Tab", specName: "Besom, Pointed Button Tab", img: "./assets/pants-bpocket-new-pointedtab.jpg" },
       { section: "Right Side Only", name: "Right Side Double Besom Pocket W/ Button", factoryCode: "320G", displayName: "Right Slit Pocket With Button", specName: "Right Besom With Button", img: "./assets/pants-bpocket-new-right-db-button.jpg" },
       { section: "Right Side Only", name: "Right Side Double Besom Pocket No Button", factoryCode: "320F", displayName: "Right Slit Pocket, No Button", specName: "Right Besom, No Button", img: "./assets/pants-bpocket-new-right-db-nobutton.jpg" },
       { section: "Flap", name: "Rhombus Shape Pocket Flap", factoryCode: "3213", displayName: "Pointed Flap Pockets", specName: "Rhombus Pocket Flap", img: "./assets/pants-bpocket-new-rhombus.jpg" },
@@ -2881,6 +2884,20 @@ PANTS_CATALOG.fabric = {
 //   (+$80 on that suit). `uploadPhoto` makes the picker open a file chooser
 //   instead of the zoom view; `surchargeUsd` is added to that suit's price
 //   (see itemPriceUsd in main.js).
+// Option cards show the whole photographed piece of a patterned lining
+// (Daniel 2026-12-28: "show as much lining as possible in the option cards"):
+// lining-card-<code>.jpg, made by scripts/make_lining_cards.py. `img` stays the
+// square picture that paints the suit drawing. Solids have no pattern to show.
+const LINING_PHOTO_V = "?v=20261228full3";
+LINING_PATTERN_TYPES.forEach((pt) => {
+  if (pt.name === "Solid") return;
+  const card = (src) => src && src.replace("/lining-", "/lining-card-") + LINING_PHOTO_V;
+  pt.cardImg = card(pt.representativeImg);
+  pt.colorFamilies.forEach((f) => {
+    f.cardImg = card(f.representativeImg);
+    f.options.forEach((o) => { o.cardImg = card(o.img); });
+  });
+});
 const LINING_MATCH_OPTION = { name: "Match Fabric", displayName: "Match Suit Fabric", specName: "Match Fabric", img: "./assets/match-fabric-color-icon.jpg", matchesFabric: true };
 const LINING_UPLOAD_OPTION = { name: "Customer's Own Photo", displayName: "Upload Your Own Photo (+$80)", img: "./assets/match-fabric-color-icon.jpg", uploadPhoto: true, surchargeUsd: 80 };
 JACKET_CATALOG.lining = {
@@ -4036,6 +4053,7 @@ const CARD_NAME = {
   "6 Buttons, Overlapping & Slanted": "6 Buttons",
   "No Buttons (4 Buttonholes Only)": "Buttonholes Only",
   "Rounded Tab": "Rounded",
+  "Round Tab": "Round",
   "Rounded Tab, No Visible Button": "Rounded, No Button",
   "Long Rounded Tab": "Long Rounded",
   "Pointed Tab": "Pointed",

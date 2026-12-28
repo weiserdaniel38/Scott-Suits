@@ -1685,7 +1685,8 @@
     const c = pc.getContext("2d");
     const bp = String(pa.backPocket || "");
     const slit = bp && bp !== "No Pocket" && !/Flap/.test(bp);
-    const slitButton = slit && !/No Button/.test(bp);
+    const slitTab = /(Round|Pointed) Tab$/.exec(bp);
+    const slitButton = slit && !slitTab && !/No Button/.test(bp);
     const loops = pa.beltLoops === "Belt Loops";
     // The photo as it is, or the plain one with the photo's own details put
     // back wherever the pick matches them.
@@ -1732,6 +1733,36 @@
         });
       });
     }
+    // A pocket's button, a shade off the cloth.
+    const pocketButton = (bx, my) => {
+      const btnHex = lum(hex) > 150 ? mix(hex, "#3b2f26", 0.55) : mix(hex, "#161210", 0.6);
+      c.save();
+      c.shadowColor = "rgba(0,0,0,0.45)"; c.shadowBlur = 2.5 * k; c.shadowOffsetY = 1 * k;
+      c.beginPath(); c.arc(bx, my, 5.6, 0, Math.PI * 2); c.fillStyle = btnHex; c.fill();
+      c.restore();
+      c.beginPath(); c.arc(bx, my, 5.6, 0, Math.PI * 2); c.strokeStyle = "rgba(255,255,255,0.18)"; c.lineWidth = 0.9; c.stroke();
+      c.fillStyle = "rgba(0,0,0,0.55)";
+      [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach((d) => { c.beginPath(); c.arc(bx + d[0], my + d[1], 0.8, 0, Math.PI * 2); c.fill(); });
+    };
+    if (slitTab) {
+      // A small tab out of the slit's middle, over its lower lip, toward the
+      // leg, closed by a button.
+      const my = 160.5, x0 = 537.6, hw = 12.5;
+      const tab = new Path2D();
+      tab.moveTo(x0, my - hw);
+      if (slitTab[1] === "Round") { tab.lineTo(x0 - 28, my - hw); tab.arc(x0 - 28, my, hw, -Math.PI / 2, Math.PI / 2, true); }
+      else { tab.lineTo(x0 - 31, my - hw); tab.lineTo(x0 - 44, my); tab.lineTo(x0 - 31, my + hw); }
+      tab.lineTo(x0, my + hw); tab.closePath();
+      c.save();
+      c.shadowColor = "rgba(0,0,0,0.45)"; c.shadowBlur = 3 * k; c.shadowOffsetX = -1 * k; c.shadowOffsetY = 1.2 * k;
+      c.fillStyle = hex; c.fill(tab);
+      c.restore();
+      cloth(tab);
+      c.fillStyle = dk(0.1); c.fill(tab);
+      c.strokeStyle = dk(0.5); c.lineWidth = 0.9; c.stroke(tab);
+      line(c, [[x0, my], [x0 - 20, my]], dk(0.5), 0.9);
+      pocketButton(x0 - 26, my);
+    }
     if (/Flap/.test(bp)) {
       // A flap over the slit, pointing toward the leg, buttoned at its tip.
       const tip = /Rhombus/.test(bp);
@@ -1739,7 +1770,13 @@
       const flap = new Path2D();
       flap.moveTo(fx, PY0); flap.lineTo(fx, PY1);
       if (tip) { flap.lineTo(fx - fw + 8, PY1 - 2); flap.lineTo(fx - fw - 11, my); flap.lineTo(fx - fw + 8, PY0 + 2); }
-      else { flap.lineTo(fx - fw + 6, PY1 - 1); flap.bezierCurveTo(fx - fw - 24, PY1 - 33, fx - fw - 24, PY0 + 33, fx - fw + 6, PY0 + 1); }
+      else { [[PY1, -1], [PY0, 1]].forEach((e, i) => {
+        // Rounded corners, then a soft sweep into a point in the middle.
+        const y = e[0], d = e[1];
+        const p = [[fx - 20, y], [fx - 31, y], [fx - 33, y + d * 14], [fx - 37, y + d * 36], [fx - 38, my - d * 11], [fx - 45, my]];
+        if (!i) { flap.lineTo(p[0][0], p[0][1]); flap.quadraticCurveTo(p[1][0], p[1][1], p[2][0], p[2][1]); flap.bezierCurveTo(p[3][0], p[3][1], p[4][0], p[4][1], p[5][0], p[5][1]); }
+        else { flap.bezierCurveTo(p[4][0], p[4][1], p[3][0], p[3][1], p[2][0], p[2][1]); flap.quadraticCurveTo(p[1][0], p[1][1], p[0][0], p[0][1]); }
+      }); }
       flap.closePath();
       c.save();
       c.shadowColor = "rgba(0,0,0,0.45)"; c.shadowBlur = 4 * k; c.shadowOffsetX = -1.5 * k; c.shadowOffsetY = 1.5 * k;
@@ -1751,15 +1788,7 @@
       c.translate(fx - fw / 2, my); c.scale(0.86, 0.9); c.translate(-(fx - fw / 2), -my);
       c.stroke(flap); c.restore();
       line(c, [[fx, PY0], [fx, PY1]], dk(0.65), 1.4);
-      // The button, a shade off the cloth.
-      const bx = fx - fw - (tip ? 2 : 5), btnHex = lum(hex) > 150 ? mix(hex, "#3b2f26", 0.55) : mix(hex, "#161210", 0.6);
-      c.save();
-      c.shadowColor = "rgba(0,0,0,0.45)"; c.shadowBlur = 2.5 * k; c.shadowOffsetY = 1 * k;
-      c.beginPath(); c.arc(bx, my, 5.6, 0, Math.PI * 2); c.fillStyle = btnHex; c.fill();
-      c.restore();
-      c.beginPath(); c.arc(bx, my, 5.6, 0, Math.PI * 2); c.strokeStyle = "rgba(255,255,255,0.18)"; c.lineWidth = 0.9; c.stroke();
-      c.fillStyle = "rgba(0,0,0,0.55)";
-      [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach((d) => { c.beginPath(); c.arc(bx + d[0], my + d[1], 0.8, 0, Math.PI * 2); c.fill(); });
+      pocketButton(fx - fw + (tip ? -2 : 6), my);
     }
     // A turned-up cuff: its fold line runs across the leg, parallel to the
     // hem, as far up the leg as the cuff is deep (5.5 units to the cm).
@@ -1820,7 +1849,22 @@
     "f-watch-peach": [[112, 224.4, 8.6]],
     "b-bp-both-buttons": [[120, 255, 8.8], [369, 255, 8.8]], "b-bp-leftbutton": [[120, 255, 8.8]],
     "b-bp-right-button": [[381, 256.2, 8.8]], "b-bp-rhombus": [[120.6, 253.2, 8.6], [375.4, 251.8, 8.6]],
-    "b-bp-peach": [[120, 248.8, 8.2], [376, 248.4, 8.2]] };
+    "b-bp-peach": [[133, 253.6, 8.2], [364.5, 252.6, 8.2]],
+    "b-bp-tab-round": [[125, 259.5, 7.4], [371, 259.5, 7.4]], "b-bp-tab-pointed": [[125, 257.5, 7.4], [371, 257.5, 7.4]] };
+  // The curved flap is drawn (standingMap) in the shape of Daniel's drawing:
+  // its photo page had no point in the middle. Each flap's top corners.
+  PANTS_BV_CELLS["b-bp-peach"] = [];
+  const PANTS_BV_FLAP_PATH = (w) => {
+    const c = w / 2, r = (x) => w - x;
+    return "M0 0 L0 21 Q0 31 14 34 C" + (c * 0.55) + " 37.5 " + (c * 0.84) + " 39 " + c + " 48 C" + r(c * 0.84) + " 39 " + r(c * 0.55) + " 37.5 " + r(14) + " 34 Q" + w + " 31 " + w + " 21 L" + w + " 0 Z";
+  };
+  const PANTS_BV_FLAPS = [[68, 228, 198, 226], [299, 225, 430, 227.5]];
+  // The button tab pockets are the no-buttons page plus a drawn tab
+  // (standingMap): x of the tab's middle, y of the slit's MIDDLE line there
+  // (the tab comes out between the two lips and covers the lower one;
+  // Daniel's photo, 2026-12-28), and how much that line falls to the right.
+  PANTS_BV_CELLS["b-bp-tab-round"] = PANTS_BV_CELLS["b-bp-tab-pointed"] = PANTS_BV_CELLS["b-bp-nobuttons"];
+  const PANTS_BV_TABS = [[125, 234.7, -0.07], [371, 234.9, 0.11]];
   // Which sheet cells each pants answer paints (keyed by the stored option
   // name). The base photo already IS: solid 4 cm band, no tab, no loops,
   // slant front pockets, plain hem (front); no pockets, no loops (back).
@@ -1849,6 +1893,7 @@
     "Double Besom Pocket W/ No Button": "b-bp-nobuttons",
     "Right Side Double Besom Pocket W/ Button": "b-bp-right-button",
     "Right Side Double Besom Pocket No Button": "b-bp-right-nobutton",
+    "Double Besom Pocket W/ Round Tab": "b-bp-tab-round", "Double Besom Pocket W/ Pointed Tab": "b-bp-tab-pointed",
     "Rhombus Shape Pocket Flap": "b-bp-rhombus", "Peach Shape Pocket Flap": "b-bp-peach" } };
   // The back photo's waistband (photo units), for the drawn belt loops.
   // One loop on the seat seam, one on each side of the back, evenly spaced;
@@ -1981,6 +2026,65 @@
           g.restore();
         }));
       });
+    }
+    if (names.indexOf("b-bp-peach") >= 0) {
+      // Curved flaps: rounded corners sweeping into a point in the middle,
+      // lit like the loops (shadow, the seat's own cloth, a fine edge).
+      const before = mk(mw, mh * 2);
+      before.getContext("2d").drawImage(m, 0, 0);
+      [0, mh].forEach((off) => PANTS_BV_FLAPS.forEach((f) => {
+        const w = f[2] - f[0], cx = w / 2;
+        const flap = new Path2D(PANTS_BV_FLAP_PATH(w));
+        g.save();
+        g.beginPath(); g.rect(0, off, mw, mh); g.clip();
+        g.translate(0, off); g.scale(q, q);
+        g.transform(1, (f[3] - f[1]) / w, 0, 1, f[0], f[1]);
+        g.globalCompositeOperation = "source-atop";
+        g.save();
+        g.shadowColor = "rgba(0,0,0,0.65)"; g.shadowBlur = 3 * q; g.shadowOffsetX = 0.4 * q; g.shadowOffsetY = 1.8 * q;
+        g.fillStyle = "#000"; g.fill(flap);
+        g.restore();
+        g.save(); g.clip(flap);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(before, 0, off, mw, mh, 0, off, mw, mh);
+        g.restore();
+        g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 1; g.stroke(flap);
+        g.beginPath(); g.moveTo(cx, 10); g.lineTo(cx, 19); g.stroke();
+        g.restore();
+      }));
+    }
+    const pocketTab = names.find((n) => /^b-bp-tab-/.test(n));
+    if (pocketTab) {
+      // Each back pocket's button tab, made like the loops: its shadow on
+      // the seat, the seat's own cloth inside it, and a fine edge; a seam
+      // runs down its middle to the button.
+      const before = mk(mw, mh * 2);
+      before.getContext("2d").drawImage(m, 0, 0);
+      [0, mh].forEach((off) => PANTS_BV_TABS.forEach((p) => {
+        const x = p[0], y = p[1], hw = 12.5, dy = p[2] * hw;
+        const tab = new Path2D();
+        tab.moveTo(x - hw, y - dy);
+        if (pocketTab === "b-bp-tab-round") { tab.lineTo(x - hw, y + 27); tab.arc(x, y + 27, hw, Math.PI, 0, true); }
+        else { tab.lineTo(x - hw, y + 30); tab.lineTo(x, y + 43); tab.lineTo(x + hw, y + 30); }
+        tab.lineTo(x + hw, y + dy);
+        g.save();
+        g.beginPath(); g.rect(0, off, mw, mh); g.clip();
+        g.translate(0, off); g.scale(q, q);
+        g.globalCompositeOperation = "source-atop";
+        g.save();
+        g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 2.4 * q; g.shadowOffsetX = 0.4 * q; g.shadowOffsetY = 1.3 * q;
+        g.fillStyle = "#000"; g.fill(tab);
+        g.restore();
+        g.save(); g.clip(tab);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        // The cloth from just below the tab: no slit line or crease in it.
+        g.drawImage(before, 0, off, mw, mh, 0, off - 44 * q, mw, mh);
+        g.restore();
+        g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 0.9; g.stroke(tab);
+        // (the slit's own line across the top, and the seam)
+        g.beginPath(); g.moveTo(x - hw, y - dy); g.lineTo(x + hw, y + dy); g.moveTo(x, y); g.lineTo(x, y + 18); g.stroke();
+        g.restore();
+      }));
     }
     m.src = key; m.naturalWidth = mw; m.naturalHeight = mh * 2;
     standMaps.unshift({ key: key, canvas: m });
