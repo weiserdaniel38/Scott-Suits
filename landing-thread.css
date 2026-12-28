@@ -32,4 +32,8 @@ html[data-brand="scott"] .hero-rule .lt-replay:focus-visible{outline:1px solid #
    pale enough to read as white on the dark cloth. Never blocks a tap. */
 .landing-snow{position:fixed;inset:0;z-index:75;overflow:hidden;pointer-events:none;}
 .landing-snow svg{position:absolute;top:0;fill:none;stroke:#A9B8C6;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;will-change:transform;}
+/* Spring petals and autumn leaves fall the same way. */
+.landing-snow .petal{fill:#F6D3D1;stroke:#E0AAA8;stroke-width:.8;}
+.landing-snow .leaf{fill:#CF9355;stroke:#9A6236;stroke-width:.9;}
+.landing-snow .leaf.red{fill:#A5524A;stroke:#7C3A36;}
 body:is(.designing,.order-done-view) .landing-snow{display:none;}
