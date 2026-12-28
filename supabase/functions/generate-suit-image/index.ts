@@ -427,6 +427,8 @@ function describeSpec(spec: string): string {
       }
       const look = m && (m[1] === "Lining" && /^matched to the fabric color/i.test(m[2]) ? PLAIN_MATCH_LINING
         : m[1] === "Lining" && /\((Artistic Print|Prints) pattern/.test(m[2]) ? ARTISTIC_PRINT_LINING
+        : m[1] === "Lining" && /\(Stripes pattern/.test(m[2]) ? STRIPE_LINING
+        : m[1] === "Lining" && /\(Dots & Geometric pattern/.test(m[2]) ? GEOMETRIC_LINING
         : OPTION_LOOKS[m[1]] && OPTION_LOOKS[m[1]][m[2].trim()]);
       return look ? line + " -- looks like: " + look : line;
     })
@@ -724,7 +726,10 @@ function liningMatchesFabric(spec: string): boolean {
 // Prints linings (the "Prints" group, 2026-11-08: illustrated scenes, collages, maps, botanical
 // paintings; added 2026-11-06): the name alone ("Hollywood Map", "Menswear
 // Atelier") could be drawn as anything, so the model must copy the swatch.
-const ARTISTIC_PRINT_LINING = "a PRINTED artistic lining with an illustrated all-over picture print (scenes, collage, botanical painting or map, as in the lining swatch photo): copy the lining swatch exactly, with the same motifs, colors and a small repeat scale on the lining inside the jacket; it is NOT a plain, paisley or jacquard lining";
+const ARTISTIC_PRINT_LINING = "a PRINTED artistic lining with an illustrated all-over picture print (scenes, animals, collage, botanical painting, watercolor or map, as in the lining swatch photo): copy the lining swatch exactly, with the same motifs, colors and a small repeat scale on the lining inside the jacket; it is NOT a plain, paisley or jacquard lining";
+// Stripes and Dots & Geometric linings (2325 Stylish Addition book, 2026-12-28).
+const STRIPE_LINING = "a STRIPED lining: thin parallel stripes running straight up and down the lining, exactly as in the lining swatch photo (same stripe colors, widths and spacing, same background color) at a small, real-life scale; it is NOT plain, paisley or jacquard, and the stripes are ONLY on the lining inside the jacket, never on the suit fabric";
+const GEOMETRIC_LINING = "a lining with a small, evenly repeating motif (dots, diamonds, squares or medallions, like a necktie print), exactly as in the lining swatch photo (same motif, colors, spacing and background color) at a small, real-life scale; it is NOT plain or paisley, and the motif is ONLY on the lining inside the jacket, never on the suit fabric";
 const PLAIN_MATCH_LINING = "a PLAIN, SOLID-COLOR lining in one single color matching the suit fabric's color (the same shade or a slightly lighter or darker tone of it), smooth and slightly lustrous like satin/bemberg; absolutely NO pattern, print, paisley, jacquard, stripes, dots, texture motif or design of any kind on it";
 
 // Buttons. The spec line is "Button Color: <name> (<material> button,
