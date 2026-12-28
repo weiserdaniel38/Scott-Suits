@@ -36,4 +36,6 @@ html[data-brand="scott"] .hero-rule .lt-replay:focus-visible{outline:1px solid #
 .landing-snow .petal{fill:#F6D3D1;stroke:#E0AAA8;stroke-width:.8;}
 .landing-snow .leaf{fill:#CF9355;stroke:#9A6236;stroke-width:.9;}
 .landing-snow .leaf.red{fill:#A5524A;stroke:#7C3A36;}
+/* Summer sparkles: gold, so they show on the pale wall and on the cloth. */
+.landing-snow .glint{fill:#D9A441;stroke:none;}
 body:is(.designing,.order-done-view) .landing-snow{display:none;}

@@ -180,7 +180,9 @@
   // animation of the needle plays"). A light fall from the top of the screen
   // each time the whole animation plays. Every flake removes itself once it
   // has fallen. Since 2026-12-28 it follows the season's photo: snow in winter,
-  // blossom petals in spring, a few leaves in autumn, nothing in summer.
+  // blossom petals in spring, a few leaves in autumn. Summer has
+  // sparkles instead ("some subtle sparkles or something for summer"): gold
+  // glints that twinkle where they are and drift up a little, like dust in sun.
   var FLAKE = "M12 1V23M2.5 6.5L21.5 17.5M2.5 17.5L21.5 6.5M9 3L12 6L15 3M9 21L12 18L15 21M3 10.5L7 9.2L6 5.2M21 13.5L17 14.8L18 18.8M3 13.5L7 14.8L6 18.8M21 10.5L17 9.2L18 5.2";
   var PETAL = "M12 2C18 7 18.5 15 12.6 22L12 20.6L11.4 22C5.5 15 6 7 12 2Z";
   var LEAF = "M12 23V5M12 1.5C17.5 6 19 13.5 12 19.5C5 13.5 6.5 6 12 1.5Z";
@@ -189,6 +191,7 @@
     spring: { shape: PETAL, names: ["petal"], size: 8, grow: 7, amount: 0.6, fade: 0.2 },
     autumn: { shape: LEAF, names: ["leaf", "leaf red"], size: 11, grow: 9, amount: 0.4, fade: 0.2 }
   };
+  var SPARKLE = "M12 0C12.7 8 16 11.3 24 12C16 12.7 12.7 16 12 24C11.3 16 8 12.7 0 12C8 11.3 11.3 8 12 0Z";
   var snow = document.createElement("div");
   snow.className = "landing-snow";
   snow.setAttribute("aria-hidden", "true");
@@ -197,8 +200,11 @@
   function clearSnow() { snow.textContent = ""; }
   function letItSnow() {
     clearSnow();
-    var fall = FALLS[root.getAttribute("data-season")];
-    if (!fall || !snow.animate) return;
+    if (!snow.animate) return;
+    var season = root.getAttribute("data-season");
+    if (season === "summer") { sparkle(); return; }
+    var fall = FALLS[season];
+    if (!fall) return;
     var w = window.innerWidth, h = window.innerHeight, count = Math.round(Math.min(44, 16 + w / 45) * fall.amount);
     for (var n = 0; n < count; n++) {
       // near flakes are bigger, clearer and faster than far ones
@@ -219,6 +225,25 @@
       }
       flake.animate(frames, { duration: (h / 852) * 2000 + 7000 - near * 2500, delay: Math.random() * 4500, fill: "backwards" })
         .onfinish = flake.remove.bind(flake);
+    }
+  }
+
+  function sparkle() {
+    var w = window.innerWidth, h = window.innerHeight, count = Math.round(Math.min(46, 20 + w / 55));
+    for (var n = 0; n < count; n++) {
+      var near = Math.random(), size = 6 + near * near * 11;
+      var glint = document.createElementNS(NS, "svg");
+      glint.setAttribute("viewBox", "0 0 24 24");
+      glint.style.cssText = "left:" + (n + Math.random()) / count * w + "px;top:" + (0.06 + Math.random() * 0.8) * h + "px;width:" + size + "px;height:" + size + "px;opacity:0";
+      make("path", { d: SPARKLE, "class": "glint" }, glint);
+      snow.appendChild(glint);
+      var side = (Math.random() - 0.5) * 24, rise = -(14 + Math.random() * 26), peak = 0.55 + near * 0.35, frames = [];
+      // two soft twinkles on the way up
+      [[0, 0, 0.4], [0.25, 1, 1], [0.5, 0.25, 0.65], [0.72, 0.8, 0.95], [1, 0, 0.4]].forEach(function (k) {
+        frames.push({ offset: k[0], opacity: k[1] * peak, transform: "translate(" + side * k[0] + "px," + rise * k[0] + "px) scale(" + k[2] + ")", easing: "ease-in-out" });
+      });
+      glint.animate(frames, { duration: 3200 + Math.random() * 1800, delay: Math.random() * 5000, fill: "backwards" })
+        .onfinish = glint.remove.bind(glint);
     }
   }
 
