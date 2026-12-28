@@ -85,12 +85,11 @@
         stops.push([x + way * Math.sin(a) * r * H, y + Math.cos(a) * r * H]);
       }
     }
-    loop((g.sx + right(0.33)) / 2, g.sy + drop * 0.45, 0.06, 1, 1);
-    stops.push([right(0.37), g.sy + drop * 0.12]);
-    loop(right(0.18), down(0.29), 0.055, 1.5, 1);
-    stops.push([right(0.38), down(0.32)], [(g.sx + right(0.33)) / 2, g.sy + drop * 0.36], [g.sx, g.sy + drop * 0.62]);
-    loop((g.sx + left(0.24)) / 2, g.sy + drop * 0.42, 0.07, 1, -1);
-    stops.push([left(0.3), g.sy + drop * 0.56], [left(0.29), g.y - 0.08 * H], [left(0.38), g.y + 0.02 * H], [(left(0.38) + g.x0) / 2, g.y + 0.018 * H], [g.x0, g.y]);
+    loop((g.sx + right(0.33)) / 2, g.sy + drop * 0.42, 0.042, 1, 1);
+    loop(right(0.18), down(0.29), 0.04, 1.5, 1);
+    stops.push([right(0.42), g.sy + drop * 0.12], [g.sx, g.sy + drop * 0.6]);
+    loop((g.sx + left(0.24)) / 2, g.sy + drop * 0.42, 0.045, 1, -1);
+    stops.push([left(0.29), g.y - 0.13 * H], [left(0.42), g.y + 0.015 * H], [g.x0, g.y]);
 
     // a smooth curve through the stops, its bends scaled to the gaps between them
     function gap(p, q) { return Math.hypot(q[0] - p[0], q[1] - p[1]); }
@@ -106,7 +105,48 @@
       var a = stops[i], b = stops[i + 1], pull = gap(a, b) * 0.36;
       d += "C" + [a[0] + lean[i][0] * pull, a[1] + lean[i][1] * pull, b[0] - lean[i + 1][0] * pull, b[1] - lean[i + 1][1] * pull, b[0], b[1]].join(" ");
     }
-    return d;
+    return round(d, H);
+  }
+
+  // Irons out every join: points a few pixels apart along the curve, each moved
+  // to the average of its neighbours, twice. Also notes how tightly each spot
+  // turns, so the needle can slow a little through the loops.
+  var STEP = 5;
+  function round(d, H) {
+    var path = trail[0];
+    path.setAttribute("d", d);
+    var total = path.getTotalLength(), n = Math.ceil(total / STEP), pts = [], reach = Math.max(2, Math.round(H * 0.026 / STEP));
+    for (var i = 0; i <= n; i++) { var p = path.getPointAtLength(total * i / n); pts.push([p.x, p.y]); }
+    for (var pass = 0; pass < 2; pass++) {
+      pts = pts.map(function (own, i) {
+        var x = 0, y = 0;
+        for (var k = -reach; k <= reach; k++) {
+          var j = i + k, end = j < 0 ? 0 : n, q = j < 0 || j > n ? pts[2 * end - j] : pts[j];
+          x += j < 0 || j > n ? 2 * pts[end][0] - q[0] : q[0];   // mirrored past the ends, so they stay put
+          y += j < 0 || j > n ? 2 * pts[end][1] - q[1] : q[1];
+        }
+        return [x / (2 * reach + 1), y / (2 * reach + 1)];
+      });
+    }
+    var far = [0], time = [0];
+    for (i = 1; i <= n; i++) {
+      var a = pts[i - 1], b = pts[i], c = pts[Math.min(n, i + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      var turn = i < n ? Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))) : 0;
+      far.push(far[i - 1] + len);
+      time.push(time[i - 1] + len * (1 + Math.min(1.1, turn / (len || 1) * H * 0.045)));
+    }
+    return { pts: pts, far: far, time: time };
+  }
+  // where a rising list reaches a value, as a whole step plus a fraction
+  function find(list, value) {
+    var lo = 0, hi = list.length - 1;
+    if (value >= list[hi]) return hi;
+    while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (list[mid] <= value) lo = mid; else hi = mid; }
+    return lo + (value - list[lo]) / ((list[hi] - list[lo]) || 1);
+  }
+  function read(list, spot) {
+    var i = Math.floor(spot), next = list[Math.min(list.length - 1, i + 1)], f = spot - i;
+    return Array.isArray(next) ? [list[i][0] + (next[0] - list[i][0]) * f, list[i][1] + (next[1] - list[i][1]) * f] : list[i] + (next - list[i]) * f;
   }
 
   // Measured every frame: the greeting or a late font can move the button.
@@ -126,7 +166,8 @@
     var drop = g.y - g.sy, left = g.x0 - Math.min(46, g.x0 - 8), d = "M" + g.sx + " " + g.sy;
     g.tour = wide.matches;
     if (g.tour) {
-      d = tour(g, h);
+      g.route = tour(g, h);
+      d = "M" + g.route.pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L");
     } else if (drop > 260) {
       // tall screens: one easy loop on the way down
       var cx = g.sx - 72, cy = g.sy + drop * 0.42, r = 25;
@@ -179,13 +220,24 @@
     var t = now - startedAt, travel = full ? (geo.tour ? TOUR : TRAVEL) : 0, width = geo.x1 - geo.x0;
 
     if (t < travel) {
-      var at = (geo.tour ? glide : ease)(clamp(t / travel)) * geo.length;
-      var a = trail[0].getPointAtLength(Math.max(0, at - 1)), b = trail[0].getPointAtLength(Math.min(geo.length, at + 1));
+      var at, eye, tip;
+      if (geo.tour) {
+        var way = geo.route, end = way.far[way.far.length - 1];
+        at = read(way.far, find(way.time, glide(clamp(t / travel)) * way.time[way.time.length - 1]));
+        eye = read(way.pts, find(way.far, at));
+        // the point of the needle keeps to the route too, so it bends with the loops
+        tip = at + NEEDLE < end ? read(way.pts, find(way.far, at + NEEDLE)) : [geo.x0 + at + NEEDLE - end, geo.y];
+        // the button keeps its line until the needle is close
+        underline(1 - 0.78 * clamp((t - travel + 700) / 700));
+      } else {
+        at = ease(clamp(t / travel)) * geo.length;
+        var a = trail[0].getPointAtLength(Math.max(0, at - 1)), b = trail[0].getPointAtLength(Math.min(geo.length, at + 1));
+        eye = [b.x, b.y];
+        tip = [b.x * 2 - a.x, b.y * 2 - a.y];
+      }
       drawTrail(at);
-      // on the long flight the button keeps its line until the needle is close
-      if (geo.tour) underline(1 - 0.78 * clamp((t - travel + 700) / 700));
       drawStitches(0, 0);
-      placeNeedle(b.x, b.y, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, clamp(t / 300));
+      placeNeedle(eye[0], eye[1], Math.atan2(tip[1] - eye[1], tip[0] - eye[0]) * 180 / Math.PI, clamp(t / 300));
     } else if (t < travel + SEW) {
       var p = clamp((t - travel) / SEW), reach = ease(p) * width;
       var phase = reach / (STITCH + GAP) * Math.PI * 2, swell = Math.min(1, p * 8, (1 - p) * 8);
