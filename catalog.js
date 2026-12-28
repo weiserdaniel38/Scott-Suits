@@ -12,7 +12,7 @@ const JACKET_CATALOG = {
   collar: {
     label: "Lapel Style",
     column: "collar_style",
-    // Trimmed to the lapel styles the shop offers: Notch, Semi-Notch, Peak,
+    // Trimmed to the lapel styles the shop offers: Notch, Semi-Notch, Fish Mouth, Peak,
     // Semi-Peak, Shawl and Diamond (drawings supplied by the shop). The other styles
     // (Narrow/Gorge notch, Curve Peak, the Shawl variants, Safari, Top
     // Collar) were removed on request -- they are saved in
@@ -29,6 +29,12 @@ const JACKET_CATALOG = {
       // Semi-notch follows Notch: not offered double breasted, becomes
       // Semi-Peak there.
       { name: "Semi-Notch Lapel", factoryCode: "0003", img: "./assets/jacket-collar-new-seminotch-v4.jpg",
+        hiddenWhen: { frontbutton: ["Double Breasted 6X2", "Double Breasted 4X2", "Double Breasted 6X3", "Double Breasted 4X1", "Double Breasted One Button", "Double Breasted 2X1", "Double Breasted 6X1"] },
+        replaceWith: "Semi-Peak Lapel" },
+      // Fish mouth (Daniel's drawing, 2026-12-28): the lapel's top edge runs
+      // straight out, level, under a narrow opening. Factory "Fish mouth"
+      // 0006. Follows Semi-Notch: not double breasted, same widths.
+      { name: "Fish Mouth Lapel", factoryCode: "0006", img: "./assets/jacket-collar-new-fishmouth.jpg",
         hiddenWhen: { frontbutton: ["Double Breasted 6X2", "Double Breasted 4X2", "Double Breasted 6X3", "Double Breasted 4X1", "Double Breasted One Button", "Double Breasted 2X1", "Double Breasted 6X1"] },
         replaceWith: "Semi-Peak Lapel" },
       { name: "Peak Lapel", factoryCode: "0002", img: "./assets/jacket-collar-new-peak-v4.jpg" },
@@ -79,17 +85,19 @@ const JACKET_CATALOG = {
     // Semi-Peak: Place Order refused 9 cm (00N5) on Avigdor's DB semi-peak
     // (DWNYP2611008, 2026-11-18) and listed only 6.5, 8.3 and 9.6 cm. So
     // Semi-Peak is Thin 6.5 / Standard 8.3 / Wide 9.6, no Extra Wide.
+    // Fish Mouth: given Semi-Notch's widths (2026-12-28), not yet proven at
+    // Place Order. If it refuses one, it lists the allowed sizes.
     options: [
       { name: "9 cm", displayName: "Standard", factoryCode: "00N5", img: "./assets/jacket-lapelwidth-new-9.jpg",
-        hiddenWhen: { collar: ["Peak Lapel", "Semi-Notch Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["8.9 cm", "8.3 cm"] },
+        hiddenWhen: { collar: ["Peak Lapel", "Semi-Notch Lapel", "Fish Mouth Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["8.9 cm", "8.3 cm"] },
       { name: "8.9 cm", displayName: "Standard", factoryCode: "00N4", img: "./assets/jacket-lapelwidth-new-9.jpg",
         onlyWhen: { collar: ["Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["9 cm", "8.3 cm"] },
       { name: "8.3 cm", displayName: "Standard", factoryCode: "00N2", img: "./assets/jacket-lapelwidth-new-9.jpg",
-        onlyWhen: { collar: ["Semi-Notch Lapel", "Semi-Peak Lapel"] }, replaceWith: ["9 cm", "8.9 cm"] },
+        onlyWhen: { collar: ["Semi-Notch Lapel", "Fish Mouth Lapel", "Semi-Peak Lapel"] }, replaceWith: ["9 cm", "8.9 cm"] },
       { name: "8 cm", displayName: "Thin", factoryCode: "00X6", img: "./assets/jacket-lapelwidth-new-8.jpg",
-        hiddenWhen: { collar: ["Semi-Notch Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["7.4 cm", "7.6 cm", "6.5 cm"] },
+        hiddenWhen: { collar: ["Semi-Notch Lapel", "Fish Mouth Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["7.4 cm", "7.6 cm", "6.5 cm"] },
       { name: "7.4 cm", displayName: "Thin", factoryCode: "00X3", img: "./assets/jacket-lapelwidth-new-8.jpg",
-        onlyWhen: { collar: ["Semi-Notch Lapel"] }, replaceWith: ["8 cm", "7.6 cm", "6.5 cm"] },
+        onlyWhen: { collar: ["Semi-Notch Lapel", "Fish Mouth Lapel"] }, replaceWith: ["8 cm", "7.6 cm", "6.5 cm"] },
       { name: "7.6 cm", displayName: "Thin", factoryCode: "00W9", img: "./assets/jacket-lapelwidth-new-8.jpg",
         onlyWhen: { collar: ["Shawl", "Arc Lapel"] }, replaceWith: ["8 cm", "7.4 cm", "6.5 cm"] },
       { name: "6.5 cm", displayName: "Thin", factoryCode: "00W6", img: "./assets/jacket-lapelwidth-new-8.jpg",
@@ -101,7 +109,7 @@ const JACKET_CATALOG = {
       { name: "9.6 cm", displayName: "Wide", factoryCode: "00Y2", img: "./assets/jacket-lapelwidth-new-10.jpg",
         onlyWhen: { collar: ["Semi-Peak Lapel"] }, replaceWith: ["10 cm", "9.7 cm", "11.4 cm"] },
       { name: "11 cm", displayName: "Extra Wide", factoryCode: "00S2", img: "./assets/jacket-lapelwidth-new-11.jpg",
-        hiddenWhen: { collar: ["Peak Lapel", "Semi-Notch Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["10.8 cm", "10 cm", "11.4 cm", "9.6 cm"] },
+        hiddenWhen: { collar: ["Peak Lapel", "Semi-Notch Lapel", "Fish Mouth Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["10.8 cm", "10 cm", "11.4 cm", "9.6 cm"] },
       { name: "10.8 cm", displayName: "Extra Wide", factoryCode: "00S1", img: "./assets/jacket-lapelwidth-new-11.jpg",
         onlyWhen: { collar: ["Peak Lapel"] }, replaceWith: ["11 cm", "10 cm", "11.4 cm"] },
       // Shawl has no 9.7-11 cm at the factory: its Wide is 11.4 cm.
@@ -3541,6 +3549,7 @@ const CLASSIC_SUIT_PRESET = {
         // The factory's nearest sizes to standard 9 cm for these lapels.
         "Peak Lapel": { lapelwidth: "8.9 cm" },
         "Semi-Notch Lapel": { lapelwidth: "8.3 cm" },
+        "Fish Mouth Lapel": { lapelwidth: "8.3 cm" },
       },
     },
   },
@@ -4061,6 +4070,7 @@ const CARD_NAME = {
   "Top Front Buttonhole Only": "Top Front",
   "Notch Lapel": "Notch",
   "Semi-Notch Lapel": "Semi-Notch",
+  "Fish Mouth Lapel": "Fish Mouth",
   "Peak Lapel": "Peak",
   "Semi-Peak Lapel": "Semi-Peak",
   "Shawl Collar": "Shawl",

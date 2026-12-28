@@ -11299,7 +11299,7 @@ function vestMatchJacketSame(key) {
 function vestMatchJacket(key) {
   const j = jacketDesigner.rawSelections();
   if (key === "collar") {
-    return { "Notch Lapel": "Notch Lapel", "Semi-Notch Lapel": "Notch Lapel", "Peak Lapel": "Peak Lapel", "Semi-Peak Lapel": "Peak Lapel", "Shawl": "Shawl Lapel" }[j.collar] || null;
+    return { "Notch Lapel": "Notch Lapel", "Semi-Notch Lapel": "Notch Lapel", "Fish Mouth Lapel": "Notch Lapel", "Peak Lapel": "Peak Lapel", "Semi-Peak Lapel": "Peak Lapel", "Shawl": "Shawl Lapel" }[j.collar] || null;
   }
   if (key === "lapelbuttonhole") {
     const lapel = vestDesigner.rawSelections().collar;
