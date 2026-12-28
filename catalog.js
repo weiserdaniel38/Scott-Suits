@@ -33,10 +33,8 @@ const JACKET_CATALOG = {
         replaceWith: "Semi-Peak Lapel" },
       // Fish mouth (Daniel's drawing, 2026-12-28): the lapel's top edge runs
       // straight out, level, under a narrow opening. Factory "Fish mouth"
-      // 0006. Follows Semi-Notch: not double breasted, same widths.
-      { name: "Fish Mouth Lapel", factoryCode: "0006", img: "./assets/jacket-collar-new-fishmouth.jpg",
-        hiddenWhen: { frontbutton: ["Double Breasted 6X2", "Double Breasted 4X2", "Double Breasted 6X3", "Double Breasted 4X1", "Double Breasted One Button", "Double Breasted 2X1", "Double Breasted 6X1"] },
-        replaceWith: "Semi-Peak Lapel" },
+      // 0006. Offered single and double breasted (Daniel, 2026-12-28).
+      { name: "Fish Mouth Lapel", factoryCode: "0006", img: "./assets/jacket-collar-new-fishmouth.jpg" },
       { name: "Peak Lapel", factoryCode: "0002", img: "./assets/jacket-collar-new-peak-v4.jpg" },
       { name: "Semi-Peak Lapel", factoryCode: "0004", img: "./assets/jacket-collar-new-semipeak-v4.jpg" },
       { name: "Shawl", displayName: "Shawl Collar", specName: "Shawl", factoryCode: "0005", img: "./assets/jacket-collar-new-shawl-v4.jpg" },
