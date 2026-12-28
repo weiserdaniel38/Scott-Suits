@@ -181,8 +181,9 @@
   // each time the whole animation plays. Every flake removes itself once it
   // has fallen. Since 2026-12-28 it follows the season's photo: snow in winter,
   // blossom petals in spring, a few leaves in autumn. Summer has
-  // sparkles instead ("some subtle sparkles or something for summer"): gold
-  // glints that twinkle where they are and drift up a little, like dust in sun.
+  // flecks of light instead ("subtle sparkles", then "more realistic like
+  // flecks of yellow bright light"): dust floating through the sunbeams,
+  // glowing as it catches the sun and dimming again.
   var FLAKE = "M12 1V23M2.5 6.5L21.5 17.5M2.5 17.5L21.5 6.5M9 3L12 6L15 3M9 21L12 18L15 21M3 10.5L7 9.2L6 5.2M21 13.5L17 14.8L18 18.8M3 13.5L7 14.8L6 18.8M21 10.5L17 9.2L18 5.2";
   var PETAL = "M12 2C18 7 18.5 15 12.6 22L12 20.6L11.4 22C5.5 15 6 7 12 2Z";
   var LEAF = "M12 23V5M12 1.5C17.5 6 19 13.5 12 19.5C5 13.5 6.5 6 12 1.5Z";
@@ -191,7 +192,6 @@
     spring: { shape: PETAL, names: ["petal"], size: 8, grow: 7, amount: 0.6, fade: 0.2 },
     autumn: { shape: LEAF, names: ["leaf", "leaf red"], size: 11, grow: 9, amount: 0.4, fade: 0.2 }
   };
-  var SPARKLE = "M12 0C12.7 8 16 11.3 24 12C16 12.7 12.7 16 12 24C11.3 16 8 12.7 0 12C8 11.3 11.3 8 12 0Z";
   var snow = document.createElement("div");
   snow.className = "landing-snow";
   snow.setAttribute("aria-hidden", "true");
@@ -202,7 +202,7 @@
     clearSnow();
     if (!snow.animate) return;
     var season = root.getAttribute("data-season");
-    if (season === "summer") { sparkle(); return; }
+    if (season === "summer") { sunDust(); return; }
     var fall = FALLS[season];
     if (!fall) return;
     var w = window.innerWidth, h = window.innerHeight, count = Math.round(Math.min(44, 16 + w / 45) * fall.amount);
@@ -228,22 +228,28 @@
     }
   }
 
-  function sparkle() {
-    var w = window.innerWidth, h = window.innerHeight, count = Math.round(Math.min(46, 20 + w / 55));
+  function sunDust() {
+    var w = window.innerWidth, h = window.innerHeight, count = Math.round(Math.min(90, 38 + w / 28));
     for (var n = 0; n < count; n++) {
-      var near = Math.random(), size = 6 + near * near * 11;
-      var glint = document.createElementNS(NS, "svg");
-      glint.setAttribute("viewBox", "0 0 24 24");
-      glint.style.cssText = "left:" + (n + Math.random()) / count * w + "px;top:" + (0.06 + Math.random() * 0.8) * h + "px;width:" + size + "px;height:" + size + "px;opacity:0";
-      make("path", { d: SPARKLE, "class": "glint" }, glint);
-      snow.appendChild(glint);
-      var side = (Math.random() - 0.5) * 24, rise = -(14 + Math.random() * 26), peak = 0.55 + near * 0.35, frames = [];
-      // two soft twinkles on the way up
-      [[0, 0, 0.4], [0.25, 1, 1], [0.5, 0.25, 0.65], [0.72, 0.8, 0.95], [1, 0, 0.4]].forEach(function (k) {
-        frames.push({ offset: k[0], opacity: k[1] * peak, transform: "translate(" + side * k[0] + "px," + rise * k[0] + "px) scale(" + k[2] + ")", easing: "ease-in-out" });
-      });
-      glint.animate(frames, { duration: 3200 + Math.random() * 1800, delay: Math.random() * 5000, fill: "backwards" })
-        .onfinish = glint.remove.bind(glint);
+      // mostly tiny bright flecks, a few big soft ones close to the eye
+      var close = Math.random() < 0.14, size = close ? 20 + Math.random() * 16 : 8 + Math.pow(Math.random(), 2) * 12;
+      var bright = close ? 0.4 + Math.random() * 0.2 : 0.75 + Math.random() * 0.25;
+      var fleck = document.createElement("i");
+      fleck.className = close ? "fleck close" : "fleck";
+      fleck.style.cssText = "left:" + (n + Math.random()) / count * w + "px;top:" + (0.04 + Math.random() * 0.86) * h + "px;width:" + size + "px;height:" + size * (close ? 1 : 0.55 + Math.random() * 0.45) + "px;opacity:0";
+      snow.appendChild(fleck);
+      // a slow wandering drift, down the way the sunbeams fall
+      var life = 4500 + Math.random() * 3500, dx = 16 + Math.random() * 40, dy = -12 + Math.random() * 44;
+      var bend = (Math.random() - 0.5) * 26, turns = 1 + Math.random() * 2, tilt = Math.random() * 180, phase = Math.random() * 6.28, frames = [];
+      for (var k = 0; k <= 16; k++) {
+        var f = k / 16, glow = 0.65 + 0.35 * Math.sin(phase + f * turns * 6.28);
+        frames.push({
+          opacity: bright * glow * Math.pow(Math.max(0, Math.sin(f * Math.PI)), 0.6),
+          transform: "translate(" + (dx * f + bend * Math.sin(f * 4)) + "px," + (dy * f + bend * 0.6 * Math.sin(f * 5 + phase) - bend * 0.6 * Math.sin(phase)) + "px) scale(" + (0.75 + glow * 0.35) + ") rotate(" + (tilt + f * 70) + "deg)"
+        });
+      }
+      fleck.animate(frames, { duration: life, delay: Math.random() * 4500, fill: "backwards" })
+        .onfinish = fleck.remove.bind(fleck);
     }
   }
 
