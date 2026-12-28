@@ -7948,14 +7948,14 @@ function isZoomCategory(key) {
 //   photographed piece, so the pattern can be judged. The solid felts' own
 //   `img` is already the best there is; returns null.
 // - Lining: LINING_ZOOM_MAP (catalog.js) points every lining at its own
-//   full-size square crop from the supplier catalog. A code with no entry
+//   full-size supplier photo (the whole piece for patterns). A code with no entry
 //   falls back to its grid image, same as Felt.
 // Both paths are a plain <img src> swap, no canvas involved -- unlike
 // upgradeFabricZoom, this can't fail with the file:// canvas-tainting
 // SecurityError described above, since nothing here ever touches a canvas.
 function zoomUpgradeSrc(catKey, code) {
   if (catKey === "lining" && typeof LINING_ZOOM_MAP !== "undefined" && LINING_ZOOM_MAP[code]) {
-    return LINING_ZOOM_MAP[code];
+    return LINING_ZOOM_MAP[code] + LINING_PHOTO_V;
   }
   if (catKey === "feltColor") {
     const felt = JACKET_CATALOG.feltColor.options.find((o) => o.name === code);
@@ -9438,8 +9438,13 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       if (cols === 3 && cards.length === 4 && !heads) continue; // never three and one
       set(cols, 0);
       const rows = new Set(cards.map((c) => c.offsetTop)).size;
-      const pic = Math.floor(Math.min((room - grid.offsetHeight) / rows, Math.min(...cards.map((c) => c.clientWidth)) - 8, 150));
-      if (pic > best.pic) best = { cols: cols, pic: pic };
+      const wide = Math.min(...cards.map((c) => c.clientWidth)) - 8;
+      const isLining = optionsEl.classList.contains("lining-list");
+      const pic = Math.floor(Math.min((room - grid.offsetHeight) / rows, isLining ? wide / 1.4 : wide, 150));
+      // Linings fill the card's width: the most cloth in view, but never a
+      // thin strip of it.
+      const score = isLining ? pic * Math.min(wide, pic * 1.6) : pic;
+      if (pic > 0 && score > (best.score || 0)) best = { cols: cols, pic: pic, score: score };
     }
     if (best.pic < (isFamily ? 30 : FIT_MIN)) best = heads ? { cols: 5, pic: 58 } : { cols: 3, pic: 96 };
     set(best.cols, best.pic);
@@ -10013,7 +10018,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // suit.) Falls back to the plain icon/name until a fabric is chosen.
     // This never touches opt itself (opt is a shared catalog object reused
     // by both jacket and pants), only local render variables.
-    let imgSrc = opt.img;
+    let imgSrc = opt.cardImg || opt.img; // cardImg: a wider picture for the card (linings)
     let gradientCss = null;
     if (opt.matchesFabric) {
       const fabricOpt = resolveFabricOption();
@@ -10254,7 +10259,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         card.className = "opt-card color-family-card";
         card.innerHTML =
           (fam.representativeImg
-            ? '<img class="opt-swatch family-swatch" src="' + fam.representativeImg + '" alt="' + fam.name + '">'
+            ? '<img class="opt-swatch family-swatch" src="' + (fam.cardImg || fam.representativeImg) + '" alt="' + fam.name + '">'
             : '<div class="opt-swatch family-swatch" style="background:' + fam.swatchHex + ';"></div>') +
           '<div class="opt-name">' + fam.name + "</div>" +
           '<div class="family-count">' + fam.options.length + " " + (cat.familyCountNoun || "shade") + (fam.options.length === 1 ? "" : "s") + "</div>";
@@ -10364,7 +10369,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         const card = document.createElement("div");
         card.className = "opt-card color-family-card";
         const swatchHtml = pt.representativeImg
-          ? '<img class="opt-swatch family-swatch" src="' + pt.representativeImg + '" alt="' + pt.name + '">'
+          ? '<img class="opt-swatch family-swatch" src="' + (pt.cardImg || pt.representativeImg) + '" alt="' + pt.name + '">'
           : '<div class="opt-swatch family-swatch" style="background:' + pt.swatchHex + ';"></div>';
         const optionNoun = cat.label.toLowerCase();
         card.innerHTML =
@@ -10416,7 +10421,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         // nothing.
         const famSwatchHtml =
           pt.name !== "Solid" && fam.representativeImg
-            ? '<img class="opt-swatch family-swatch" src="' + fam.representativeImg + '" alt="' + fam.name + '">'
+            ? '<img class="opt-swatch family-swatch" src="' + (fam.cardImg || fam.representativeImg) + '" alt="' + fam.name + '">'
             : '<div class="opt-swatch family-swatch" style="background:' + fam.swatchHex + ';"></div>';
         card.innerHTML =
           famSwatchHtml +
@@ -10710,6 +10715,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // their small grid on phones; every other step is one swipe row
     // (Daniel 2026-11-24: "everything besides the buttons and lining and
     // thread color should be scrolled horizontally").
+    // Linings: landscape pictures, edge to edge (option-list.css, .lining-list).
+    optionsEl.classList.toggle("lining-list", activeTab === "lining");
     optionsEl.classList.toggle("color-list", !!(cat.colorFamilies || cat.patternTypes || cat.colorFirst || cat.flatColorTiles));
     const gridId = ids.tabs + "OptGrid";
     // Default to the tab strip being expanded -- only the leaf-level shade

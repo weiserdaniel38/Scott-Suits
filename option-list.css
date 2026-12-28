@@ -132,3 +132,35 @@ html[data-brand="scott"] .protect-block.needs-choice .fulfill-choice:not(#ol#ol)
 .designer.stage-on .designer-grid .fabric-palette-grid > .opt-card.same-as-card:not(#ol) .opt-swatch{flex:0 0 34px;width:34px;height:34px;padding:0;}
 .designer.stage-on .designer-grid .options .fabric-palette-grid > .opt-card.fabric-tile:not(.same-as-card):not(#ol) .opt-name{color:inherit;}
 }
+
+/* Linings (both brands; Daniel, 2026-12-28: "show as much lining as possible
+   in the option cards"): landscape pictures of the whole photographed piece,
+   edge to edge. The pictures are 7:5 (scripts/make_lining_cards.py). */
+.designer .designer-grid .options.lining-list .opt-grid > .opt-card:not(#ol#ol#ol#ol) .opt-swatch{box-sizing:border-box;width:100%;max-width:none;height:auto;min-height:0;aspect-ratio:7/5;margin:0;padding:0;border-radius:0;object-fit:cover;background-size:cover;background-position:center;}
+.designer .designer-grid .options.lining-list .opt-grid > .opt-card:not(#ol#ol#ol#ol) .upload-swatch svg{width:34px;height:34px;}
+@media (max-width:760px){
+html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .options.lining-list .opt-grid.fit-grid > .opt-card:not(#ol#ol#ol#ol#ol) .opt-swatch{height:var(--fit-pic);aspect-ratio:auto;}
+}
+/* Full preview, computers: three across instead of four, so each is bigger. */
+@media (min-width:900px){
+.designer.stage-on .designer-grid .options.lining-list .opt-grid:not(#ol){grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+/* Full preview, phones: the picture fills the card instead of a small circle. */
+@media (max-width:899px){
+.designer.stage-on .designer-grid .options.lining-list .opt-grid:has(> .opt-card:nth-of-type(13)):not(#ol){grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+/* Phones: the counts ("54 lining fabrics") give their room to the pictures. */
+@media (max-width:760px){
+.designer:not(.stage-on) .designer-grid .options.lining-list .opt-grid.fit-grid .family-count:not(#ol#ol#ol){display:none;}
+}
+.designer .designer-grid .options.lining-list .opt-grid > .opt-card:not(#ol#ol#ol#ol) .upload-swatch{display:flex;align-items:center;justify-content:center;}
+/* "More options" now floats over the pictures: page colour behind the words. */
+html[data-brand="scott"] .designer:has(.options.lining-list) .wiz-more:not(#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol#ol){background:#F7F5F1 !important;padding:6px 14px;}
+/* The close-up on computers shows the whole photo too, not a square of it. */
+@media (min-width:761px){
+html #lightbox#lightbox .lightbox-frame.lightbox-frame-xl:has(> #lightboxImg[src*="lining-zoom-"]){width:auto;max-width:min(60vw,calc((100vh - 430px) * 1.43));}
+html #lightbox#lightbox .lightbox-frame.lightbox-frame-xl > #lightboxImg[src*="lining-zoom-"]{width:auto !important;height:auto !important;max-width:100%;max-height:calc(100vh - 430px);}
+}
+@media (max-width:760px){
+#lightbox#lightbox #lightboxImg[src*="lining-zoom-"]{width:min(86vw,50vh) !important;height:auto !important;}
+}

@@ -2884,6 +2884,20 @@ PANTS_CATALOG.fabric = {
 //   (+$80 on that suit). `uploadPhoto` makes the picker open a file chooser
 //   instead of the zoom view; `surchargeUsd` is added to that suit's price
 //   (see itemPriceUsd in main.js).
+// Option cards show the whole photographed piece of a patterned lining
+// (Daniel 2026-12-28: "show as much lining as possible in the option cards"):
+// lining-card-<code>.jpg, made by scripts/make_lining_cards.py. `img` stays the
+// square picture that paints the suit drawing. Solids have no pattern to show.
+const LINING_PHOTO_V = "?v=20261228full";
+LINING_PATTERN_TYPES.forEach((pt) => {
+  if (pt.name === "Solid") return;
+  const card = (src) => src && src.replace("/lining-", "/lining-card-") + LINING_PHOTO_V;
+  pt.cardImg = card(pt.representativeImg);
+  pt.colorFamilies.forEach((f) => {
+    f.cardImg = card(f.representativeImg);
+    f.options.forEach((o) => { o.cardImg = card(o.img); });
+  });
+});
 const LINING_MATCH_OPTION = { name: "Match Fabric", displayName: "Match Suit Fabric", specName: "Match Fabric", img: "./assets/match-fabric-color-icon.jpg", matchesFabric: true };
 const LINING_UPLOAD_OPTION = { name: "Customer's Own Photo", displayName: "Upload Your Own Photo (+$80)", img: "./assets/match-fabric-color-icon.jpg", uploadPhoto: true, surchargeUsd: 80 };
 JACKET_CATALOG.lining = {

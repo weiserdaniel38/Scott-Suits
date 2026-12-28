@@ -414,11 +414,11 @@ footer{padding:40px 32px;border-top:1px solid var(--line);text-align:center;colo
 /* Patterned felts: the close-up is the whole photographed piece (wider than
    tall), so the frame takes its shape instead of cutting it to a square. */
 @media(min-width:901px){
-  html #lightbox#lightbox .lightbox-frame.lightbox-frame-xl:has(> #lightboxImg[src*="jacket-feltzoom-"]){max-width:none;max-height:none;}
+  html #lightbox#lightbox .lightbox-frame.lightbox-frame-xl:has(> #lightboxImg:is([src*="jacket-feltzoom-"],[src*="lining-zoom-"])){max-width:none;max-height:none;}
   #lightbox #lightboxImg[src*="jacket-feltzoom-"]{width:min(60vw,calc((100vh - 430px) * 1.294)) !important;height:auto !important;aspect-ratio:1100/850;}
 }
 @media(max-width:900px){
-  html #lightbox#lightbox .lightbox-frame.lightbox-frame-xl:has(> #lightboxImg[src*="jacket-feltzoom-"]){max-width:none;max-height:none;}
+  html #lightbox#lightbox .lightbox-frame.lightbox-frame-xl:has(> #lightboxImg:is([src*="jacket-feltzoom-"],[src*="lining-zoom-"])){max-width:none;max-height:none;}
   #lightbox #lightboxImg[src*="jacket-feltzoom-"]{width:min(86vw,calc(50vh * 1.294)) !important;height:auto !important;aspect-ratio:1100/850;}
 }
 .lightbox-frame.zoomed{cursor:grab;}
