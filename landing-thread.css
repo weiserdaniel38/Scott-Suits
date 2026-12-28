@@ -36,6 +36,8 @@ html[data-brand="scott"] .hero-rule .lt-replay:focus-visible{outline:1px solid #
 .landing-snow .petal{fill:#F6D3D1;stroke:#E0AAA8;stroke-width:.8;}
 .landing-snow .leaf{fill:#CF9355;stroke:#9A6236;stroke-width:.9;}
 .landing-snow .leaf.red{fill:#A5524A;stroke:#7C3A36;}
-/* Summer sparkles: gold, so they show on the pale wall and on the cloth. */
-.landing-snow .glint{fill:#D9A441;stroke:none;}
+/* Summer: flecks of sunlight. Bright yellow in the middle, not white: on the
+   pale wall a white middle reads as a ring. */
+.landing-snow .fleck{position:absolute;border-radius:50%;background:radial-gradient(closest-side,#FFE43C 0 20%,rgba(255,220,48,.95) 32%,rgba(255,210,50,.5) 50%,rgba(255,203,56,.18) 74%,rgba(255,200,60,0));will-change:transform,opacity;}
+.landing-snow .fleck.close{background:radial-gradient(closest-side,rgba(255,232,120,.75),rgba(255,222,100,.5) 40%,rgba(255,210,80,.18) 72%,rgba(255,204,70,0));}
 body:is(.designing,.order-done-view) .landing-snow{display:none;}
