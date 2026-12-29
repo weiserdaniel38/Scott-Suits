@@ -99,3 +99,7 @@ html[data-brand="scott"] :is(.mcheck.is-block .mcheck-head,.admin-track-status.i
 html[data-brand="scott"] button.btn-ghost.ap-cancel:not(#dk){color:#F0917F !important;}
 html[data-brand="scott"] :is(.suit-preview-redraw-note,.mono-backdrop-note):not(#dk){color:var(--ivory-dim);}
 html[data-brand="scott"] :is(.admin-ship-factory,.admin-suit-redraw):not(#dk):hover{color:var(--ivory);}
+
+/* The filled main button: burgundy like Checkout, gold on the landing page */
+html[data-brand="scott"]:not(#dk){--cta-bg:#7F4C57;--cta-hover:#8F5A65;}
+html[data-brand="scott"] body.home-page:not(.designing):not(.order-done-view){--cta-bg:#ECCB93;--cta-hover:#F6DEB4;--cta-ink:#2A211A;}
