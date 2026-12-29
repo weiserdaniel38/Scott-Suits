@@ -52,12 +52,12 @@ for season in ("spring", "summer", "autumn"):
     Image.fromarray((out.clip(0, 1) * 255 + 0.5).astype("uint8")).save(
         f"assets/home/home-{season}-tall-dark.jpg", quality=86, optimize=True, progressive=True)
 
-# The logo for the same dark page: cream words, soft gold S and needle, as in his picture.
+# The logo for the same dark page: cream words, soft gold S, maroon needle.
 im = np.asarray(Image.open("assets/logo-full-burgundy.png").convert("RGBA")).astype(float)
 r, g, b = im[..., 0], im[..., 1], im[..., 2]
 needle = np.clip((b - g) / 20, 0, 1)[..., None]                    # wine: more blue than green
 gold = np.clip((r - b) / 40, 0, 1)[..., None] * (1 - needle)       # brown: far more red than blue
-cream, warm, rose = np.array([250, 241, 224.0]), np.array([236, 200, 146.0]), np.array([250, 226, 186.0])
+cream, warm, rose = np.array([250, 241, 224.0]), np.array([236, 200, 146.0]), np.array([181, 84, 98.0])
 alpha = np.clip(im[..., 3] / np.percentile(im[..., 3][im[..., 3] > 100], 60) * 255, 0, 255)
 rgb = cream * (1 - needle - gold) + warm * gold + rose * needle
 Image.fromarray(np.dstack([rgb, alpha]).round().astype("uint8"), "RGBA").save("assets/logo-full-dark.png", optimize=True)

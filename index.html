@@ -199,7 +199,7 @@
     var l=document.createElement("link");
     l.rel="preload";l.as="image";l.media=p[1];
     l.href="./assets/home/home-"+season+"-"+p[0]+".jpg?v="+tags[p[0]];
-    if(dark){if(p[0]==="wide")return;l.media="all";l.href="./assets/home/home-"+season+"-tall-dark.jpg?v="+(season==="winter"?"20261228gold":"20261228dark");}
+    if(dark){if(p[0]==="wide")return;l.media="all";l.href="./assets/home/home-"+season+"-tall-dark.jpg?v="+(season==="winter"?"20261228flake":"20261228dark");}
     document.head.appendChild(l);
   });
 })();
@@ -218,7 +218,7 @@
 <link rel="stylesheet" href="./option-list.css?v=20261228dark">
 <link rel="stylesheet" href="./landing-thread.css?v=20261228white">
 <!-- Dark mode, phones only: follows the phone's own setting. See dark.css. -->
-<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261228gold">
+<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261228maroon">
 </head>
 <body class="home-page">
 

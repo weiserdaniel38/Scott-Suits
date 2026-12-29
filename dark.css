@@ -24,14 +24,15 @@ html[data-brand="scott"]:not(#dk){
 html[data-brand="scott"] body:not(#dk){background-color:var(--ink);color:var(--ivory);}
 
 /* Logo: cream words, soft gold S (scripts/make_home_dark.py) */
-html[data-brand="scott"] :is(img.logo-mark,body > .wrap > header img){content:url("./assets/logo-full-dark.png?v=20261228gold");}
+html[data-brand="scott"] :is(img.logo-mark,body > .wrap > header img){content:url("./assets/logo-full-dark.png?v=20261228maroon");}
 
 /* === Landing page: Daniel's dark picture in winter ("Dark mode landing page",
    2026-12-28), the season photos with the lights down otherwise. Cream words,
-   gold buttons and lines, as he drew it. === */
-html[data-brand="scott"]:not(#dk#dk) body.home-page:not(.designing):not(.order-done-view){--ivory:#FBF1DD;--brass:#ECCB93;--brass-light:#F6DEB4;--brass-rgb:236,203,147;}
+   gold rule and logo; buttons and thread stay maroon (Daniel, same day:
+   "contrast color stay maroon on landing page"), lifted enough to read. === */
+html[data-brand="scott"]:not(#dk#dk) body.home-page:not(.designing):not(.order-done-view){--ivory:#FBF1DD;--brass:#B55462;--brass-light:#C8707D;--brass-rgb:181,84,98;}
 html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view){background:var(--ink);color:var(--ivory);}
-html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{background:var(--ink);border-image:url("./assets/home/home-winter-tall-dark.jpg?v=20261228gold") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
+html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{background:var(--ink);border-image:url("./assets/home/home-winter-tall-dark.jpg?v=20261228flake") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
 html[data-season="spring"][data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-spring-tall-dark.jpg?v=20261228dark");}
 html[data-season="summer"][data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-summer-tall-dark.jpg?v=20261228dark");}
 html[data-season="autumn"][data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-autumn-tall-dark.jpg?v=20261228dark");}
