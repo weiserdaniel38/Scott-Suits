@@ -2680,7 +2680,7 @@ function fabricDescription(pattern, colorGroup, hex) {
 // tier. Rule (Daniel, 2026-11-16): every suit clears at least $150 profit
 // over factory cost (CMT + 3.5 m of fabric) and the card fee. Tiers, in
 // price order: 0 up to $17/m $350 (Daniel 2026-11-17: keep $350 here, ~$130 profit is fine); 1 $20-27.5/m $410 (also Royal Blue Windowpane, $17/m, Daniel 2026-11-23);
-// 2 $28/m $415; 3 $30-36/m $445; 4 $38/m plus the $27/m DZZ stripes $450; 5 $39-42/m
+// 2 $28/m $415; 3 $30-36/m $450 (was $445; Daniel 2026-12-28); 4 $38/m plus the $27/m DZZ stripes $450; 5 $39-42/m
 // $475 (was $470; Daniel 2026-12-27); 6 $45/m $475. Keep the array in price order: the picker sorts by
 // tier index and a mixed-fabric suit takes the higher index. The admin's
 // "My Cost" switch (QA bar) shows the real cost. The price of an order item
@@ -2696,7 +2696,7 @@ const FABRIC_PRICE_TIERS = [
   { suitUsd: 350, jacketUsd: 275, pantsUsd: 150, vestAddonUsd: 125 }, // up to $17/m (Daniel keeps $350, ~$130 profit)
   { suitUsd: 410, jacketUsd: 320, pantsUsd: 150, vestAddonUsd: 135 }, // $20-27.5/m
   { suitUsd: 415, jacketUsd: 320, pantsUsd: 150, vestAddonUsd: 135 }, // $28/m
-  { suitUsd: 445, jacketUsd: 345, pantsUsd: 165, vestAddonUsd: 145 }, // $30-36/m
+  { suitUsd: 450, jacketUsd: 345, pantsUsd: 165, vestAddonUsd: 145 }, // $30-36/m
   { suitUsd: 450, jacketUsd: 345, pantsUsd: 165, vestAddonUsd: 145 }, // $38/m and the $27/m DZZ stripes
   { suitUsd: 475, jacketUsd: 360, pantsUsd: 180, vestAddonUsd: 150 }, // $39-42/m
   { suitUsd: 475, jacketUsd: 360, pantsUsd: 180, vestAddonUsd: 150 }, // $45/m

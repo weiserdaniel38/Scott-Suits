@@ -199,7 +199,7 @@
     var l=document.createElement("link");
     l.rel="preload";l.as="image";l.media=p[1];
     l.href="./assets/home/home-"+season+"-"+p[0]+".jpg?v="+tags[p[0]];
-    if(dark){if(p[0]==="wide")return;l.media="all";l.href="./assets/home/home-"+season+"-tall-dark.jpg?v="+(season==="winter"?"20261228gold":"20261228dark");}
+    if(dark){if(p[0]==="wide")return;l.media="all";l.href="./assets/home/home-"+season+"-tall-dark.jpg?v="+(season==="winter"?"20261228flake":"20261228dark");}
     document.head.appendChild(l);
   });
 })();
@@ -213,13 +213,13 @@
 <link rel="stylesheet" href="./glass.css?v=20261228dark">
 <link rel="stylesheet" href="./header.css?v=20261228dark">
 <link rel="stylesheet" href="./winter.css?v=20261228frost">
-<link rel="stylesheet" href="./no-pills.css?v=20261228dark">
+<link rel="stylesheet" href="./no-pills.css?v=20261229calm">
 <link rel="stylesheet" href="./suit-type-list.css?v=20261228dark">
 <link rel="stylesheet" href="./option-list.css?v=20261228dark">
 <link rel="stylesheet" href="./order-page.css?v=20261229fit">
 <link rel="stylesheet" href="./landing-thread.css?v=20261228white">
 <!-- Dark mode, phones only: follows the phone's own setting. See dark.css. -->
-<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261228gold">
+<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261229gold">
 </head>
 <body class="home-page">
 
@@ -386,6 +386,9 @@
       <div class="hero-eyebrow">Custom Tailoring, Considered</div>
       <h1>Custom-made suits, <em>from anywhere.</em></h1>
       <div class="hero-rule"></div>
+      <!-- Lowest suit price, kept in step with catalog.js by
+           updateMeasureFirstBtn() in main.js. -->
+      <p class="hero-price" id="heroPriceFrom" data-scott-only>Suits from $350</p>
       <div class="hero-cta">
         <!-- Hidden once design has actually started (see
              updateNavActionButtons() in main.js) -- same reasoning as the nav's
@@ -1484,10 +1487,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="./config.js?v=20261022protect"></script>
-<script src="./catalog.js?v=20261228pickrows"></script>
+<script src="./catalog.js?v=20261228price450"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261227fast"></script>
-<script src="./main.js?v=20261229fit"></script>
+<script src="./main.js?v=20261229onescreen"></script>
 <script src="./fit-quiz.js?v=20261225thigh"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
@@ -1495,7 +1498,7 @@
      Jacket questions; tap to see it big (Daniel, 2026-11-19). The old
      clickable "Interactive Jacket" mode is no longer offered. -->
 <script src="./jacket-studio.js?v=20261228tapzoom2"></script>
-<script src="./landing-thread.js?v=20261228round"></script>
+<script src="./landing-thread.js?v=20261229calm"></script>
 <!-- Pictures for the pages after the landing page: they wait until the
      landing page is up, then load so they are ready when needed. -->
 <script>
