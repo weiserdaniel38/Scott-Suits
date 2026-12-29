@@ -3,23 +3,23 @@
    buttons are plain burgundy words with a thin line under them, tags are plain
    words, and tabs and switches are words with a line under the chosen one.
    Loaded last; :not(#np...) only lifts these rules above the older ones.
-   Still pills on purpose: Checkout and Pay (.nav-cart-checkout-btn and
-   #submitOrderBtn), the buttons that sit on top of the camera and the
-   measuring videos, and the sliding "Show my suit" switch.
+   Checkout, Pay and the buttons over the camera and the measuring videos
+   followed on 2026-12-29 ("remove all pills"). Only the sliding "Show my
+   suit" switch keeps its round track, since that is what makes it a switch.
    A new button that sets border-radius:999px should be added to the list. */
 html[data-brand="scott"] :is(
   .btn-primary, .btn-ghost, .btn-google, .wiz-back, .wiz-more, .lightbox-confirm-btn,
   .nav-startover-btn, .nav-cta, .hiw-nav-btn, .suit-type-go, .back-to-families-btn,
   .preview-add-cart, .cart-item-measure, .checkout-measure-btn, .past-order-measure-btn, .past-order-reorder-btn,
   .tailor-card-choose, .meas-pro-btn, .meas-fix-save, .meas-fix-accept, .mcheck-fix, .mc-fix-btn, .mc-more,
-  .bs-friend, .tc-print, .editing-cart-notice, .admin-order-btn, .admin-redraw-cancel,
-  .contact-form button):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np){
+  .bs-friend, .ps-link-go, .tc-print, .editing-cart-notice, .admin-order-btn, .admin-redraw-cancel,
+  .contact-form button):not(#np#np#np#np){
   border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;
   -webkit-backdrop-filter:none;backdrop-filter:none;
   color:var(--brass);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
-html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.nav-cta,.admin-order-btn):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np)::before,
-html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.nav-cta,.admin-order-btn):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np)::after{content:none;}
-html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.btn-google,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.admin-order-btn,.preview-add-cart,.contact-form button):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np):is(:hover,:active){color:#8E6169;background:none;}
+html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.nav-cta,.admin-order-btn):not(#np#np#np#np)::before,
+html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.nav-cta,.admin-order-btn):not(#np#np#np#np)::after{content:none;}
+html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.btn-google,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.admin-order-btn,.preview-add-cart,.contact-form button):not(#np#np#np#np):is(:hover,:active){color:#8E6169;background:none;}
 /* How It Works: older rules here use !important */
 html[data-brand="scott"] #howItWorksStartBtn:not(#np#np#np#np){background:none !important;color:var(--brass) !important;}
 /* the line runs under the words only, not under a separate arrow */
@@ -27,11 +27,13 @@ html[data-brand="scott"] :is(#heroStartDesigningBtn,#heroMeasureFirstBtn,#howItW
 html[data-brand="scott"] :is(.wiz-more,.suit-type-go):not(#np#np#np#np){display:inline-block;}
 html[data-brand="scott"] :is(#heroStartDesigningBtn,#heroMeasureFirstBtn,#howItWorksStartBtn,.wiz-more,.suit-type-go):not(#np#np#np#np) span[aria-hidden]{display:inline-block;margin-left:10px;}
 html[data-brand="scott"] #addAnotherSuitBtn:not(#np#np#np#np){border:0;background:none;box-shadow:none;color:var(--brass);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
+/* the cart edit strip: only its button is underlined, not its labels */
+html[data-brand="scott"] .editing-cart-notice:not(#np#np#np#np#np){text-decoration:none;}
 /* the arrow inside a button takes the button's colour */
 html[data-brand="scott"] .hero-cta .btn-primary:not(#np#np#np#np#np) span[aria-hidden]{color:inherit;}
 /* line text buttons up with the edge of the page */
 html[data-brand="scott"] :is(.nav-startover-btn,.wiz-back,.suit-type-go):not(#np#np#np#np#np){padding-left:0;padding-right:0;}
-html[data-brand="scott"] .wiz-bar .wiz-next:not(:where(#submitOrderBtn)):not(#np#np#np#np#np){padding-left:14px;padding-right:0;}
+html[data-brand="scott"] .wiz-bar .wiz-next:not(#np#np#np#np#np){padding-left:14px;padding-right:0;}
 /* "More options" floats over the cards: a soft page-coloured glow keeps it readable */
 html[data-brand="scott"] .wiz-more:not(#np#np#np#np#np){text-shadow:0 0 4px var(--ink),0 0 8px var(--ink),0 0 12px var(--ink);}
 /* on phones "Choose" is only an arrow, so it needs no line */
@@ -81,3 +83,17 @@ html[data-brand="scott"] #measurementsSection :is(.body-scan-box,.fq-box) > .siz
 html[data-brand="scott"] #measurementsSection.meas-none-yet :is(.meas-hub-bar,.meas-hub-status b,.save-measurements-toggle,.meas-foot):not(#mh#mh#mh){display:none;}
 html[data-brand="scott"] #measurementsSection.meas-none-yet :is(.meas-intro,.meas-hub-status):not(#mh#mh#mh){text-align:center;align-items:center;}
 html[data-brand="scott"] #measurementsSection.meas-none-yet .meas-hub-status:not(#mh#mh#mh){margin:0 0 24px;}
+
+/* Checkout and Pay: the same underlined words, larger (Daniel, 2026-12-29: "remove all pills") */
+html[data-brand="scott"] .nav-cart-checkout-btn:not(#np#np#np#np#np){text-align:center;font-size:17px;}
+html[data-brand="scott"] #submitOrderBtn:not(#np#np#np#np#np){font-size:15px;}
+
+/* Words on top of the camera and the videos: a soft shadow keeps them readable */
+html[data-brand="scott"] :is(.bs-cam-bottom button,.meas-wiz-sound,.bs-checks span):not(#np#np#np#np){
+  background:none;border:0;border-radius:0;color:#fff;text-shadow:0 0 3px rgba(0,0,0,0.9),0 1px 8px rgba(0,0,0,0.8);}
+html[data-brand="scott"] :is(.bs-cam-bottom button,.meas-wiz-sound):not(#np#np#np#np){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;}
+html[data-brand="scott"] .qa-nav-show-btn:not(#np#np#np#np){border:0;border-radius:0;background:none;box-shadow:none;color:var(--brass);text-decoration:underline;text-underline-offset:4px;}
+/* Order page: "Add measurements / Design another suit" as plain links, no strip drawn around them */
+html[data-brand="scott"] #checkoutMeasureNotice:not(#np#np#np#np){background:none;border:0;border-radius:0;box-shadow:none;padding-left:0;padding-right:0;}
+html[data-brand="scott"] #checkoutMeasureNotice:not(#np#np#np#np) :is(button,a){padding-left:0;}
+html[data-brand="scott"] .cart-item-measure:not(#np#np#np#np#np){padding-left:0;padding-right:0;white-space:nowrap;}
