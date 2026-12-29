@@ -83,6 +83,9 @@ const JACKET_CATALOG = {
     // Semi-Peak: Place Order refused 9 cm (00N5) on Avigdor's DB semi-peak
     // (DWNYP2611008, 2026-11-18) and listed only 6.5, 8.3 and 9.6 cm. So
     // Semi-Peak is Thin 6.5 / Standard 8.3 / Wide 9.6, no Extra Wide.
+    // That is double breasted only. SINGLE breasted Semi-Peak refused 9.6 cm
+    // (00Y2) on Meir's one-button (DWNYP2612004, 2026-12-29) and listed 5.0,
+    // 6.5, 7.3, 8.3, 8.7 (arc), 9.0, 10.2 and 12 cm, so its Wide is 10.2.
     // Fish Mouth: the factory site offers only 6.0, 7.4, 8.6 and 9.5 cm
     // (Daniel's photo of the screen, 2026-12-28). So Fish Mouth is Thin 7.4 /
     // Standard 8.6 / Wide 9.5, no Extra Wide.
@@ -104,20 +107,22 @@ const JACKET_CATALOG = {
       { name: "6.5 cm", displayName: "Thin", factoryCode: "00W6", img: "./assets/jacket-lapelwidth-new-8.jpg",
         onlyWhen: { collar: ["Semi-Peak Lapel"] }, replaceWith: ["8 cm", "7.4 cm", "7.6 cm"] },
       { name: "10 cm", displayName: "Wide", factoryCode: "00N0", img: "./assets/jacket-lapelwidth-new-10.jpg",
-        hiddenWhen: { collar: ["Fish Mouth Lapel", "Peak Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["9.7 cm", "11.4 cm", "9.6 cm", "9.5 cm"] },
+        hiddenWhen: { collar: ["Fish Mouth Lapel", "Peak Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["9.7 cm", "11.4 cm", "9.6 cm", "10.2 cm", "9.5 cm"] },
       { name: "9.7 cm", displayName: "Wide", factoryCode: "00Y3", img: "./assets/jacket-lapelwidth-new-10.jpg",
-        onlyWhen: { collar: ["Peak Lapel"] }, replaceWith: ["10 cm", "11.4 cm", "9.6 cm", "9.5 cm"] },
+        onlyWhen: { collar: ["Peak Lapel"] }, replaceWith: ["10 cm", "11.4 cm", "9.6 cm", "10.2 cm", "9.5 cm"] },
       { name: "9.6 cm", displayName: "Wide", factoryCode: "00Y2", img: "./assets/jacket-lapelwidth-new-10.jpg",
-        onlyWhen: { collar: ["Semi-Peak Lapel"] }, replaceWith: ["10 cm", "9.7 cm", "11.4 cm", "9.5 cm"] },
+        onlyWhen: { collar: ["Semi-Peak Lapel"], frontbutton: ["Double Breasted 6X2", "Double Breasted 4X2", "Double Breasted 6X3", "Double Breasted 4X1", "Double Breasted One Button", "Double Breasted 2X1", "Double Breasted 6X1"] }, replaceWith: ["10.2 cm", "10 cm", "9.7 cm", "11.4 cm", "9.5 cm"] },
+      { name: "10.2 cm", displayName: "Wide", factoryCode: "00N8", img: "./assets/jacket-lapelwidth-new-10.jpg",
+        onlyWhen: { collar: ["Semi-Peak Lapel"], frontbutton: ["Single Breasted One Button", "Single Breasted Two Buttons", "Single Breasted Three Buttons"] }, replaceWith: ["9.6 cm", "10 cm", "9.7 cm", "11.4 cm", "9.5 cm"] },
       { name: "9.5 cm", displayName: "Wide", factoryCode: "00N6", img: "./assets/jacket-lapelwidth-new-10.jpg",
-        onlyWhen: { collar: ["Fish Mouth Lapel"] }, replaceWith: ["10 cm", "9.7 cm", "11.4 cm", "9.6 cm"] },
+        onlyWhen: { collar: ["Fish Mouth Lapel"] }, replaceWith: ["10 cm", "9.7 cm", "11.4 cm", "9.6 cm", "10.2 cm"] },
       { name: "11 cm", displayName: "Extra Wide", factoryCode: "00S2", img: "./assets/jacket-lapelwidth-new-11.jpg",
-        hiddenWhen: { collar: ["Peak Lapel", "Semi-Notch Lapel", "Fish Mouth Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["10.8 cm", "10 cm", "11.4 cm", "9.6 cm", "9.5 cm"] },
+        hiddenWhen: { collar: ["Peak Lapel", "Semi-Notch Lapel", "Fish Mouth Lapel", "Semi-Peak Lapel", "Shawl", "Arc Lapel"] }, replaceWith: ["10.8 cm", "10 cm", "11.4 cm", "9.6 cm", "10.2 cm", "9.5 cm"] },
       { name: "10.8 cm", displayName: "Extra Wide", factoryCode: "00S1", img: "./assets/jacket-lapelwidth-new-11.jpg",
         onlyWhen: { collar: ["Peak Lapel"] }, replaceWith: ["11 cm", "10 cm", "11.4 cm", "9.5 cm"] },
       // Shawl has no 9.7-11 cm at the factory: its Wide is 11.4 cm.
       { name: "11.4 cm", displayName: "Wide", factoryCode: "00S3", img: "./assets/jacket-lapelwidth-new-11.jpg",
-        onlyWhen: { collar: ["Shawl", "Arc Lapel"] }, replaceWith: ["10 cm", "11 cm", "9.7 cm", "9.6 cm", "9.5 cm"] },
+        onlyWhen: { collar: ["Shawl", "Arc Lapel"] }, replaceWith: ["10 cm", "11 cm", "9.7 cm", "9.6 cm", "10.2 cm", "9.5 cm"] },
     ],
   },
   lapelbuttonhole: {
