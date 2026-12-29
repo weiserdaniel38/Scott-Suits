@@ -4288,3 +4288,9 @@ html .designer-grid .fabric-palette-grid .cloth-tile.selected:not(#fit) > .opt-n
   #measWizard .meas-wiz-page:has(> .meas-wiz-options) .meas-wiz-option b:not(#dw#dw#dw){font-size:clamp(20px,2.9vh,28px);}
   #measWizard .meas-wiz-page:has(> .meas-wiz-options) .meas-wiz-option span:not(#dw#dw#dw){font-size:clamp(15px,1.9vh,18px);text-wrap:balance;}
 }
+
+/* The fabric picked on the Fabrics page, above "What are we building?" */
+.picked-fabric{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 16px;font-size:16px;color:var(--ivory);}
+.picked-fabric[hidden]{display:none;}
+.picked-fabric img{width:44px;height:44px;border-radius:6px;object-fit:cover;box-shadow:0 0 0 1px rgba(var(--ivory-rgb),.15);}
+.picked-fabric b{font-weight:500;}

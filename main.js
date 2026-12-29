@@ -19071,6 +19071,7 @@ function startOver() {
 // Over and returnHomeAfterOrder(); the cart and saved draft are left to the
 // caller.
 function clearDesignerAndForm() {
+  setPickedFabric(null);
   wishlistEditingId = null;
   wishlistEditingPreview = null;
   if (orderMeasureTarget) {
@@ -19475,17 +19476,43 @@ function chooseSuitType(type, level) {
   // A vest on its own starts straight on the vest designer.
   if (isVestOnlyType(currentSuitType)) {
     vestDesigner.resetToFirstTab();
+    usePickedFabric(vestDesigner);
     goToStep(suitTypeSection, vestSection);
     return;
   }
   // Pants on their own start straight on the pants designer.
   if (!hasJacketStep()) {
     pantsDesigner.resetToFirstTab();
+    usePickedFabric(pantsDesigner);
     goToStep(suitTypeSection, pantsSection);
     return;
   }
   jacketDesigner.resetToFirstTab();
+  usePickedFabric(jacketDesigner);
   goToStep(suitTypeSection, jacketSection);
+}
+// A fabric picked on the Fabrics page ("Design with this fabric" opens
+// ./?fabric=deep-navy, the fabric's name, never its code; see
+// openPickedFabric at the end of this file). It waits here until the
+// customer has said what they're making, then goes in as their Fabric
+// answer and the designer opens on the question after it.
+let pickedFabric = null;
+function setPickedFabric(opt) {
+  pickedFabric = opt;
+  const note = document.getElementById("pickedFabricNote");
+  if (!note) return;
+  note.hidden = !opt;
+  if (!opt) return;
+  note.querySelector("img").src = opt.img.replace("jacket-fabric-", "fabric-chip-").replace(/\.jpg$/, ".webp?v=2");
+  note.querySelector("b").textContent = opt.displayName;
+}
+function usePickedFabric(designer) {
+  if (!pickedFabric || designer.rawSelections().fabric) return;
+  // A preset with its own few fabrics may not offer this one: it asks as usual.
+  if (!designer.allowedFor("fabric").some((o) => o.name === pickedFabric.name)) return;
+  designer.setSelections({ fabric: pickedFabric.name });
+  const next = designer.keys.slice(designer.keys.indexOf("fabric") + 1).find((k) => designer.isShown(k) && !designer.isAutoSet(k));
+  if (next) designer.setActiveTab(next);
 }
 const chooseFullSuitBtn = document.getElementById("chooseFullSuitBtn");
 const chooseJacketOnlyBtn = document.getElementById("chooseJacketOnlyBtn");
@@ -19979,3 +20006,35 @@ if (setQaMyCostAllowed && currentIsAdmin) setQaMyCostAllowed(true);
 // A reload that lands back on the Preview page (see restoreDraft) fills it
 // in too.
 if (previewSection.classList.contains("active")) setTimeout(updateDesignPreviewPanel, 0);
+
+// Arriving from the Fabrics page with a fabric (see setPickedFabric). A suit
+// still being designed keeps every answer and only its fabric changes; a new
+// visit, or one whose suit is already in the cart, starts with "What are we
+// building?" and the fabric waiting.
+(function openPickedFabric() {
+  const slug = new URLSearchParams(location.search).get("fabric");
+  if (!slug) return;
+  const params = new URLSearchParams(location.search);
+  params.delete("fabric");
+  const rest = params.toString();
+  history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+  const opt = JACKET_CATALOG.fabric.options.find((o) => String(o.displayName || "").toLowerCase().replace(/[^a-z0-9]+/g, "-") === slug);
+  if (!opt || adminEditState || adminRemakeState || orderMeasureTarget) return;
+  const main = isVestOnlyType(currentSuitType) ? [vestSection, vestDesigner] : hasJacketStep() ? [jacketSection, jacketDesigner] : [pantsSection, pantsDesigner];
+  if (hadTabDraft && pendingCommitIndex === null && main[1].hasUserChoices() && main[1].allowedFor("fabric").some((o) => o.name === opt.name)) {
+    main[1].setSelections({ fabric: opt.name });
+    main[1].setActiveTab("fabric");
+    ALL_STEPS.forEach((el) => el.classList.remove("active"));
+    main[0].classList.add("active");
+    updateProcessBar();
+    scrollToStepTop(main[0]);
+    saveDraft();
+    return;
+  }
+  clearDesignerAndForm();
+  pendingCommitIndex = null;
+  editingCartIndex = null;
+  renderCartBar();
+  setPickedFabric(opt);
+  startDesigning();
+})();

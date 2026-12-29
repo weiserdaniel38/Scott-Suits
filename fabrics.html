@@ -34,17 +34,16 @@
 <!-- Linked from the nav "Fabrics" item. Uses the homepage's own stylesheet,
      nav and hero layout so it looks like the rest of the site; no main.js,
      so the nav buttons here are plain links back to the homepage. -->
-<link rel="stylesheet" href="./style.css?v=20261229cartsave2">
+<link rel="stylesheet" href="./style.css?v=20261229swatch2">
 <style>
-  a.navlink-btn,a.nav-cta,a.btn-primary{text-decoration:none;display:inline-flex;align-items:center;}
+  a.navlink-btn,a.nav-cta{text-decoration:none;display:inline-flex;align-items:center;}
   .logo-block a{display:block;}
-  .hero .fabric-about p.lead{max-width:500px;margin:0 0 14px;}
   .fabric-facts{max-width:760px;margin:0 auto;padding:40px 20px 56px;}
   .fabric-facts h2{font-size:1.5rem;margin:0 0 14px;}
   .fabric-facts ul{margin:0;padding-left:20px;line-height:1.6;}
   .fabric-facts li{margin:0 0 8px;}
-  .fabric-facts a{color:inherit;text-decoration:underline;}
 </style>
+<link rel="stylesheet" href="./fabrics-page.css?v=20261229swatch">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261227refresh"></script>
 <link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
@@ -69,23 +68,33 @@
 </nav>
 <script src="./header.js?v=20261228frost"></script>
 
-<section class="hero">
-  <div class="hero-photo">
-    <img class="hero-photo-fg" src="./assets/hero-collage.jpg?v=20261109burg2" alt="Wool fabric swatches, thread spool and tailor's shears on a table">
+<!-- Every fabric, shown by fabrics-page.js from catalog.js (the designer's own
+     list, prices and daily stock file). Tapping one opens it large with
+     "Design with this fabric", which starts the designer with it picked. -->
+<main class="fab" id="fabrics">
+  <header class="fab-head">
+    <h1>Our fabrics</h1>
+    <p>Tap a fabric to see it up close.</p>
+  </header>
+  <div class="fab-filters" id="fabFilters" hidden>
+    <div class="fab-row" id="fabPattern" role="group" aria-label="Pattern"></div>
+    <div class="fab-row" id="fabColor" role="group" aria-label="Color"></div>
   </div>
-  <div class="hero-grid">
-    <div class="hero-text">
-      <h1>Fine suiting fabrics, <em>made to last.</em></h1>
-      <div class="hero-rule"></div>
-      <div class="fabric-about">
-        <p class="lead">Fine wool for your suit, much of it from Italian mills. Soft, smooth and strong.</p>
-      </div>
-      <div class="hero-cta">
-        <a class="btn-primary" id="heroStartDesigningBtn" href="./">Start Designing <span aria-hidden="true">&rarr;</span></a>
-      </div>
-    </div>
+  <p class="fab-count" id="fabCount" aria-live="polite"></p>
+  <div id="fabGrid"></div>
+  <noscript><p>Please turn on JavaScript to see the fabrics.</p></noscript>
+</main>
+<dialog class="fab-view" id="fabView" aria-labelledby="fabViewName">
+  <button type="button" class="fab-close" id="fabClose" aria-label="Close">&times;</button>
+  <div class="fab-photo"><img id="fabViewImg" alt=""></div>
+  <div class="fab-info">
+    <h2 id="fabViewName"></h2>
+    <p id="fabViewDesc"></p>
+    <p class="fab-prices" id="fabViewPrice"></p>
+    <a class="btn-primary" id="fabDesign" href="./">Design with this fabric<span aria-hidden="true">&rarr;</span></a>
+    <div class="fab-step"><button type="button" id="fabPrev">&larr; Previous</button><button type="button" id="fabNext">Next &rarr;</button></div>
   </div>
-</section>
+</dialog>
 
 <section class="fabric-facts" aria-labelledby="fabricFactsTitle">
   <h2 id="fabricFactsTitle">Fabric facts</h2>
@@ -97,5 +106,9 @@
   </ul>
 </section>
 <footer><span class="footer-more"><a href="./#how-it-works" style="color:inherit;">How It Works</a> · <a href="./fabrics.html" style="color:inherit;">Fabrics</a></span><span class="footer-sep"> · </span><a href="./faq.html" style="color:inherit;">FAQ</a> · <a href="./contact.html" style="color:inherit;">Contact</a> · <a href="https://www.instagram.com/scott_suits/" target="_blank" rel="noopener" style="color:inherit;white-space:nowrap;"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" stroke="none"/></svg>Follow us on Instagram</a> · <a href="./privacy.html" style="color:inherit;">Privacy Policy</a></footer>
+<script src="./config.js?v=20261022protect"></script>
+<!-- Same address as on index.html, so a phone that has it doesn't load it again. -->
+<script src="./catalog.js?v=20261228price450"></script>
+<script src="./fabrics-page.js?v=20261229swatch"></script>
 </body>
 </html>
