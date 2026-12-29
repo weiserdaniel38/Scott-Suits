@@ -15541,9 +15541,10 @@ function editedSuitPreviewId() {
 // Opens the jacket designer on its first tab, from whatever page is showing
 // (same "scroll up before hiding" swap as goToCheckout above).
 function showDesignerForEditing() {
-  // Pants on their own open on the pants designer.
-  const designer = hasJacketStep() ? jacketDesigner : pantsDesigner;
-  const section = hasJacketStep() ? jacketSection : pantsSection;
+  // Pants on their own open on the pants designer, a vest on the vest's.
+  const vestOnly = isVestOnlyType(currentSuitType);
+  const designer = hasJacketStep() ? jacketDesigner : vestOnly ? vestDesigner : pantsDesigner;
+  const section = hasJacketStep() ? jacketSection : vestOnly ? vestSection : pantsSection;
   designer.resetToFirstTab();
   const swap = () => {
     ALL_STEPS.forEach((el) => el.classList.remove("active"));
@@ -15560,6 +15561,62 @@ function showDesignerForEditing() {
   }
 }
 
+// "Save" on the "Editing Suit N" strip (Daniel, 2026-12-29): the suit goes back
+// into its cart slot as it is now, from any page, and the customer stays where
+// they are. The strip then says "Saved" with a View cart link until something
+// changes. savedCartEdit is what the suit looked like when it was saved.
+var savedCartEdit = null;
+function cartEditFingerprint() {
+  const fields = {};
+  activeMeasurements().forEach((m) => {
+    const el = document.getElementById("m_" + m.id);
+    fields[m.id] = el ? el.value : "";
+  });
+  return JSON.stringify([
+    editingCartIndex, currentSuitType, currentLevel,
+    hasJacketStep() ? [jacketDesigner.getSelections(), jacketDesigner.getTexts(), jacketDesigner.getLiningPhoto()] : null,
+    hasPantsStep() ? [pantsDesigner.getSelections(), pantsDesigner.getTexts()] : null,
+    hasVestInOrder(currentSuitType) ? vestDesigner.getSelections() : null,
+    fields, measureExtras(),
+  ]);
+}
+function saveCartEdit() {
+  const item = editingCartIndex !== null ? cartItems[editingCartIndex] : null;
+  if (!item || editingCartIndex !== pendingCommitIndex) return;
+  const missing = []
+    .concat(hasJacketStep() ? jacketDesigner.missingLabels() : [])
+    .concat(hasVestInOrder(currentSuitType) ? vestDesigner.missingLabels() : [])
+    .concat(hasPantsStep() ? pantsDesigner.missingLabels() : []);
+  if (missing.length) {
+    alert("Select an option for: " + missing.join(", "));
+    return;
+  }
+  // A suit still waiting for its measurements can be saved without them,
+  // unless some are being typed in right now. One that has them never loses
+  // them: a wrong or empty field is pointed out instead.
+  const onMeasurements = measurementsSection.classList.contains("active");
+  const measureLater = itemNeedsMeasurements(item) &&
+    (onMeasurements ? designerMeasurementsEmpty() : collectMeasurements().missing.length > 0);
+  if (!commitCurrentSuitToCart({ measureLater })) return;
+  const saved = cartItems[editingCartIndex];
+  editingCartPreview = saved.previewId ? { spec: currentDesignSpec(), previewId: saved.previewId } : null;
+  savedCartEdit = cartEditFingerprint();
+  updateEditingCartNotice();
+}
+(function initCartEditStrip() {
+  const save = document.getElementById("editingCartSaveBtn");
+  const view = document.getElementById("editingCartViewBtn");
+  if (save) save.addEventListener("click", saveCartEdit);
+  if (view) {
+    view.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const dropdown = document.getElementById("cartDropdown");
+      const iconBtn = document.getElementById("cartIconBtn");
+      if (dropdown && dropdown.hidden && iconBtn) iconBtn.click();
+    });
+  }
+})();
+
 // "Editing Suit N" strip under the progress bar, on the design pages only,
 // and the Measurements page's add button worded as saving changes.
 function updateEditingCartNotice() {
@@ -15567,10 +15624,18 @@ function updateEditingCartNotice() {
   const notice = document.getElementById("editingCartNotice");
   if (notice) {
     const active = document.querySelector(".step.active");
-    const onDesignPage = [jacketSection, pantsSection, previewSection, measurementsSection].includes(active);
+    const onDesignPage = [jacketSection, vestSection, pantsSection, previewSection, measurementsSection].includes(active);
     notice.hidden = !(editing && onDesignPage);
     const tag = document.getElementById("editingCartTag");
-    if (tag && editing) tag.textContent = "Editing Suit " + (editingCartIndex + 1);
+    if (!editing) savedCartEdit = null;
+    const saved = editing && savedCartEdit !== null && savedCartEdit === cartEditFingerprint();
+    if (tag && editing) tag.textContent = (saved ? "Suit " : "Editing Suit ") + (editingCartIndex + 1);
+    const save = document.getElementById("editingCartSaveBtn");
+    const done = document.getElementById("editingCartSaved");
+    // The admin's own order bars have their save button.
+    const adminBar = !!adminEditState || !!adminRemakeState;
+    if (save) save.hidden = saved || adminBar;
+    if (done) done.hidden = !saved || adminBar;
   }
   updateSamePreviousMeasurementsBanner();
   const addBtn = document.getElementById("addAnotherSuitBtn");
