@@ -4265,3 +4265,24 @@ html .designer-grid .fabric-palette-grid .cloth-tile.selected:not(#fit) > .opt-n
   .designer-grid .fabric-palette-grid:has(.cloth-tile){gap:14px 10px;}
   html .designer-grid .fabric-palette-grid .cloth-tile:not(#fit) > .opt-name{font-size:10px;}
 }
+
+/* The measuring pages on a computer (Daniel, 2026-12-29: "These dimensions
+   don't make sense on desktop"). They were the phone column at the top of an
+   empty screen: now the page sits in the middle, wider and in larger type, and
+   the X, progress line and Back / Next span the window. */
+@media (min-width:900px){
+  #measWizard :is(.meas-wiz-top,.meas-wiz-nav,.meas-wiz-progress){max-width:none;}
+  #measWizard .meas-wiz-top{padding:20px 32px 14px;}
+  #measWizard .meas-wiz-progress{width:100%;border-radius:0;}
+  #measWizard .meas-wiz-nav{padding:16px 32px 20px;}
+  #measWizard:has(.meas-wiz-options) .meas-wiz-nav{border-top-color:transparent;}
+  #measWizard .meas-wiz-body{display:flex;flex-direction:column;}
+  #measWizard .meas-wiz-page{width:100%;max-width:720px;margin:auto;padding:32px 24px;}
+  #measWizard .meas-wiz-page:has(> .meas-wiz-options){max-width:980px;text-align:center;}
+  #measWizard .meas-wiz-page:not(.meas-list-page) > .meas-wiz-q:not(#dw#dw){font-size:30px !important;line-height:1.2;}
+  #measWizard .meas-wiz-page:has(> .meas-wiz-options) .meas-wiz-eyebrow:not(#dw#dw#dw){font-size:15px;margin-bottom:16px;}
+  #measWizard .meas-wiz-page:has(> .meas-wiz-options) .meas-wiz-q:not(#dw#dw#dw){font-size:clamp(32px,4.4vh,42px) !important;line-height:1.15;margin-bottom:clamp(24px,5vh,52px);}
+  #measWizard .meas-wiz-page:has(> .meas-wiz-options) .meas-wiz-option{align-items:center;text-align:center;gap:10px;padding:clamp(20px,3.8vh,38px) 24px;}
+  #measWizard .meas-wiz-page:has(> .meas-wiz-options) .meas-wiz-option b:not(#dw#dw#dw){font-size:clamp(20px,2.9vh,28px);}
+  #measWizard .meas-wiz-page:has(> .meas-wiz-options) .meas-wiz-option span:not(#dw#dw#dw){font-size:clamp(15px,1.9vh,18px);text-wrap:balance;}
+}
