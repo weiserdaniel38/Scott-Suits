@@ -199,7 +199,7 @@
     var l=document.createElement("link");
     l.rel="preload";l.as="image";l.media=p[1];
     l.href="./assets/home/home-"+season+"-"+p[0]+".jpg?v="+tags[p[0]];
-    if(dark){if(p[0]==="wide")return;l.media="all";l.href="./assets/home/home-"+season+"-tall-dark.jpg?v="+(season==="winter"?"20261228gold":"20261228dark");}
+    if(dark){if(p[0]==="wide")return;l.media="all";l.href="./assets/home/home-"+season+"-tall-dark.jpg?v="+(season==="winter"?"20261228flake":"20261228dark");}
     document.head.appendChild(l);
   });
 })();
@@ -208,7 +208,7 @@
 <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/jost-400.woff2?v=1" crossorigin>
 <link rel="stylesheet" href="./style.css?v=20261229words">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="./brand.js?v=20261227refresh"></script>
+<script src="./brand.js?v=20261229fit"></script>
 <link rel="stylesheet" href="./brand.css?v=20261227felt">
 <link rel="stylesheet" href="./glass.css?v=20261228dark">
 <link rel="stylesheet" href="./header.css?v=20261228dark">
@@ -216,9 +216,10 @@
 <link rel="stylesheet" href="./no-pills.css?v=20261229words">
 <link rel="stylesheet" href="./suit-type-list.css?v=20261228dark">
 <link rel="stylesheet" href="./option-list.css?v=20261228dark">
+<link rel="stylesheet" href="./order-page.css?v=20261229fit">
 <link rel="stylesheet" href="./landing-thread.css?v=20261228white">
 <!-- Dark mode, phones only: follows the phone's own setting. See dark.css. -->
-<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261229words">
+<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261229gold">
 </head>
 <body class="home-page">
 
@@ -927,6 +928,10 @@
     <div class="wiz-progress" id="persProgress"></div>
     <div class="wiz-status"><div class="wiz-cheer"></div><button type="button" class="wiz-pct" data-stage="pers" title="Go to what&rsquo;s left"></button></div>
   </div>
+  <!-- Everything on this page fits one screen (order-page.css): details on
+       the left, protection / promo / total beside them on wide screens and
+       under them on phones. -->
+  <div class="order-main">
   <!-- Ship to me (flat shipping + sales tax at checkout) or pick up in
        store (no shipping, no tax). Read by fulfillmentChoice() in main.js;
        the price under "Ship to me" comes from SHIPPING_FLAT_USD in config.js. -->
@@ -934,12 +939,12 @@
     <label class="fulfill-option">
       <input type="radio" name="fulfillment" value="ship" checked>
       <span class="fulfill-title">Ship to me</span>
-      <span class="fulfill-sub" id="fulfillShipSub">Shipping + sales tax added at checkout</span>
+      <span class="fulfill-sub" id="fulfillShipSub">Plus shipping and tax</span>
     </label>
     <label class="fulfill-option">
       <input type="radio" name="fulfillment" value="pickup">
-      <span class="fulfill-title">Pick up in store in Clifton, NJ</span>
-      <span class="fulfill-sub">No shipping, no tax.</span>
+      <span class="fulfill-title">Pick up in store</span>
+      <span class="fulfill-sub">Clifton, NJ. <span class="of-long">No shipping, no tax.</span><span class="of-short">No tax.</span></span>
     </label>
   </div>
   <!-- Suits added to the cart before measuring (see
@@ -950,47 +955,49 @@
   </div>
 
   <div class="pers-grid">
-    <div class="measure-field pers-full">
+    <div class="measure-field pers-full of-name">
       <label for="customerName">Full name</label>
       <div class="measure-input-wrap"><input type="text" id="customerName" placeholder="Full name" autocomplete="name"></div>
     </div>
-    <div class="measure-field">
+    <div class="measure-field of-phone">
       <label for="customerPhone">Phone number</label>
       <div class="measure-input-wrap"><input type="tel" id="customerPhone" placeholder="Phone number" autocomplete="tel"></div>
     </div>
-    <div class="measure-field">
+    <div class="measure-field of-email">
       <label for="customerEmail">Email</label>
       <div class="measure-input-wrap"><input type="email" id="customerEmail" placeholder="Email address" autocomplete="email"></div>
     </div>
     <p class="email-promise pers-email-promise">We'll only email you about your order, never marketing.</p>
     <div class="pers-ship-fields" id="shipAddressFields">
-    <div class="measure-field pers-full address-field-with-suggestions">
+    <div class="measure-field pers-full address-field-with-suggestions of-street">
       <label for="shippingAddress1">Street address</label>
-      <div class="measure-input-wrap"><input type="text" id="shippingAddress1" placeholder="Start typing your address..." autocomplete="address-line1"></div>
+      <div class="measure-input-wrap"><input type="text" id="shippingAddress1" placeholder="Street address" autocomplete="address-line1"></div>
       <div class="address-suggestions" id="addressSuggestions"></div>
     </div>
-    <div class="measure-field pers-full">
-      <label for="shippingAddress2">Apt, suite, etc. (optional)</label>
-      <div class="measure-input-wrap"><input type="text" id="shippingAddress2" placeholder="Apt, suite, unit, etc." autocomplete="address-line2"></div>
+    <div class="measure-field pers-full of-apt">
+      <label for="shippingAddress2">Apt (optional)</label>
+      <div class="measure-input-wrap"><input type="text" id="shippingAddress2" placeholder="Apt, suite" autocomplete="address-line2"></div>
     </div>
-    <div class="measure-field">
+    <div class="measure-field of-city">
       <label for="shippingCity">City</label>
       <div class="measure-input-wrap"><input type="text" id="shippingCity" placeholder="City" autocomplete="address-level2"></div>
     </div>
-    <div class="measure-field">
+    <div class="measure-field of-state">
       <label for="shippingState">State / Province</label>
       <div class="measure-input-wrap"><input type="text" id="shippingState" placeholder="State" autocomplete="address-level1"></div>
     </div>
-    <div class="measure-field">
+    <div class="measure-field of-zip">
       <label for="shippingZip">ZIP / Postal code</label>
       <div class="measure-input-wrap"><input type="text" id="shippingZip" placeholder="ZIP code" autocomplete="postal-code"></div>
     </div>
-    <div class="measure-field">
+    <div class="measure-field of-country">
       <label for="shippingCountry">Country</label>
       <div class="measure-input-wrap"><input type="text" id="shippingCountry" placeholder="Country" autocomplete="country-name" value="United States"></div>
     </div>
     </div>
   </div>
+  </div>
+  <div class="order-side">
   <!-- Alteration Protection: the customer must pick Yes or No before
        paying. No asks "Are you sure?" first (alterationConfirmOverlay).
        Price is ALTERATION_PROTECTION_USD in config.js; see
@@ -1000,13 +1007,13 @@
     <div class="fulfill-choice" role="radiogroup" aria-label="Alteration Protection">
       <label class="fulfill-option">
         <input type="radio" name="alterationProtection" value="yes">
-        <span class="fulfill-title">Yes, protect my suit</span>
-        <span class="fulfill-sub" id="alterationYesSub">$100 &middot; three free alterations</span>
+        <span class="fulfill-title">Yes, protect it</span>
+        <span class="fulfill-sub" id="alterationYesSub">$100 &middot; 3 free alterations</span>
       </label>
       <label class="fulfill-option">
         <input type="radio" name="alterationProtection" value="no">
         <span class="fulfill-title">No thanks</span>
-        <span class="fulfill-sub">Any alterations are at my own cost</span>
+        <span class="fulfill-sub">Alterations at my cost</span>
       </label>
     </div>
   </div>
@@ -1016,7 +1023,7 @@
   <div class="promo-block" id="promoBlock" hidden>
     <label for="promoCodeInput">Promo code</label>
     <div class="promo-row">
-      <div class="measure-input-wrap"><input type="text" id="promoCodeInput" placeholder="Enter code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
+      <div class="measure-input-wrap"><input type="text" id="promoCodeInput" placeholder="Promo code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
       <button type="button" class="btn-ghost promo-apply" id="promoApplyBtn">Apply</button>
     </div>
     <p class="promo-msg" id="promoMsg" hidden></p>
@@ -1025,6 +1032,7 @@
   <div class="admin-order" id="adminOrderWrap" hidden>
     <p><strong>Admin</strong> You're signed in as the shop admin.</p>
     <button type="button" class="admin-order-btn" id="adminNoPayBtn">Place order without payment</button>
+  </div>
   </div>
   <div class="measure-actions wiz-bar meas-bar">
     <button type="button" class="wiz-back" id="backToMeasurementsBtn">&larr; Back</button>
@@ -1482,7 +1490,7 @@
 <script src="./catalog.js?v=20261228price450"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261227fast"></script>
-<script src="./main.js?v=20261229calm"></script>
+<script src="./main.js?v=20261229onescreen"></script>
 <script src="./fit-quiz.js?v=20261225thigh"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
