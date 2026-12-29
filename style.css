@@ -4294,3 +4294,21 @@ html .designer-grid .fabric-palette-grid .cloth-tile.selected:not(#fit) > .opt-n
 .picked-fabric[hidden]{display:none;}
 .picked-fabric img{width:44px;height:44px;border-radius:6px;object-fit:cover;box-shadow:0 0 0 1px rgba(var(--ivory-rgb),.15);}
 .picked-fabric b{font-weight:500;}
+
+/* The X in every round close button is drawn as two lines through the exact middle of the circle.
+   The typed × sits wherever each phone's font puts it, which was low and to the left (Daniel, 2026-12-29). */
+:is(#lightbox .lightbox-close,.how-it-works-close,.studio-sheet-close,.suit-reveal-close,.suit-pic-viewer-close,.suit-peek-close){--x:15px;font-size:0 !important;}
+:is(.studio-sheet-close,.suit-peek-close){position:relative;}
+:is(.suit-pic-viewer-close,.suit-peek-close){--x:19px !important;}
+#lightbox .lightbox-close::before,#lightbox .lightbox-close::after,
+.how-it-works-close::before,.how-it-works-close::after,
+.studio-sheet-close::before,.studio-sheet-close::after,
+.suit-reveal-close::before,.suit-reveal-close::after,
+.suit-pic-viewer-close::before,.suit-pic-viewer-close::after,
+.suit-peek-close::before,.suit-peek-close::after{content:"";position:absolute;top:50%;left:50%;width:var(--x);height:0;border-top:1.5px solid currentColor;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none;}
+#lightbox .lightbox-close::after,
+.how-it-works-close::after,
+.studio-sheet-close::after,
+.suit-reveal-close::after,
+.suit-pic-viewer-close::after,
+.suit-peek-close::after{transform:translate(-50%,-50%) rotate(-45deg);}
