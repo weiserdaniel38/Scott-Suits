@@ -21,6 +21,8 @@ body:has(> #personalInfoSection.active) > :is(footer,#scrollSlack):not(#op#op){d
 #personalInfoSection :is(.meas-intro,.protect-block) h3:not(#op#op){font-size:16px !important;line-height:1.25;margin:0 0 var(--of-gap);}
 #personalInfoSection .meas-intro:not(#op){margin:var(--of-block) 0 0;}
 #personalInfoSection .protect-block:not(#op){margin:var(--of-block) 0 0;}
+/* the disclaimer: full-strength ink, one line on a phone */
+#personalInfoSection .protect-note{margin:0 0 var(--of-gap);font-size:13.5px;line-height:1.3;font-weight:500;color:var(--ivory);}
 
 /* fields */
 #personalInfoSection .pers-grid:not(#op){grid-template-columns:repeat(6,1fr);gap:var(--of-gap);margin:0;}
@@ -68,6 +70,7 @@ body:has(> #personalInfoSection.active) > :is(footer,#scrollSlack):not(#op#op){d
   #personalInfoSection .of-short{display:inline;}
   #personalInfoSection .fulfill-choice:not(#op#op){gap:0 4px;}
   #personalInfoSection .fulfill-option:not(#op#op#op){padding-left:25px;}
+  #personalInfoSection .protect-note{font-size:clamp(11.5px,3.25vw,13px);margin-bottom:2px;}
   #personalInfoSection .fulfill-title{font-size:13.5px;letter-spacing:0.04em;}
   #personalInfoSection .fulfill-sub:not(#op#op){font-size:12px;letter-spacing:0;}
   #personalInfoSection :is(.meas-intro,.protect-block) h3:not(#op#op){font-size:14.5px !important;margin-bottom:3px;}

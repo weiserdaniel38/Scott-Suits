@@ -216,7 +216,7 @@
 <link rel="stylesheet" href="./no-pills.css?v=20261229cartsave2">
 <link rel="stylesheet" href="./suit-type-list.css?v=20261228dark">
 <link rel="stylesheet" href="./option-list.css?v=20261228dark">
-<link rel="stylesheet" href="./order-page.css?v=20261229fit">
+<link rel="stylesheet" href="./order-page.css?v=20261229cover">
 <link rel="stylesheet" href="./landing-thread.css?v=20261228white">
 <!-- Dark mode, phones only: follows the phone's own setting. See dark.css. -->
 <link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261229nopills">
@@ -1007,7 +1007,8 @@
        alterationChoice() in main.js. -->
   <div class="protect-block" id="alterationBlock">
     <h3>Alteration Protection</h3>
-    <div class="fulfill-choice" role="radiogroup" aria-label="Alteration Protection">
+    <p class="protect-note" id="protectNote">Wrong measurements are not covered without protection.</p>
+    <div class="fulfill-choice" role="radiogroup" aria-label="Alteration Protection" aria-describedby="protectNote">
       <label class="fulfill-option">
         <input type="radio" name="alterationProtection" value="yes">
         <span class="fulfill-title">Yes, protect it</span>
