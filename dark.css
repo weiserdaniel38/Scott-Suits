@@ -4,6 +4,8 @@
    the screen is phone sized. Tablets and computers never get it, and it comes
    and goes by itself when the phone switches at sunset. Scott's Suits only:
    S.W. Atelier is dark already.
+   Accents are gold on every page (Daniel, 2026-12-28: "do gold all across
+   site"), burgundy stays the light mode accent.
    Loaded last. Most pages follow the tokens in the first rule; the rest of the
    file is for the places with a fixed light colour. The :not(#dk...) only lifts
    these rules above the older ones. NEW DRAWINGS: black lines on white paper
@@ -12,11 +14,11 @@
 html[data-brand="scott"]:not(#dk){
   --ink:#1C1A18;--ink-rgb:28,26,24;
   --ivory:#EDE6DC;--ivory-rgb:237,230,220;--ivory-dim:rgba(237,230,220,0.72);
-  --brass:#D6A7AF;--brass-light:#E2BDC3;--brass-rgb:214,167,175;--oxblood:#D6A7AF;
+  --brass:#ECCB93;--brass-light:#F6DEB4;--brass-rgb:236,203,147;--oxblood:#ECCB93;
   --line:rgba(237,230,220,0.16);--card-tint:rgba(237,230,220,0.05);
   --surface:#272421;--surface-rgb:39,36,33;
   --hair:#3B3733;--soft:#B3AAA0;--home-gold:#C69A62;
-  --card-solid:#242120;--card-edge:rgba(214,167,175,0.28);--card-drop:none;
+  --card-solid:#242120;--card-edge:rgba(236,203,147,0.26);--card-drop:none;
   --glass-fill:#272421;--glass-fill-strong:#2E2A27;--glass-panel:#23201E;--glass-edge:rgba(237,230,220,0.12);
   --glass-shine:0 0 0 transparent;--glass-drop:0 10px 30px rgba(0,0,0,0.35);--glass-drop-big:0 30px 80px rgba(0,0,0,0.6);
   --glass-dark:#7C4A54;
@@ -24,13 +26,12 @@ html[data-brand="scott"]:not(#dk){
 html[data-brand="scott"] body:not(#dk){background-color:var(--ink);color:var(--ivory);}
 
 /* Logo: cream words, soft gold S (scripts/make_home_dark.py) */
-html[data-brand="scott"] :is(img.logo-mark,body > .wrap > header img){content:url("./assets/logo-full-dark.png?v=20261228maroon");}
+html[data-brand="scott"] :is(img.logo-mark,body > .wrap > header img){content:url("./assets/logo-full-dark.png?v=20261229gold");}
 
 /* === Landing page: Daniel's dark picture in winter ("Dark mode landing page",
    2026-12-28), the season photos with the lights down otherwise. Cream words,
-   gold rule and logo; buttons and thread stay maroon (Daniel, same day:
-   "contrast color stay maroon on landing page"), lifted enough to read. === */
-html[data-brand="scott"]:not(#dk#dk) body.home-page:not(.designing):not(.order-done-view){--ivory:#FBF1DD;--brass:#B55462;--brass-light:#C8707D;--brass-rgb:181,84,98;}
+   gold buttons and lines, as he drew it. === */
+html[data-brand="scott"]:not(#dk#dk) body.home-page:not(.designing):not(.order-done-view){--ivory:#FBF1DD;}
 html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view){background:var(--ink);color:var(--ivory);}
 html[data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{background:var(--ink);border-image:url("./assets/home/home-winter-tall-dark.jpg?v=20261228flake") 0 432 0 365 fill / 0 calc(var(--home-h) * 432 / 1846) 0 calc(var(--home-h) * 365 / 1846) stretch;}
 html[data-season="spring"][data-brand="scott"]:not(.hero-video-on):not(#dk) body.home-page:not(.designing):not(.order-done-view)::before{border-image-source:url("./assets/home/home-spring-tall-dark.jpg?v=20261228dark");}
@@ -73,9 +74,11 @@ html[data-brand="scott"] :is(.lb-view-toggle button.active,.studio-modes button.
 html[data-brand="scott"] :is(.btn-primary,.btn-ghost,.btn-google,.wiz-back,.lightbox-confirm-btn,.nav-startover-btn,.admin-order-btn,.preview-add-cart,.contact-form button):not(:where(#submitOrderBtn,.nav-cart-checkout-btn)):not(#np#np#np#np#np):is(:hover,:active){color:var(--brass-light);}
 html[data-brand="scott"] .pers-grid .measure-input-wrap:not(#dk#dk){background:none;}
 html[data-brand="scott"] :is([open] > summary .account-collapse-chevron,summary:hover .account-collapse-chevron):not(#ss#ss#ss){color:var(--ink);}
-/* Checkout and Pay stay solid burgundy with light words */
-html[data-brand="scott"] :is(#submitOrderBtn,.nav-cart-checkout-btn):not(#dk#dk#dk#dk#dk){background:#7F4C57;border-color:#7F4C57;color:#FFF9F4;}
-/* Words on a rose fill are dark */
+/* Checkout and Pay: the same solid gold */
+html[data-brand="scott"] :is(#submitOrderBtn,.nav-cart-checkout-btn):not(#dk#dk#dk#dk#dk){background:var(--cta-bg);border-color:var(--cta-bg);color:var(--cta-ink);}
+/* The count on the bag and account stays maroon, as in his picture */
+html[data-brand="scott"] .nav-cart-badge:not(.nav-account-badge-alert):not(#dk){background:#7F4051;color:#FFF9F4;}
+/* Words on a gold fill are dark */
 html[data-brand="scott"] :is(.fabric-tap-hint-icon,.preview-add-cart.is-added):not(#dk#dk){color:var(--ink);}
 html[data-brand="scott"] .tc-steps li:not(#dk)::before{color:var(--ink);}
 html[data-brand="scott"] .fabric-tap-hint-icon svg{stroke:var(--ink);}
@@ -100,3 +103,6 @@ html[data-brand="scott"] :is(.mcheck.is-block .mcheck-head,.admin-track-status.i
 html[data-brand="scott"] button.btn-ghost.ap-cancel:not(#dk){color:#F0917F !important;}
 html[data-brand="scott"] :is(.suit-preview-redraw-note,.mono-backdrop-note):not(#dk){color:var(--ivory-dim);}
 html[data-brand="scott"] :is(.admin-ship-factory,.admin-suit-redraw):not(#dk):hover{color:var(--ivory);}
+
+/* The filled main button: gold with dark words */
+html[data-brand="scott"]:not(#dk){--cta-bg:#ECCB93;--cta-hover:#F6DEB4;--cta-ink:#2A211A;}

@@ -268,7 +268,8 @@
   }
 
   function underline(strength) {
-    btn.style.setProperty("text-decoration-color", "rgba(116,68,77," + strength + ")", "important");
+    // in the colour of the button's words (light, dark mode)
+    btn.style.setProperty("text-decoration-color", getComputedStyle(btn).color.replace(/^rgb\((.*)\)$/, "rgba($1," + strength + ")"), "important");
   }
 
   function play(whole) {

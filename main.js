@@ -12118,7 +12118,9 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
   // measure a suit you own yourself, with a video on every page.
   // "I know my measurements" (Daniel, 2026-12-23): every measurement on one
   // page ("list"), no videos and not one at a time.
-  const listRoute = () => wiz.dataset.route === "finished" || wiz.dataset.route === "body";
+  // Filled in from a store size: the same one page, to check and change
+  // (Daniel, 2026-12-28), instead of 16 pages one by one.
+  const listRoute = () => ["finished", "body", "estimate"].includes(wiz.dataset.route);
   // Index of the page a measurement is typed on.
   const pageOf = (id) => {
     if (!listRoute()) return pages.indexOf(id);
@@ -12222,7 +12224,9 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
   function renderListPage(ms) {
     // Fits one phone screen (Daniel, 2026-12-23): three columns, the title in
     // the top bar, and one line says how to measure the box being typed in.
-    const intro = (measureMode === "body" ? "Measured around your body, in centimeters." : "Measured on a suit that fits you well, in centimeters.") +
+    const intro = wiz.dataset.route === "estimate"
+      ? "Your starting fit, in centimeters. Add your height and weight, then change any number you like."
+      : (measureMode === "body" ? "Measured around your body, in centimeters." : "Measured on a suit that fits you well, in centimeters.") +
       " Tap a box to see how to measure it.";
     listTip = el("p", "meas-list-tip", intro);
     page.appendChild(listTip);
@@ -12764,7 +12768,7 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
       optionPage("I don't know my measurements", "How can we help?", [
         [r === "pro", "Have a pro measure me", "We'll find a tailor near you and give you the list to bring.", pickRoute("pro")],
         [r === "self", "Measure yourself", "Lay a suit that fits you flat and measure it. We show you each step in a short video.", pickRoute("self")],
-        [r === "estimate", "Fill in from standard sizing", "Tell us your usual store size. We fill in the rest for you to check.", pickRoute("estimate")],
+        [r === "estimate", "Fill in from standard sizing", "Tell us your usual store size. We fill in the rest on one page for you to check.", pickRoute("estimate")],
       ]);
       return;
     }
@@ -12878,7 +12882,7 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
         estPanel.hidden = false;
         page.appendChild(estPanel);
       }
-      page.appendChild(el("p", "meas-wiz-hint", "We fill in every measurement. You check each one next."));
+      page.appendChild(el("p", "meas-wiz-hint", "We fill in every measurement. You check them all on one page next."));
       setNext("Fill in &rarr;");
       return;
     }
@@ -13340,6 +13344,13 @@ var MEAS_SELF_KEY = "scottSuitsMeasureSelf";
     startBtn.classList.toggle("meas-hub-quiet", all);
     if (otherWayBtn) otherWayBtn.hidden = !(measuredBy && !all);
     document.getElementById("measHubCard").classList.toggle("done", all);
+    // One main button on this page (Daniel, 2026-12-29: "too many things
+    // going on"): Get started, then Continue once every number is in. What
+    // only matters with numbers in stays away until then (no-pills.css).
+    if (measurementsSection) measurementsSection.classList.toggle("meas-none-yet", !done);
+    startBtn.classList.toggle("is-main", !all);
+    const nextStep = document.getElementById("continueToPersonalInfoBtn");
+    if (nextStep) nextStep.classList.toggle("is-main", all);
     if (summary) {
       summary.innerHTML = "";
       summary.hidden = !done;
@@ -13653,6 +13664,23 @@ function syncPreviewCartButton(justAdded) {
   if (measLine) measLine.hidden = !!(item && !itemNeedsMeasurements(item));
   try { syncWishlistButton(); } catch (e) { /* before the wishlist code has loaded */ }
 }
+// One main (filled) button at a time on the Preview page (Daniel, 2026-12-28):
+// Generate My Suit until the picture is on its way, then Add to cart, and
+// Measurements once the suit is in the cart. Styled in no-pills.css.
+function syncPreviewMainButton() {
+  const add = document.getElementById("addToCartFromPreviewBtn");
+  const next = document.getElementById("continueFromPreviewBtn");
+  const gen = document.querySelector("#designPreview:not([hidden]) .suit-preview-btn:not([hidden])");
+  const main = gen || (add && !add.classList.contains("is-added") ? add : next);
+  document.querySelectorAll("#previewSection .is-main").forEach((b) => { if (b !== main) b.classList.remove("is-main"); });
+  if (main && !main.classList.contains("is-main")) main.classList.add("is-main");
+}
+(function () {
+  const sec = document.getElementById("previewSection");
+  if (!sec) return;
+  new MutationObserver(syncPreviewMainButton).observe(sec, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"] });
+  syncPreviewMainButton();
+})();
 const addToCartFromPreviewBtn = document.getElementById("addToCartFromPreviewBtn");
 if (addToCartFromPreviewBtn) addToCartFromPreviewBtn.addEventListener("click", addToCartMeasureLater);
 const previewViewCartBtn = document.getElementById("previewViewCartBtn");
@@ -16672,7 +16700,7 @@ async function updateDesignPreviewPanel() {
   // "Preview your suit", so the card has no second heading, and this short
   // line only shows next to the Generate button (hidden while drawing and
   // once the picture is in; see .is-busy in style.css).
-  head.innerHTML = '<p>Free: we draw your ' + (isVestOnlyType(currentSuitType) ? "vest" : "suit") + ' with the fabric, buttons, lining and thread you chose. It takes a few minutes.</p>';
+  head.innerHTML = '<p>Free: we draw your ' + (isVestOnlyType(currentSuitType) ? "vest" : "suit") + ' with the fabric, buttons, lining and thread you chose. It takes a few minutes.' + (currentUser ? "" : " You'll need a free account.") + '</p>';
   box.appendChild(head);
   const ui = buildSuitImageCard("");
   box.appendChild(ui.card);
@@ -17334,6 +17362,8 @@ function updateMeasureFirstBtn() {
   const vals = (saved && saved.values) || {};
   const any = MEASUREMENTS.some((m) => vals[m.id] !== undefined && vals[m.id] !== "");
   const label = any ? "Review my measurements" : saved && saved.measuredBy ? "Enter my tailor's numbers" : "Get measured first";
+  const fromPrice = document.getElementById("heroPriceFrom");
+  if (fromPrice) fromPrice.textContent = "Suits from " + usd(FABRIC_PRICE_TIERS[0].suitUsd);
   const btn = document.getElementById("heroMeasureFirstBtn");
   if (btn) {
     const txt = btn.querySelector(".hero-measure-label");
