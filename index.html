@@ -1333,11 +1333,18 @@
            Add to cart go to the client's account. See initDesignForClient()
            in main.js. -->
       <details class="account-collapse" id="adminDesignClientSection" hidden>
-        <summary><h3>Design a Suit for a Client</h3><span class="account-collapse-chevron" aria-hidden="true"></span></summary>
-        <p class="account-section-note">Only you see this (shop admin). Pick the client, then design the suit as usual. The picture goes to their My Designs, Add to cart puts the suit in their cart, and their saved measurements are used.</p>
+        <summary><h3>Design or Edit a Client's Suit</h3><span class="account-collapse-chevron" aria-hidden="true"></span></summary>
+        <p class="account-section-note">Only you see this (shop admin). Pick the client, then edit a suit in their cart or design a new one. It saves to their cart, and pictures go to their My Designs.</p>
+        <div id="dcFind">
         <div class="measure-field fs-field"><label for="dcSearch">Client name or email</label><div class="measure-input-wrap"><input type="search" id="dcSearch" placeholder="e.g. david or david@email.com" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"></div></div>
         <div id="dcResults" class="mc-results brand-keep" aria-live="polite"></div>
         <p class="account-section-note">No account yet? Make one under Measure a Client first.</p>
+        </div>
+        <div id="dcSuits" hidden>
+          <p class="account-section-note">Suits in <strong id="dcSuitsWho"></strong>'s cart:</p>
+          <div id="dcSuitList" class="mc-results brand-keep" aria-live="polite"></div>
+          <button type="button" class="meas-reset-link" id="dcBackBtn">Pick another client</button>
+        </div>
         <p class="account-status-msg" id="dcFindMsg" hidden></p>
       </details>
 
@@ -1494,7 +1501,7 @@
 <script src="./catalog.js?v=20261229clear"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261227fast"></script>
-<script src="./main.js?v=20261229swatch2"></script>
+<script src="./main.js?v=20261229clientedit"></script>
 <script src="./fit-quiz.js?v=20261225thigh"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->

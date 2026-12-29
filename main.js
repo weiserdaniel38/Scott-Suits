@@ -6866,7 +6866,8 @@ function clientFirstName() {
 function clientDesignNoCheckout() {
   alert("You're designing for " + (adminClientDesign.name || adminClientDesign.email) + ". Their suits are in their own cart, and they pay from their account. Tap Done on the bar at the top to go back to your own cart.");
 }
-function startClientDesign(c) {
+// items + editIndex: open that suit of the client's cart instead of a new one.
+function startClientDesign(c, items, editIndex) {
   if (!currentIsAdmin || !c || !c.id) return;
   if (adminEditState || adminRemakeState) {
     alert("You're editing " + (adminEditState.name || "an order") + "'s order. Save or cancel that first.");
@@ -6889,7 +6890,8 @@ function startClientDesign(c) {
   }
   resetDesignerForNewSuit();
   designPreview = null;
-  cartItems = [];
+  const editing = !!(items && items[editIndex]);
+  cartItems = editing ? items : [];
   adminClientDesign = { id: c.id, email: c.email || "", name: c.name || "", measurements: c.measurements || null, savedDraft: draft, savedPhotos: photos };
   try {
     sessionStorage.setItem(ADMIN_CLIENT_KEY, JSON.stringify(adminClientDesign));
@@ -6902,10 +6904,82 @@ function startClientDesign(c) {
   updateProcessBar();
   updateDesignPreviewPanel();
   updateClientDesignUI();
-  startDesigning();
+  if (editing) loadCartItemIntoDesigner(editIndex);
+  else startDesigning();
+}
+// The client picked in the list: the suits already in their cart, each with
+// Edit, and "Design a new suit" (Daniel, 2026-12-29: edit a client's suit from
+// the admin page). With an empty cart the designer opens straight away.
+// Saving puts the suit back in the same slot of their cart (client_cart put).
+let clientSuitsSeq = 0;
+function showClientSuitList(on) {
+  document.getElementById("dcFind").hidden = on;
+  document.getElementById("dcSuits").hidden = !on;
+}
+async function openClientSuits(c) {
+  if (!currentIsAdmin || !c || !c.id) return;
+  if (adminActingForOther()) return startClientDesign(c); // says what to finish first
+  const seq = ++clientSuitsSeq;
+  const box = document.getElementById("dcSuitList");
+  document.getElementById("dcSuitsWho").textContent = c.name || c.email;
+  box.innerHTML = '<p class="account-section-note">Loading their cart...</p>';
+  mcSay("dcFindMsg", "");
+  showClientSuitList(true);
+  let items = [];
+  let failed = false;
+  try {
+    const data = await mcCall({ action: "client_cart", user_id: c.id, list: true });
+    items = (data.items || []).filter((it) => it && it.cartId);
+  } catch (e) {
+    failed = true;
+    if (seq === clientSuitsSeq) mcSay("dcFindMsg", "Couldn't load their cart: " + e.message);
+  }
+  if (seq !== clientSuitsSeq) return;
+  if (!items.length && !failed) {
+    showClientSuitList(false);
+    startClientDesign(c);
+    return;
+  }
+  box.innerHTML = "";
+  items.forEach((item, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mc-client mc-has";
+    const name = document.createElement("b");
+    name.textContent = cartItemTitle(item);
+    const sub = document.createElement("span");
+    sub.textContent = "Suit " + (i + 1) + " in their cart" + (itemNeedsMeasurements(item) ? " \u00b7 Measurements needed" : "");
+    const edit = document.createElement("strong");
+    edit.textContent = "Edit this suit";
+    b.append(name, sub, edit);
+    b.addEventListener("click", () => {
+      showClientSuitList(false);
+      startClientDesign(c, items, i);
+    });
+    box.appendChild(b);
+  });
+  const fresh = document.createElement("button");
+  fresh.type = "button";
+  fresh.className = "btn-ghost mc-more";
+  fresh.textContent = "Design a new suit";
+  fresh.addEventListener("click", () => {
+    showClientSuitList(false);
+    startClientDesign(c);
+  });
+  box.appendChild(fresh);
+}
+// The client's suit open with Edit has changes that weren't saved.
+let clientEditOpened = null; // what it looked like when it was opened
+function clientEditUnsaved() {
+  if (editingCartIndex === null || !cartItems[editingCartIndex]) return false;
+  const now = cartEditFingerprint();
+  return now !== clientEditOpened && now !== savedCartEdit;
 }
 // Puts the admin's own cart and design back.
-function endClientDesign() {
+async function endClientDesign() {
+  if (clientEditUnsaved() && !window.confirm("Leave without saving your changes to " + clientFirstName() + "'s suit?")) return;
+  // A save still on its way finishes before the page reloads.
+  await clientCartQueue;
   const state = adminClientDesign;
   if (designPreview && designPreview.status === "pending") cancelPreviewOnServer(designPreview.id);
   try {
@@ -6946,7 +7020,7 @@ function updateClientDesignUI() {
   const help = document.getElementById("adminClientHelp");
   if (help) {
     const status = mcMeasureStatus(adminClientDesign.measurements);
-    help.textContent = "The picture and Add to cart go to their account. " + (status === "full" ? "Their saved measurements are used." : status === "partial" ? "Their measurements aren't complete yet." : "No measurements saved yet.");
+    help.textContent = "Pictures and saved suits go to their account. " + (status === "full" ? "Their saved measurements are used." : status === "partial" ? "Their measurements aren't complete yet." : "No measurements saved yet.");
   }
   const email = document.getElementById("adminClientEmailBtn");
   if (email) {
@@ -6961,7 +7035,7 @@ function updateClientDesignUI() {
 (function initDesignForClient() {
   const section = document.getElementById("adminDesignClientSection");
   if (!section) return;
-  const DC_LIST = { input: "dcSearch", box: "dcResults", msg: "dcFindMsg", pick: startClientDesign, seq: 0 };
+  const DC_LIST = { input: "dcSearch", box: "dcResults", msg: "dcFindMsg", pick: openClientSuits, seq: 0 };
   let timer = null;
   document.getElementById("dcSearch").addEventListener("input", () => {
     clearTimeout(timer);
@@ -6969,6 +7043,11 @@ function updateClientDesignUI() {
   });
   section.addEventListener("toggle", () => {
     if (section.open) mcSearch(false, DC_LIST);
+  });
+  document.getElementById("dcBackBtn").addEventListener("click", () => {
+    clientSuitsSeq++;
+    mcSay("dcFindMsg", "");
+    showClientSuitList(false);
   });
   const done = document.getElementById("adminClientDoneBtn");
   if (done) done.addEventListener("click", endClientDesign);
@@ -11387,7 +11466,9 @@ const FABRIC_ALWAYS_SHOW = [
 function fabricHiddenForCustomer(opt, currentPick) {
   if (!opt.outOfStock || currentPick === opt.name) return false;
   if (FABRIC_ALWAYS_SHOW.indexOf(opt.name) !== -1) return false;
-  const allowed = currentUser && FABRIC_STOCK_EXCEPTIONS[currentUser.id];
+  // Designing for a client: the client's own exceptions count.
+  const who = adminClientDesign || currentUser;
+  const allowed = who && FABRIC_STOCK_EXCEPTIONS[who.id];
   return !(allowed && allowed.indexOf(opt.name) !== -1);
 }
 async function loadFabricStock() {
@@ -15362,6 +15443,7 @@ function loadCartItemIntoDesigner(index, toMeasurements) {
   furthestStepIndex = Math.max(furthestStepIndex, ALL_STEPS.indexOf(measurementsSection));
   markDesignStarted();
   renderCartBar();
+  if (adminClientDesign) clientEditOpened = cartEditFingerprint();
   if (toMeasurements) showStepForEditing(measurementsSection);
   else showDesignerForEditing();
 }

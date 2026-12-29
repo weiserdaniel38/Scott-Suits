@@ -37,6 +37,8 @@
 // Design a Suit for a Client (Daniel, 2026-11-18). Shop admin only.
 //   { action: "client_cart", user_id, put: <cart suit> }
 //   { action: "client_cart", user_id, remove: "<cartId>" }
+//   { action: "client_cart", user_id, list: true }
+//       -> { ok, items } the suits in their cart, nothing changed.
 //       Adds (or updates, same cartId) / removes one suit in that client's
 //       cart (profiles.cart.items, the same cart their own devices sync).
 //       -> { ok, count }
@@ -325,6 +327,7 @@ async function clientAction(input: Record<string, unknown>) {
     if (pErr) throw new Error(pErr.message);
     const cart = ((p?.cart as Record<string, unknown>) || {});
     let items = Array.isArray(cart.items) ? (cart.items as Record<string, unknown>[]) : [];
+    if (input.list === true) return { ok: true, items };
     const put = input.put as Record<string, unknown> | undefined;
     if (put && typeof put === "object") {
       const cartId = String(put.cartId || "");
