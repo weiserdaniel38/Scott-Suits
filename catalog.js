@@ -3697,7 +3697,7 @@ const VEST_CATALOG = {
     description: "Make it a three-piece suit: same fabric, lining and buttons as your jacket.",
     options: [
       { name: "No Vest", displayName: "No Vest", img: "./assets/suit-type-full-suit.png?v=20261101fast" },
-      { name: "Add a Vest", displayName: "Add a Vest", img: "./assets/suit-type-vest-only.png?v=20261118vest" },
+      { name: "Add a Vest", displayName: "Add a Vest", img: "./assets/suit-type-vest-only.png?v=20261229clear" },
       // Vest Only orders (set by the Vest Only card, never offered here).
       { name: "Vest Only", displayName: "Vest Only", img: "./assets/vest-btn-5.jpg" },
     ],

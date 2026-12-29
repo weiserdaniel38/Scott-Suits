@@ -29,5 +29,7 @@ for name, cx in CENTRE.items():
     ink = np.clip((paper - a) / paper, 0, 1)
     pale = np.clip(ink * 1.25, 0, 1) * ramp(ink, .05, .11)  # drops paper grain
     ink = np.maximum(pale * (ink < .3) + pale * .9 * (ink >= .3), ramp(ink, .3, .62))
-    grey = np.uint8(np.round(255 - ink * (255 - 24)))  # white paper; the page multiplies it
-    Image.fromarray(grey).save("assets/level-%s.webp" % name, lossless=True, method=6)
+    # black lines on nothing: iPhones do not always blend white paper into the page
+    out = np.zeros(ink.shape + (4,), np.uint8)
+    out[..., 3] = np.round(ink * (255 - 24))
+    Image.fromarray(out).save("assets/level-%s.webp" % name, lossless=True, method=6)
