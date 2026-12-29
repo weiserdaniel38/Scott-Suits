@@ -56,29 +56,22 @@ html[data-brand="scott"] .designer.stage-on .wiz-seg:not(#np#np#np#np#np){backgr
 html[data-brand="scott"] .designer.stage-on .wiz-seg-review:not(#np#np#np#np#np){background:var(--ink);margin:0 0 0 auto;padding-left:14px;box-shadow:-14px 0 12px -4px var(--ink),var(--row-bleed,0px) 0 0 var(--ink);}
 html[data-brand="scott"] .designer.stage-on .wiz-seg.current:not(#np#np#np#np#np){color:var(--brass);border-bottom-color:var(--brass);}
 
-/* One main button (Daniel, 2026-12-28): the next step is filled like Checkout,
-   everything beside it stays a plain link. The landing page's Start Designing,
-   and on the Preview page whichever button main.js marks .is-main. */
-html[data-brand="scott"]{--cta-bg:#74444D;--cta-hover:#85525C;--cta-ink:#FFF9F4;}
-html[data-brand="scott"] :is(#heroStartDesigningBtn,#previewSection .is-main,#measurementsSection .is-main):not(#np#np#np#np#np#np#np#np#np){
-  background:var(--cta-bg);color:var(--cta-ink);border-radius:999px;min-height:50px;}
-html[data-brand="scott"] :is(#previewSection,#measurementsSection) .is-main:not(#np#np#np#np#np#np#np#np#np){text-decoration:none;}
-html[data-brand="scott"] :is(#heroStartDesigningBtn,#previewSection .is-main,#measurementsSection .is-main):not(#np#np#np#np#np#np#np#np#np):is(:hover,:active){background:var(--cta-hover);color:var(--cta-ink);}
-html[data-brand="scott"] #previewSection .suit-preview-btn.is-main:not(#np#np#np#np#np#np#np#np#np){padding:14px 34px;}
-html[data-brand="scott"] :is(#previewSection,#measurementsSection) .wiz-next.is-main:not(#np#np#np#np#np#np#np#np#np){padding:12px 22px;}
-html[data-brand="scott"] #heroStartDesigningBtn:not(#np#np#np#np#np#np#np#np#np){text-decoration:underline;text-decoration-color:var(--cta-ink);text-decoration-thickness:1px;text-underline-offset:6px;}
-/* the thread sews its line inside the button, in the colour of the words */
-html[data-brand="scott"] .landing-thread:not(#np#np) .lt-line{stroke:var(--cta-ink);}
+/* One main button (Daniel, 2026-12-28), as underlined words like every other
+   button (2026-12-29: "No pills"). Never a filled shape. The next step is only
+   larger than the links beside it: the landing page's Start Designing, and
+   whichever button main.js marks .is-main on Preview and Measurements. */
+html[data-brand="scott"] :is(#previewSection,#measurementsSection) .is-main:not(#np#np#np#np#np#np){font-size:17px;}
+html[data-brand="scott"] #heroStartDesigningBtn:not(#np#np#np#np#np#np#np#np#np){font-size:18px;}
 html[data-brand="scott"] #heroMeasureFirstBtn:not(#np#np#np#np#np#np#np#np#np){font-size:12px;min-height:40px;padding-top:8px;padding-bottom:8px;}
 html[data-brand="scott"] #heroMeasureFirstBtn:not(#np#np#np#np#np#np#np#np#np) span[aria-hidden]{display:none;}
 html[data-brand="scott"] .hero-price{margin:clamp(12px,2.6svh,22px) 0 0;text-align:center;font-size:16px;letter-spacing:0.04em;color:var(--ivory);}
 
 /* Your measurements page, calmer (Daniel, 2026-12-29: "too many things going
-   on"): no boxes, one filled button, the shortcuts as quiet links under it.
+   on"): no boxes, one main button, the shortcuts as quiet links under it.
    The admin's body scan and fit questionnaire are the last two choices behind
    Get started, so their own rows are left out here. */
 html[data-brand="scott"] #measurementsSection .meas-hub-card:not(#mh#mh#mh){border:0;background:none;box-shadow:none;padding:0;margin-top:0;-webkit-backdrop-filter:none;backdrop-filter:none;}
-html[data-brand="scott"] #measurementsSection .meas-hub-start.is-main:not(#np#np#np#np#np#np#np#np#np){display:flex;width:100%;max-width:340px;margin:0 auto;padding:14px 28px;}
+html[data-brand="scott"] #measurementsSection .meas-hub-start.is-main:not(#np#np#np#np#np#np){display:block;width:auto;margin:0 auto;padding:12px 20px;font-size:19px;}
 html[data-brand="scott"] #measurementsSection :is(.saved-measurements-banner,.body-scan-box,.fq-box):not(#mh#mh#mh){border:0;background:none;box-shadow:none;margin-top:14px;-webkit-backdrop-filter:none;backdrop-filter:none;}
 html[data-brand="scott"] #measurementsSection .saved-measurements-banner .size-estimate-toggle:not(#mh#mh#mh){display:flex;flex-direction:row;justify-content:center;padding:6px 0;background:none;}
 html[data-brand="scott"] #measurementsSection .saved-measurements-banner .size-estimate-toggle:not(#mh#mh#mh) > span:first-child{display:none;}
