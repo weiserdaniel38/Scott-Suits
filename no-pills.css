@@ -27,6 +27,8 @@ html[data-brand="scott"] :is(#heroStartDesigningBtn,#heroMeasureFirstBtn,#howItW
 html[data-brand="scott"] :is(.wiz-more,.suit-type-go):not(#np#np#np#np){display:inline-block;}
 html[data-brand="scott"] :is(#heroStartDesigningBtn,#heroMeasureFirstBtn,#howItWorksStartBtn,.wiz-more,.suit-type-go):not(#np#np#np#np) span[aria-hidden]{display:inline-block;margin-left:10px;}
 html[data-brand="scott"] #addAnotherSuitBtn:not(#np#np#np#np){border:0;background:none;box-shadow:none;color:var(--brass);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;}
+/* the cart edit strip: only its button is underlined, not its labels */
+html[data-brand="scott"] .editing-cart-notice:not(#np#np#np#np#np){text-decoration:none;}
 /* the arrow inside a button takes the button's colour */
 html[data-brand="scott"] .hero-cta .btn-primary:not(#np#np#np#np#np) span[aria-hidden]{color:inherit;}
 /* line text buttons up with the edge of the page */

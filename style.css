@@ -1849,6 +1849,8 @@ body.admin-designing-client #saveToWishlistBtn{display:none !important;}
 @media (max-width:700px){#adminClientHelp{display:none;}}
 .editing-cart-tag{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:var(--brass);}
 .editing-cart-text{color:var(--ivory-dim);}
+.editing-cart-text[hidden],.editing-cart-btn[hidden]{display:none;}
+.editing-cart-btn{background:none;border:0;padding:10px 8px;margin:-8px 0;font:inherit;font-size:14px;font-weight:700;color:var(--brass);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 @media(max-width:600px){
   .nav-cart-dropdown{width:280px;border-radius:16px;}
   .nav-cart-dropdown-head{padding:16px 16px 12px;}
