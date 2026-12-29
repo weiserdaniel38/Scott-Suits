@@ -337,12 +337,12 @@ function bodyMeasureHtml(prefix, m) {
       '<div class="measure-body-row"><input type="hidden" id="' + prefix + m.id + '">' +
       box("mb-ft-wrap", "ft", "5", "Height, feet") + box("mb-in-wrap", "in", "10", "Height, inches") +
       box("mb-cm-wrap", "cm", "178", "Height, centimeters", " hidden") +
-      pick("mb-unit", "Height unit", [["ft", "ft / in"], ["cm", "cm"]]) + "</div>"
+      pick("mb-unit", "Height unit", [["ft", "ft / in"], ["cm", "cm"]]) + "</div>" + measureCapHtml(prefix, m)
     );
   }
   return (
     '<div class="measure-body-row"><input type="hidden" id="' + prefix + m.id + '">' +
-    box("mb-w-wrap", "", "180", "Weight") + pick("mb-unit", "Weight unit", [["lb", "lb"], ["kg", "kg"]]) + "</div>"
+    box("mb-w-wrap", "", "180", "Weight") + pick("mb-unit", "Weight unit", [["lb", "lb"], ["kg", "kg"]]) + "</div>" + measureCapHtml(prefix, m)
   );
 }
 function bindBodyMeasure(field, prefix, m) {
@@ -406,6 +406,8 @@ function bindBodyMeasure(field, prefix, m) {
     shown = unit.value;
     show();
     set(current);
+    const cap = field.querySelector(".measure-cap");
+    if (cap) cap.textContent = measureCapText(m, shown);
   });
 }
 
@@ -426,8 +428,27 @@ function measureInputHtml(prefix, m) {
   return (
     '<div class="measure-input-wrap"><input type="number" step="' + (m.step || "0.1") + '" min="' + (m.min || 0) + '"' +
     (m.max ? ' max="' + m.max + '"' : "") + ' id="' + prefix +
-    m.id + '" placeholder="' + (m.step === "1" ? "0" : "0.0") + '"><span class="unit">' + (m.unit || "cm") + "</span></div>"
+    m.id + '" placeholder="' + (m.step === "1" ? "0" : "0.0") + '" aria-describedby="' + prefix + m.id + '_cap">' + measureCapHtml(prefix, m) +
+    '<span class="unit">' + (m.unit || "cm") + "</span></div>"
   );
+}
+// The smallest and biggest number a box takes, always shown with it
+// (Daniel, 2026-12-29: "show a cap", "min and max"). Same limits as
+// measureInRange(), so what is shown is exactly what is accepted.
+function measureCapText(m, unit) {
+  let lo = m.min, hi = m.max;
+  if (m.id === "height" && unit !== "in") {
+    if (unit !== "cm") return Math.floor(lo / 12) + "'" + (lo % 12) + '"\u2013' + Math.floor(hi / 12) + "'" + (hi % 12) + '"';
+    lo = Math.ceil(lo * 2.54);
+    hi = Math.floor(hi * 2.54);
+  } else if (unit === "kg") {
+    lo = Math.ceil(lo / 2.20462);
+    hi = Math.floor(hi / 2.20462);
+  }
+  return lo + "\u2013" + hi;
+}
+function measureCapHtml(prefix, m) {
+  return '<span class="measure-cap' + (m.part === "body" ? " measure-cap-body" : "") + '" id="' + prefix + m.id + '_cap">' + measureCapText(m) + "</span>";
 }
 // Each measurement's own hard limit (MEASUREMENTS in catalog.js, inside the
 // factory's much wider ones), as the customer reads it.
@@ -1314,7 +1335,10 @@ function openMeasureFixSheet(opts) {
     inp.className = "meas-fix-input";
     inp.autocomplete = "off";
     inp.value = base[id] !== undefined && base[id] !== null && base[id] !== "" ? String(base[id]) : "";
-    field.append(inp, document.createTextNode(" " + (m.unit || "cm")));
+    const cap = document.createElement("span");
+    cap.className = "measure-cap";
+    cap.textContent = measureCapText(m, m.unit);
+    field.append(inp, document.createTextNode(" " + (m.unit || "cm")), cap);
     const warn = document.createElement("p");
     warn.className = "meas-fix-warn";
     warn.hidden = true;
@@ -3924,7 +3948,10 @@ function mcRenderGrid(values, mode) {
     box.className = "tc-input";
     box.id = "cm_" + m.id;
     box.setAttribute("aria-label", label + " in " + (m.unit || "cm"));
-    field.append(box, document.createTextNode(m.unit || "cm"));
+    const cap = document.createElement("span");
+    cap.className = "measure-cap";
+    cap.textContent = measureCapText(m, m.unit);
+    field.append(box, document.createTextNode(m.unit || "cm"), cap);
     const warn = document.createElement("p");
     warn.className = "tc-warn";
     warn.hidden = true;
@@ -14290,7 +14317,10 @@ function renderTailorChecklist() {
         target.dispatchEvent(new Event("change", { bubbles: true }));
       }
     });
-    field.append(box2, document.createTextNode("cm"));
+    const cap = document.createElement("span");
+    cap.className = "measure-cap";
+    cap.textContent = measureCapText(m, m.unit);
+    field.append(box2, document.createTextNode("cm"), cap);
     // Same checks as the measuring pages: red for a number that can't be
     // right (it won't be used), amber for an unusual one.
     const warn = document.createElement("p");

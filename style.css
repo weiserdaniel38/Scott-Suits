@@ -906,6 +906,12 @@ a.admin-track-num[href]{text-decoration:underline;}
 .measure-input-wrap input::-webkit-outer-spin-button,
 .measure-input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 .measure-input-wrap .unit{color:var(--brass);font-size:13px;}
+/* Smallest and biggest number each box takes (measureCapText() in main.js) */
+.measure-cap{flex:none;font-size:12px;font-weight:400;line-height:1.2;white-space:nowrap;color:var(--ivory-dim);}
+.measure-input-wrap .measure-cap{margin:0 8px 0 4px;pointer-events:none;}
+.measure-input-wrap:has(> .measure-cap) input{min-width:0;}
+.measure-cap-body{display:block;margin-top:4px;}
+.meas-fix-field .measure-cap{margin-left:8px;}
 .measure-mode{margin-top:26px;}
 .measure-mode-q{font-size:13px;letter-spacing:.4px;color:var(--ivory-dim);margin:0 0 10px;}
 .measure-mode-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
@@ -3011,6 +3017,9 @@ html.meas-wiz-lock,html.meas-wiz-lock body{overflow:hidden;}
 .tc-list .tailor-checklist-name small{font-weight:700;font-size:13px;margin-top:3px;color:var(--ivory);}
 .tc-field{display:flex;align-items:center;gap:6px;color:var(--ivory-dim);font-size:15px;white-space:nowrap;}
 .tc-input{width:64px;padding:8px 8px;border:1.5px solid rgba(var(--brass-rgb),0.55);border-radius:10px;background:var(--surface);color:var(--ivory);font:600 16px 'Inter',sans-serif;text-align:center;}
+.tc-field:has(.measure-cap){display:grid;grid-template-columns:auto auto;row-gap:3px;}
+.tc-field .measure-cap{grid-column:1;text-align:center;}
+@media print{.tc-field .measure-cap{display:none!important;}}
 .tc-input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(var(--brass-rgb),0.18);}
 
 /* === WHAT ARE WE BUILDING? ON PHONES (Daniel, 2026-11-08) ===
@@ -4151,6 +4160,9 @@ html[data-brand="sw"] .meas-list-tip-alert{color:#e2826e;}
 .meas-list-field .measure-body-row .measure-input-wrap{padding:0 7px;}
 .meas-list-field .measure-unit-pick select{padding-right:0;}
 .meas-list-field > .measure-input-wrap .unit{display:none;}
+.meas-list-field .measure-cap{font-size:11px;margin:0;}
+.meas-list-field.measure-field-body{position:relative;}
+.meas-list-field .measure-cap-body{position:absolute;top:1px;right:2px;}
 .meas-list-field .measure-input-wrap input,.meas-list-field .measure-input-wrap select{min-width:0;height:32px;font-size:16px;padding:0;}
 .meas-list-field .measure-input-wrap input{font-weight:600;}
 .meas-list-field > .measure-field-hint,.meas-list-field.meas-list-empty > .measure-field-error{display:none;}
@@ -4171,7 +4183,7 @@ html[data-brand="sw"] .meas-list-tip-alert{color:#e2826e;}
   .meas-list-page .meas-list-field > label{font-size:13.5px;}
   .meas-list-tip{min-height:2.6em;font-size:14px;}
 }
-@media(max-width:385px){.meas-list-page .meas-list-field > label{font-size:10.8px;}}
+@media(max-width:385px){.meas-list-page .meas-list-field > label{font-size:10.8px;}.meas-list-field > .measure-input-wrap{padding:0 7px;}.meas-list-field .measure-cap{font-size:10.5px;}}
 .meas-list-field.measure-field-invalid .measure-input-wrap{box-shadow:0 0 0 1.5px #c8604d;}
 .meas-list-field.measure-field-unusual .measure-input-wrap{box-shadow:0 0 0 1.5px #d1a035;}
 .meas-list-page-long .meas-list-tip{min-height:2.6em;margin-bottom:0;}
