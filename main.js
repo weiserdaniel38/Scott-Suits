@@ -11729,6 +11729,7 @@ function renderPersonalChrome() {
   renderCheckoutMeasureNotice();
   const priceEl = document.getElementById("persPrice");
   if (priceEl) priceEl.textContent = "$" + cartTotalUsd();
+  updateOrderSummaryUI(); // the bar shows the same total as the line above it
 }
 function renderMeasureChrome() {
   const bar = document.getElementById("measProgress");
@@ -14890,9 +14891,9 @@ function updateOrderSummaryUI() {
   submitBtn.textContent = PAYMENT_ENABLED ? "Continue to payment" : "Submit Order";
   if (!orderTotalNote) return;
   const qty = cartItems.length || 1;
-  let text = "Total: " + usd(total) + " (" + qty + (qty === 1 ? " suit" : " suits") + (protection ? " + " + usd(protection) + " Alteration Protection" : "") + (discount ? ", " + usd(discount) + " off with promo code " + appliedPromo.code : "") + (shipping ? " + " + usd(shipping) + " shipping" : "") + ")";
-  if (shipped && liveShippingRates()) text += " + shipping and tax at checkout.";
-  else if (shipped) text += " + tax at checkout.";
+  let text = "Total: " + usd(total) + " (" + qty + (qty === 1 ? " suit" : " suits") + (protection ? " + " + usd(protection) + " protection" : "") + (discount ? ", " + usd(discount) + " off with promo code " + appliedPromo.code : "") + (shipping ? " + " + usd(shipping) + " shipping" : "") + ")";
+  if (shipped && liveShippingRates()) text += " + shipping and tax.";
+  else if (shipped) text += " + tax.";
   else if (STRIPE_ENABLED) text += ". Pickup: no shipping, no tax.";
   if (!STRIPE_ENABLED && PAYPAL_ENABLED) text += " Pay via PayPal before your order is submitted.";
   orderTotalNote.textContent = text;
@@ -16086,8 +16087,8 @@ function shippingUsd() {
 (function () {
   const sub = document.getElementById("fulfillShipSub");
   if (sub && STRIPE_ENABLED) sub.textContent = liveShippingRates()
-    ? "Shipping + tax added at checkout"
-    : (shippingUsd() ? usd(shippingUsd()) + " shipping" : "Free shipping") + " + tax added at checkout";
+    ? "Plus shipping and tax"
+    : (shippingUsd() ? usd(shippingUsd()) + " shipping" : "Free shipping") + " + tax";
   document.querySelectorAll('input[name="fulfillment"]').forEach((el) =>
     el.addEventListener("change", () => {
       applyFulfillmentChoice();
@@ -16133,9 +16134,9 @@ function refreshAlterationText() {
       " after your " + noun + (qty > 1 ? "s arrive." : " arrives.");
   }
   const yesSub = document.getElementById("alterationYesSub");
-  if (yesSub) yesSub.textContent = !price ? "Three free alterations" + (qty > 1 ? " each" : "") : qty > 1 ? price + " each (" + usd(protectionPriceUsd() * qty) + ") \u00b7 three free alterations each" : price + " \u00b7 three free alterations";
+  if (yesSub) yesSub.textContent = (price ? price + (qty > 1 ? " each" : "") + " \u00b7 " : "") + "3 free alterations";
   const yesTitle = document.querySelector('input[name="alterationProtection"][value="yes"] ~ .fulfill-title');
-  if (yesTitle) yesTitle.textContent = "Yes, protect my " + noun + (qty > 1 ? "s" : "");
+  if (yesTitle) yesTitle.textContent = qty > 1 ? "Yes, protect them" : "Yes, protect it";
 }
 (function () {
   const overlay = document.getElementById("alterationConfirmOverlay");
