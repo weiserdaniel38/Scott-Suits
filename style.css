@@ -1010,46 +1010,44 @@ a.admin-track-num[href]{text-decoration:underline;}
 }
 
 /* ============================================================
-   TEMP QA NAV BAR -- internal testing only. Loud, off-brand colors
-   on purpose so it reads as a dev tool, not part of the real site.
-   Delete this whole block when the QA nav bar is removed (see the
-   matching HTML comment in index.html for the other two spots).
+   TEMP QA NAV BAR -- shop admin / ?qa=1 browsers only, never customers.
+   One quiet line in the site's own look (Daniel, 2026-12-30): step names
+   with a line under the current one, and Tools opening a small panel above.
+   Uses the theme variables, so dark mode and S.W. Atelier follow by
+   themselves. Its height feeds --qa-nav-height (syncQaOffset in main.js).
    ============================================================ */
-.qa-nav{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:10px 14px;background:#1a1a1a;border-top:3px solid #ffcc00;font-family:'Inter',sans-serif;}
-.qa-nav[hidden]{display:none;}
-.qa-nav-label{color:#ffcc00;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;flex-shrink:0;margin-right:4px;}
-.qa-nav-btn{flex-shrink:0;background:#2a2a2a;color:#fff;border:1px solid #ffcc00;padding:9px 16px;font-size:12.5px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;white-space:nowrap;}
-.qa-nav-btn:hover{background:#ffcc00;color:#1a1a1a;}
-/* Distinct color from the plain step-jump buttons -- this one actually
-   submits/saves an order (skipping PayPal), so it shouldn't look like just
-   another "jump to this page" button. */
-.qa-nav-btn-skip{border-color:#e05a4e;margin-left:6px;}
-.qa-nav-btn-skip:hover{background:#e05a4e;color:#fff;}
-/* Matches the plain step-jump buttons' sizing/font so it sits at the same
-   height in the bar, but as a checkbox label rather than a button. */
-.qa-nav-checkbox{flex-shrink:0;display:flex;align-items:center;gap:6px;color:#fff;border:1px solid #555;padding:9px 14px;font-size:12.5px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;white-space:nowrap;margin-left:6px;}
-.qa-nav-checkbox:hover{border-color:#ffcc00;}
-.qa-nav-checkbox input{margin:0;cursor:pointer;accent-color:#ffcc00;}
-/* "Hide" sits at the far right, visually separate from the jump buttons so
-   it doesn't get clicked by accident while jumping between steps. */
-.qa-nav-hide-btn{flex-shrink:0;margin-left:auto;background:none;color:#999;border:1px solid #555;padding:9px 14px;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;white-space:nowrap;}
-.qa-nav-hide-btn:hover{color:#fff;border-color:#ffcc00;}
-/* Small pill that takes the bar's place once hidden, so it's a click away
-   again instead of gone for the rest of the session. */
-.qa-nav-show-btn{position:fixed;right:16px;bottom:16px;z-index:200;background:#1a1a1a;color:#ffcc00;border:2px solid #ffcc00;border-radius:999px;padding:10px 18px;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;font-family:'Inter',sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.35);}
-.qa-nav-show-btn:hover{background:#ffcc00;color:#1a1a1a;}
-@media(min-width:901px){
-  .qa-nav{padding:12px 32px;}
-}
-@media(max-width:900px){
-  /* Flush against bottom:0 sat right under (or under-and-behind) the home
-     indicator/gesture bar on a lot of phones -- lifting it clear of the
-     bottom edge (and using the device's own safe-area inset when there is
-     one, so it clears a notch-style gesture bar too, not just a flat 10px). */
-  .qa-nav{padding:8px 10px;gap:6px;bottom:max(10px, env(safe-area-inset-bottom));}
-  .qa-nav-btn{padding:8px 12px;font-size:11.5px;}
-  .qa-nav-hide-btn{padding:8px 10px;font-size:11px;}
-  .qa-nav-show-btn{right:12px;bottom:max(12px, env(safe-area-inset-bottom));padding:9px 14px;font-size:11px;}
+.qa-nav{position:fixed;left:0;right:0;bottom:0;z-index:200;background:var(--ink);color:var(--ivory);border-top:1px solid var(--line);padding:0 32px env(safe-area-inset-bottom,0px);font-family:inherit;}
+.qa-nav[hidden],.qa-nav-tools[hidden]{display:none;}
+.qa-nav-row{display:flex;align-items:center;gap:20px;max-width:760px;margin:0 auto;}
+.qa-nav-steps{flex:1;min-width:0;display:flex;justify-content:space-between;gap:12px;overflow-x:auto;scrollbar-width:none;}
+.qa-nav-steps::-webkit-scrollbar{display:none;}
+.qa-nav button{background:none;border:0;border-radius:0;box-shadow:none;margin:0;font-family:inherit;font-weight:400;white-space:nowrap;cursor:pointer;}
+/* Sentence case: tells it apart from the customers' own step bar and fits a phone */
+#qaNavBar :is(button,label){text-transform:none;letter-spacing:0;}
+.qa-nav .qa-nav-btn,.qa-nav .qa-nav-tools-btn{flex:none;min-height:44px;padding:0 2px;font-size:14px;color:var(--ivory-dim);text-underline-offset:6px;text-decoration-thickness:1px;}
+.qa-nav .qa-nav-btn:hover{color:var(--ivory);}
+.qa-nav .qa-nav-btn.is-current{color:var(--brass);text-decoration-line:underline;}
+.qa-nav .qa-nav-tools-btn{color:var(--brass);padding-left:16px;position:relative;}
+.qa-nav-tools-btn::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:1px solid var(--line);}
+.qa-nav .qa-nav-tools-btn[aria-expanded="true"]{text-decoration-line:underline;}
+/* The X is drawn, not typed, so it sits in the middle on every phone */
+.qa-nav .qa-nav-hide-btn{position:relative;flex:none;width:36px;height:44px;margin-right:-11px;padding:0;color:var(--ivory-dim);}
+.qa-nav-hide-btn::before,.qa-nav-hide-btn::after{content:"";position:absolute;top:50%;left:50%;width:14px;border-top:1.5px solid currentColor;transform:translate(-50%,-50%) rotate(45deg);}
+.qa-nav-hide-btn::after{transform:translate(-50%,-50%) rotate(-45deg);}
+.qa-nav-tools{position:absolute;bottom:100%;right:max(32px,calc(50% - 380px));width:340px;max-width:100%;padding:6px 20px 10px;background:var(--ink);border:1px solid var(--line);border-bottom:0;}
+.qa-nav-checkbox{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--ivory);cursor:pointer;}
+.qa-nav-checkbox small{display:block;margin-top:2px;font-size:12.5px;color:var(--ivory-dim);}
+.qa-nav-checkbox input{flex:none;width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--brass);}
+.qa-nav .qa-nav-skip{display:block;min-height:44px;padding:0;font-size:15px;color:var(--brass);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;}
+.qa-nav-show-btn{position:fixed;right:16px;bottom:16px;z-index:200;background:var(--ink);color:var(--brass);border:0;padding:10px 18px;font-size:12px;font-family:inherit;cursor:pointer;}
+@media(max-width:600px){
+  /* Sized so all six steps fit from 360px up; narrower phones swipe the row */
+  .qa-nav{padding-left:14px;padding-right:14px;}
+  .qa-nav-row{gap:6px;}
+  .qa-nav-steps{gap:6px;}
+  .qa-nav .qa-nav-btn,.qa-nav .qa-nav-tools-btn{font-size:12.5px;padding:0;letter-spacing:0;}
+  .qa-nav .qa-nav-tools-btn{padding-left:10px;}
+  .qa-nav-tools{left:0;right:0;width:auto;padding:6px 14px 10px;border-left:0;border-right:0;}
 }
 
 /* Fabric browsed color-first: a small heading per pattern (Solid /
@@ -1209,7 +1207,7 @@ html.wiz-lock,body.wiz-lock{overflow:hidden;}
 /* Declutter: once designing has started, the landing hero isn't needed */
 body.designing .hero{display:none;}
 /* Declutter: the collapsed QA pill is small + faint and sits above the Back/Next bar instead of on top of it */
-.qa-nav-show-btn{padding:5px 10px;font-size:9.5px;opacity:.55;right:8px;bottom:92px;border-width:1px;box-shadow:none;}
+.qa-nav-show-btn{padding:5px 10px;font-size:12px;opacity:.75;right:8px;bottom:92px;border-width:1px;box-shadow:none;}
 .qa-nav-show-btn:hover{opacity:1;}
 body:not(.designing) .qa-nav-show-btn{bottom:12px;}
 

@@ -19941,8 +19941,45 @@ function qaJumpToStep(stepId) {
   }
 }
 document.querySelectorAll(".qa-nav-btn[data-qa-step]").forEach((el) => {
-  el.addEventListener("click", () => qaJumpToStep(el.getAttribute("data-qa-step")));
+  el.addEventListener("click", () => {
+    setQaToolsOpen(false);
+    markDesignStarted(); // or the landing page stays above the step
+    qaJumpToStep(el.getAttribute("data-qa-step"));
+  });
 });
+
+// Underline the step that is open, however it was reached.
+function syncQaCurrentStep() {
+  document.querySelectorAll(".qa-nav-btn[data-qa-step]").forEach((el) => {
+    const step = document.getElementById(el.getAttribute("data-qa-step"));
+    const on = !!step && step.classList.contains("active");
+    el.classList.toggle("is-current", on);
+    if (on) el.setAttribute("aria-current", "step");
+    else el.removeAttribute("aria-current");
+  });
+}
+syncQaCurrentStep();
+if (window.MutationObserver) {
+  const stepWatcher = new MutationObserver(syncQaCurrentStep);
+  ALL_STEPS.forEach((el) => stepWatcher.observe(el, { attributes: true, attributeFilter: ["class"] }));
+}
+
+// The Tools panel above the bar: closes on a tap elsewhere or Escape.
+function setQaToolsOpen(open) {
+  const panel = document.getElementById("qaNavTools");
+  const btn = document.getElementById("qaNavToolsBtn");
+  if (!panel || !btn) return;
+  panel.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+(function () {
+  const bar = document.getElementById("qaNavBar");
+  const btn = document.getElementById("qaNavToolsBtn");
+  if (!bar || !btn) return;
+  btn.addEventListener("click", () => setQaToolsOpen(btn.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("click", (e) => { if (!bar.contains(e.target)) setQaToolsOpen(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setQaToolsOpen(false); });
+})();
 
 // Lets testing place a real order without actually paying -- same
 // validation and same finalizeOrder() save (Supabase row + notification
@@ -19960,13 +19997,14 @@ document.querySelectorAll(".qa-nav-btn[data-qa-step]").forEach((el) => {
 const qaSkipPaymentBtn = document.getElementById("qaSkipPaymentBtn");
 if (qaSkipPaymentBtn) {
   if (PAYMENT_ENABLED) {
-    qaSkipPaymentBtn.textContent = "Skip Payment & Submit";
+    qaSkipPaymentBtn.textContent = "Submit order without payment";
     qaSkipPaymentBtn.title = "Validate + save the order like normal, but skip payment (it shows as Not paid in the admin's Orders list)";
   } else {
-    qaSkipPaymentBtn.textContent = "Submit (No Payment Configured)";
+    qaSkipPaymentBtn.textContent = "Submit order";
     qaSkipPaymentBtn.title = "No payment is configured (PAYPAL_BUSINESS_EMAIL is blank in config.js) -- this does exactly what the real Submit Order button already does.";
   }
   qaSkipPaymentBtn.addEventListener("click", async () => {
+    setQaToolsOpen(false);
     const input = collectAndValidateOrderInput(() => qaSkipPaymentBtn.click());
     if (!input) return;
     await finalizeOrder(input, { skipPayment: true });
@@ -19998,6 +20036,7 @@ setQaNavAllowed = (function () {
   }
 
   function setHidden(hidden) {
+    setQaToolsOpen(false);
     bar.hidden = hidden;
     showBtn.hidden = !hidden;
     try {
