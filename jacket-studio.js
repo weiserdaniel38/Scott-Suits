@@ -3140,7 +3140,7 @@
           '<button type="button" role="tab" data-view="inside" aria-selected="false">Inside</button>' +
         "</div>" +
         '<div class="studio-canvas loading">' +
-          '<div class="studio-art"><canvas class="studio-photo" role="img" aria-label="Your jacket"></canvas></div>' +
+          '<div class="studio-art"><canvas class="studio-photo" role="img" aria-label="Your jacket"></canvas><canvas class="studio-fit" aria-hidden="true" hidden></canvas></div>' +
           '<div class="studio-markers"></div>' +
           '<div class="studio-zoom" role="group" aria-label="Zoom">' +
             '<button type="button" data-zoom="in" aria-label="Zoom in">' + ICON_PLUS + "</button>" +
@@ -3175,6 +3175,7 @@
   const titleEl = shell.querySelector(".studio-sheet-title");
   const continueBtn = shell.querySelector(".studio-continue");
   const priceEl = shell.querySelector(".studio-price-val");
+  const fitCanvas = shell.querySelector(".studio-fit");
   photoCanvas.width = CW;
   photoCanvas.height = CH;
   const pg = photoCanvas.getContext("2d");
@@ -3223,6 +3224,89 @@
       c.globalCompositeOperation = "color-dodge"; c.drawImage(t, 0, 0);
       c.restore();
     } catch (e) { /* keep the photo as shot */ }
+  }
+  // ---- Showing the picture smaller than it is drawn --------------------------
+  // The cloth is drawn at close to its own thread size, so the picture has to
+  // be averaged down, not just sampled: Daniel's iPhone shrinks a canvas with
+  // plain two-pixel smoothing, and the slanted weave of the right lapel broke
+  // up into waves (2026-12-30, "Fix lapel right fabric", "From far it's messed
+  // up zoomed in is fine"). So the shrinking is done here, on the pixels:
+  // every new pixel is the weighted average of all the old ones around it,
+  // the same in every browser.
+  let shrinkSrc = null, shrinkTimer = 0;  // the picture's pixels, kept a moment: the stage and the big view share them
+  function dropShrinkSrc() { clearTimeout(shrinkTimer); shrinkTimer = 0; shrinkSrc = null; }
+  // For each new pixel along one side: the first old pixel and the weights.
+  function shrinkTaps(start, len, n, max) {
+    const r = len / n, taps = [];
+    for (let i = 0; i < n; i++) {
+      const c = start + (i + 0.5) * r;
+      const a = Math.max(0, Math.min(max - 1, Math.ceil(c - r - 0.5))), b = Math.max(a, Math.min(max - 1, Math.floor(c + r - 0.5)));
+      const w = [];
+      let sum = 0;
+      for (let j = a; j <= b; j++) { const q = Math.max(1e-4, 1 - Math.abs(j + 0.5 - c) / r); w.push(q); sum += q; }
+      taps.push({ a: a, w: w.map((q) => q / sum) });
+    }
+    return taps;
+  }
+  // The part sx, sy, sw, sh of the picture, w x h big, onto g.
+  function drawShrunk(g, sx, sy, sw, sh, w, h) {
+    const plain = () => g.drawImage(photoCanvas, sx, sy, sw, sh, 0, 0, w, h);
+    if (sw / w < 1.05 && sh / h < 1.05) { plain(); return; }
+    try {
+      const PW = photoCanvas.width, PH = photoCanvas.height;
+      if (!shrinkSrc) shrinkSrc = pg.getImageData(0, 0, PW, PH).data;
+      clearTimeout(shrinkTimer);
+      shrinkTimer = setTimeout(dropShrinkSrc, 500);
+      const S = shrinkSrc, tx = shrinkTaps(sx, sw, w, PW), ty = shrinkTaps(sy, sh, h, PH);
+      const y0 = ty[0].a, last = ty[h - 1], rows = last.a + last.w.length - y0;
+      // Across first, then down; colors weighted by how solid each pixel is.
+      const M = new Float32Array(w * rows * 4);
+      for (let y = 0, o = 0; y < rows; y++) {
+        const line = (y0 + y) * PW;
+        for (let x = 0; x < w; x++, o += 4) {
+          const t = tx[x], W = t.w;
+          let r = 0, gr = 0, b = 0, al = 0;
+          for (let j = 0, i = (line + t.a) * 4; j < W.length; j++, i += 4) {
+            const q = W[j] * S[i + 3];
+            r += S[i] * q; gr += S[i + 1] * q; b += S[i + 2] * q; al += q;
+          }
+          M[o] = r; M[o + 1] = gr; M[o + 2] = b; M[o + 3] = al;
+        }
+      }
+      const out = new ImageData(w, h), O = out.data;
+      for (let y = 0, o = 0; y < h; y++) {
+        const t = ty[y], W = t.w, top = (t.a - y0) * w * 4;
+        for (let x = 0; x < w; x++, o += 4) {
+          let r = 0, gr = 0, b = 0, al = 0;
+          for (let j = 0, i = top + x * 4; j < W.length; j++, i += w * 4) {
+            const q = W[j];
+            r += M[i] * q; gr += M[i + 1] * q; b += M[i + 2] * q; al += M[i + 3] * q;
+          }
+          if (al > 0) { O[o] = r / al; O[o + 1] = gr / al; O[o + 2] = b / al; O[o + 3] = al; }
+        }
+      }
+      g.putImageData(out, 0, 0);
+    } catch (e) { plain(); /* pixels not readable (a photo from another site) */ }
+  }
+  // The big view: a copy of the picture at exactly the size it is shown lies
+  // over it whenever it is shown smaller than drawn; hidden while zooming.
+  let fitFor = "";
+  function fitSize() {
+    const k = fit.k * zoom.s * (window.devicePixelRatio || 1);
+    return [Math.round(VBW * k), Math.round(picH * k)];
+  }
+  function syncFitCopy(paint) {
+    const n = fitSize(), key = n.join("x");
+    if (paint) {
+      if (!bigOpen || n[0] < 2 || n[1] < 2 || photoCanvas.width / n[0] < 1.05) fitFor = "";
+      else if (fitFor !== key) {
+        fitCanvas.width = n[0]; fitCanvas.height = n[1];
+        drawShrunk(fitCanvas.getContext("2d"), 0, 0, photoCanvas.width, photoCanvas.height, n[0], n[1]);
+        fitFor = key;
+      }
+    }
+    fitCanvas.hidden = !fitFor || fitFor !== key;
+    photoCanvas.style.visibility = fitCanvas.hidden ? "" : "hidden";
   }
   let drawRaf = 0;
   function scheduleDraw() {
@@ -3309,6 +3393,9 @@
       if (photoCanvas.width !== next.width || photoCanvas.height !== next.height) { photoCanvas.width = next.width; photoCanvas.height = next.height; }
       pg.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
       pg.drawImage(next, 0, 0);
+      dropShrinkSrc();
+      fitFor = "";
+      syncFitCopy(true);
       anchors = a;
       canvasBox.classList.remove("loading");
       if (typeof copyToPeek === "function") copyToPeek();
@@ -3337,6 +3424,11 @@
   }
   function checkRes() {
     resTimer = 0;
+    sharpen();
+    // (After a redraw at a new size this is already done.)
+    syncFitCopy(true);
+  }
+  function sharpen() {
     const artW = art.getBoundingClientRect().width;
     if (!context || (!artW && !stageNeed)) return;
     const r = wantedRes();
@@ -3380,6 +3472,7 @@
     art.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + zoom.s.toFixed(4) + ")";
     positionMarkers();
     canvasBox.classList.toggle("zoomed", zoom.s > 1.01);
+    syncFitCopy(false);
     if (resTimer) clearTimeout(resTimer);
     resTimer = setTimeout(checkRes, 180);
   }
@@ -4000,12 +4093,13 @@
       const t = Math.min(1, (now - t0) / dur);
       const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       const mid = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, w: from.w + (target.w - from.w) * e, h: from.h + (target.h - from.h) * e };
-      paintStage(mid, key, bw, bh);
+      paintStage(mid, key, bw, bh, t < 1);
       stageAnim = t < 1 ? requestAnimationFrame(step) : 0;
     };
     stageAnim = requestAnimationFrame(step);
   }
-  function paintStage(C, key, bw, bh) {
+  // (moving: a frame of the glide, drawn the quick way; the last one is clean.)
+  function paintStage(C, key, bw, bh, moving) {
     const k = Math.min(bw / C.w, bh / C.h);
     const cssW = Math.round(C.w * k), cssH = Math.round(C.h * k);
     const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -4015,7 +4109,8 @@
     stageCanvas.style.height = cssH + "px";
     stageG.imageSmoothingQuality = "high";
     stageG.clearRect(0, 0, w, h);
-    stageG.drawImage(photoCanvas, C.x * RES, C.y * RES, C.w * RES, C.h * RES, 0, 0, w, h);
+    if (moving) stageG.drawImage(photoCanvas, C.x * RES, C.y * RES, C.w * RES, C.h * RES, 0, 0, w, h);
+    else drawShrunk(stageG, C.x * RES, C.y * RES, C.w * RES, C.h * RES, w, h);
     stageBtn.classList.remove("loading");
     stageShown = { key: key, x: C.x, y: C.y, w: C.w, h: C.h };
     // A close frame wants a sharper drawing (redrawn a moment later).

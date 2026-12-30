@@ -2004,6 +2004,8 @@ body:not(.designing) #suitTypeSection{display:none;}
 .studio-canvas.zoomed:active{cursor:grabbing;}
 .studio-art{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;}
 .studio-photo{display:block;width:100%;height:100%;}
+.studio-fit{position:absolute;left:0;top:0;width:100%;height:100%;}
+.studio-fit[hidden]{display:none;}
 .studio-canvas.loading .studio-art{opacity:0;}
 .studio-canvas .studio-art{transition:opacity 0.35s ease;}
 .studio-canvas.loading::after{content:"Loading your jacket\2026";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:0.4px;color:var(--ivory-dim);background:linear-gradient(100deg,rgba(var(--surface-rgb),0) 30%,rgba(var(--surface-rgb),0.45) 50%,rgba(var(--surface-rgb),0) 70%) 0 0/200% 100%;animation:studioShimmer 1.4s linear infinite;}
