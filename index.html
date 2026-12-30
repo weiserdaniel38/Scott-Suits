@@ -206,7 +206,7 @@
 </script>
 <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/jost-300.woff2?v=1" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/jost-400.woff2?v=1" crossorigin>
-<link rel="stylesheet" href="./style.css?v=20261230shrink">
+<link rel="stylesheet" href="./style.css?v=20261230qabar">
 <script data-goatcounter="https://scottssuits.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./brand.js?v=20261229fit"></script>
 <link rel="stylesheet" href="./brand.css?v=20261227felt">
@@ -1452,47 +1452,40 @@
        2. the ".qa-nav" CSS rules in style.css (marked TEMP QA NAV BAR),
        3. the "TEMP QA NAV BAR" JS block near the bottom of main.js.
      ============================================================ -->
-<div class="qa-nav" id="qaNavBar" hidden>
-  <span class="qa-nav-label">QA Nav</span>
-  <button type="button" class="qa-nav-btn" data-qa-step="designer">Jacket</button>
-  <button type="button" class="qa-nav-btn" data-qa-step="pantsSection">Pants</button>
-  <button type="button" class="qa-nav-btn" data-qa-step="previewSection">Preview</button>
-  <button type="button" class="qa-nav-btn" data-qa-step="measurementsSection">Measurements</button>
-  <button type="button" class="qa-nav-btn" data-qa-step="personalInfoSection">Order Form</button>
-  <button type="button" class="qa-nav-btn" data-qa-step="confirmationSection">Confirmation</button>
-  <!-- Runs the exact same validation + save as the real Submit Order button,
-       just skips the PayPal redirect in between -- so a full test order can
-       be placed (and shows up in Supabase/the email like any other) without
-       actually paying. Works from whichever step the Order Form fields
-       already have values filled in, same as Submit Order itself.
-       Label/title below are the no-PayPal-configured default (matching
-       today's blank PAYPAL_BUSINESS_EMAIL in config.js, where the real
-       Submit Order button has no payment step to skip either) -- main.js
-       overwrites both to the "Skip Payment" wording above the moment
-       PAYPAL_ENABLED is actually true, so this never claims to bypass a
-       payment step that isn't there. -->
-  <button type="button" class="qa-nav-btn qa-nav-btn-skip" id="qaSkipPaymentBtn" title="No payment is configured (PAYPAL_BUSINESS_EMAIL is blank in config.js) -- this does exactly what the real Submit Order button already does.">Submit (No Payment Configured)</button>
-  <!-- Lets QA see the true supplier codes (e.g. "5835-0543") behind every
-       fabric swatch instead of the customer-facing name, then flip straight
-       back -- useful for cross-checking a fabric against the supplier sheet
-       without leaving the designer. Checked state is remembered in
-       localStorage like the hide/show toggle above. -->
-  <label class="qa-nav-checkbox" for="qaRawFabricNamesToggle" title="Show fabrics and thread colors by their factory code instead of the customer-facing name">
-    <input type="checkbox" id="qaRawFabricNamesToggle">
-    Raw Codes
-  </label>
-  <!-- Admin only: shows what each suit really costs the shop (factory
-       making charge + fabric + card fee) and what it leaves as profit, on
-       the fabric step and under the Estimated Total. The numbers come from
-       an admin-only database row, never from the public site files. -->
-  <label class="qa-nav-checkbox" for="qaMyCostToggle" id="qaMyCostLabel" title="Show what each suit costs you and what you make" style="display:none">
-    <input type="checkbox" id="qaMyCostToggle">
-    My Cost
-  </label>
-  <button type="button" class="qa-nav-hide-btn" id="qaNavHideBtn" title="Hide QA nav">Hide ✕</button>
+<div class="qa-nav" id="qaNavBar" role="navigation" aria-label="Admin shortcuts" hidden>
+  <!-- Opens above the bar. The order button lives in here so it can't be
+       tapped by mistake while jumping between steps. -->
+  <div class="qa-nav-tools" id="qaNavTools" hidden>
+    <!-- Raw supplier codes instead of customer-facing names. -->
+    <label class="qa-nav-checkbox" for="qaRawFabricNamesToggle">
+      <span>Raw Codes<small>Factory codes instead of names</small></span>
+      <input type="checkbox" id="qaRawFabricNamesToggle">
+    </label>
+    <!-- Admin only: real cost and profit per suit, on the fabric step and
+         under the Estimated Total. The numbers come from an admin-only
+         database row, never from the public site files. -->
+    <label class="qa-nav-checkbox" for="qaMyCostToggle" id="qaMyCostLabel" style="display:none">
+      <span>My Cost<small>Cost and profit on each suit</small></span>
+      <input type="checkbox" id="qaMyCostToggle">
+    </label>
+    <!-- Same validation + save as the real order button, without payment.
+         main.js words it to match whether payment is turned on. -->
+    <button type="button" class="qa-nav-skip" id="qaSkipPaymentBtn">Submit order</button>
+  </div>
+  <div class="qa-nav-row">
+    <div class="qa-nav-steps">
+      <button type="button" class="qa-nav-btn" data-qa-step="designer">Jacket</button>
+      <button type="button" class="qa-nav-btn" data-qa-step="pantsSection">Pants</button>
+      <button type="button" class="qa-nav-btn" data-qa-step="previewSection">Preview</button>
+      <button type="button" class="qa-nav-btn" data-qa-step="measurementsSection">Measure</button>
+      <button type="button" class="qa-nav-btn" data-qa-step="personalInfoSection">Order</button>
+      <button type="button" class="qa-nav-btn" data-qa-step="confirmationSection">Done</button>
+    </div>
+    <button type="button" class="qa-nav-tools-btn" id="qaNavToolsBtn" aria-expanded="false" aria-controls="qaNavTools">Tools</button>
+    <button type="button" class="qa-nav-hide-btn" id="qaNavHideBtn" aria-label="Hide admin bar" title="Hide"></button>
+  </div>
 </div>
-<!-- Small pill that reappears in the corner once the bar above is hidden,
-     so it's never permanently gone -- click it to bring the bar back. -->
+<!-- Takes the bar's place once hidden; tap it to bring the bar back. -->
 <button type="button" class="qa-nav-show-btn" id="qaNavShowBtn" hidden>QA Nav</button>
 <!-- ==================== END TEMP QA NAV BAR ==================== -->
 
@@ -1501,7 +1494,7 @@
 <script src="./catalog.js?v=20261229semipeak"></script>
 <script src="./supabaseClient.js?v=20261006c"></script>
 <script src="./fabric-drape.js?v=20261227fast"></script>
-<script src="./main.js?v=20261229caps"></script>
+<script src="./main.js?v=20261230qabar"></script>
 <script src="./fit-quiz.js?v=20261225thigh"></script>
 <script src="./photo-suit.js?v=20261119vestphoto"></script>
 <!-- Phone body scan: admin-only test feature, loaded by main.js (loadBodyScan) when the admin signs in. -->
