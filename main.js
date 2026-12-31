@@ -9416,12 +9416,12 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     else openReview();
   }
 
-  // Full preview on phones: the choices are one swipe row. Its two arrows sit
-  // beside the step's title; steps with groups ("Single Breasted / Double
+  // Full preview on phones: the choices are one swipe row, with
+  // "Scroll for more" under it (Daniel 2026-12-31: no arrows beside the title);
+  // steps with groups ("Single Breasted / Double
   // Breasted") get a slim line of group names above the row to jump there. The picked card slides to the middle (Daniel
   // 2026-12-26: "awkward, not centered and not easy to see and select").
   let rowNavEl = null;   // the group names
-  let rowArrows = null;  // the two arrows
   let rowNavGrid = null; // the row the line was built for
   let rowStep = null;
   let rowTargets = [];   // { btn, card } per group
@@ -9447,15 +9447,6 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     rowTargets = [];
     rowNavEl = document.createElement("div");
     rowNavEl.className = "row-nav";
-    const arrow = (dir, label, path) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "row-nav-arrow";
-      b.setAttribute("aria-label", label);
-      b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
-      b.onclick = () => slideRowTo(grid, grid.scrollLeft + dir * (grid.clientWidth - 28), true);
-      return b;
-    };
     const mid = document.createElement("div");
     mid.className = "row-nav-mid";
     grid.querySelectorAll(".opt-section-divider").forEach((h) => {
@@ -9471,24 +9462,14 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
       mid.appendChild(btn);
     });
     rowNavEl.append(mid);
-    rowArrows = document.createElement("span");
-    rowArrows.className = "row-arrows";
-    rowArrows.append(arrow(-1, "Earlier options", "M15 6l-6 6 6 6"), arrow(1, "More options", "M9 6l6 6-6 6"));
   }
   function syncRowNav() {
     const grid = stageRow();
     const runs = grid && grid.scrollWidth > grid.clientWidth + 6;
-    if (!runs) { if (rowNavEl) rowNavEl.hidden = rowArrows.hidden = true; return; }
-    if (rowNavGrid !== grid) { if (rowNavEl) { rowNavEl.remove(); rowArrows.remove(); } buildRowNav(grid); }
+    if (!runs) { if (rowNavEl) rowNavEl.hidden = true; return; }
+    if (rowNavGrid !== grid) { if (rowNavEl) rowNavEl.remove(); buildRowNav(grid); }
     if (rowNavEl.nextSibling !== grid) grid.parentNode.insertBefore(rowNavEl, grid);
-    const title = optionsEl.querySelector("h3");
-    if (title && rowArrows.parentNode !== title) title.appendChild(rowArrows);
     rowNavEl.hidden = !rowTargets.length;
-    rowArrows.hidden = false;
-    const arrows = rowArrows.querySelectorAll(".row-nav-arrow");
-    const end = grid.scrollWidth - grid.clientWidth;
-    arrows[0].disabled = grid.scrollLeft < 6;
-    arrows[1].disabled = grid.scrollLeft > end - 6;
     if (!rowTargets.length) return;
     // The group whose cards fill the middle of the row is underlined.
     const mid = grid.scrollLeft + grid.clientWidth / 2;
