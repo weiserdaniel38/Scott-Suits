@@ -4222,13 +4222,15 @@
     });
   };
   // Puts the switch at the top of the step being shown (or takes it away).
-  // With the Stage on, a phone's sticky picture covered the switch (Daniel
-  // 2026-12-22), so there it sits in the picture's corner and stays in reach
-  // while the page scrolls.
+  // With the Stage on, a phone has it on the slim line above Back / Next
+  // (Daniel 2026-12-31: "make the full preview bigger"): a row of its own
+  // over the picture cost the suit that height.
   function placeSwitch(sec, stageOn) {
     if (sec) {
-      const grid = stageOn && isPhone() ? stage : sec.querySelector(".designer-grid");
-      if (grid && fullSwitch.parentNode !== grid) grid.insertBefore(fullSwitch, grid.firstChild);
+      const grid = sec.querySelector(".designer-grid");
+      const bar = stageOn && isPhone() && grid ? grid.querySelector(":scope > .wiz-bar") : null;
+      if (bar) { if (fullSwitch.nextElementSibling !== bar) grid.insertBefore(fullSwitch, bar); }
+      else if (grid && grid.firstElementChild !== fullSwitch) grid.insertBefore(fullSwitch, grid.firstChild);
       fullSwitch.hidden = sec.classList.contains("stage-off");
     } else if (fullSwitch.parentNode) fullSwitch.parentNode.removeChild(fullSwitch);
   }
@@ -4573,7 +4575,7 @@
     if (stageSec && stageSec !== sec && stageSec.classList.contains("stage-on")) stageSec.classList.remove("stage-on");
     if (sec) {
       const grid = sec.querySelector(".designer-grid");
-      if (grid && stage.parentNode !== grid) grid.insertBefore(stage, fullSwitch.parentNode === grid ? fullSwitch.nextSibling : grid.firstChild);
+      if (grid && stage.parentNode !== grid) grid.insertBefore(stage, grid.firstElementChild === fullSwitch ? fullSwitch.nextSibling : grid.firstChild);
       if (!sec.classList.contains("stage-on")) sec.classList.add("stage-on");
     } else if (stage.parentNode) {
       stage.parentNode.removeChild(stage);
