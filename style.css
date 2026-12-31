@@ -4246,6 +4246,15 @@ html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .op
   .designer.stage-on .designer-grid .options:not(.color-list) .opt-card .opt-swatch{height:64px;}
   html .designer.stage-on .designer-grid .options .opt-grid:not(:has(> .opt-card.fabric-tile)) > .opt-card .opt-name{font-size:12px !important;}
   .designer.stage-on .designer-grid .opt-card.selected{border:1.5px solid var(--brass);box-shadow:0 0 0 2px rgba(var(--brass-rgb),0.22);}
+  /* "More options" (syncMoreHint in main.js): its own slim line between the
+     choices and the bar, kept for the whole step so nothing jumps */
+  .designer.stage-on .designer-grid > .wiz-bar.more-line{margin-top:30px;}
+  .designer.stage-on .wiz-bar .wiz-more:not(#fit){display:block !important;bottom:calc(100% - 1px);}
+  .designer.stage-on .designer-grid:has(> .wiz-bar.more-line) > .suit-stage{min-height:130px;}
+  .wiz-more.side span{animation-name:wizMoreNudgeSide;}
+  /* long colour lists give the line its room */
+  .designer.stage-on .designer-grid:has(> .wiz-bar.more-line) > .options.color-list:has(.opt-grid > .opt-card:nth-of-type(13)):not(#fit#fit){flex-basis:clamp(200px,46vh - 30px,430px);flex-basis:clamp(200px,46svh - 30px,430px);min-height:180px;}
+  .designer.stage-on .wiz-bar::before{content:none;}
   /* the line above it */
   .designer.stage-on .row-nav{display:flex;align-items:center;gap:4px;margin:0;}
   .designer.stage-on .row-nav[hidden]{display:none;}
@@ -4258,6 +4267,11 @@ html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .op
   .row-nav-mid::before,.row-nav-mid::after{content:"";margin:auto;}
   .row-nav-group{flex:none;border:0;background:none;padding:10px 0 6px;font:inherit;letter-spacing:0.04em;color:var(--ivory-dim);border-bottom:1px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .row-nav-group.on{color:var(--ivory);border-bottom-color:var(--brass);}
+}
+@keyframes wizMoreNudgeSide{0%,100%{transform:translateX(0);}50%{transform:translateX(3px);}}
+/* computers: the words stand on a plain strip, not on top of a drawing */
+@media (min-width:900px){
+  .designer.stage-on .wiz-bar::before{height:64px;background:linear-gradient(to bottom,rgba(var(--ink-rgb),0),var(--ink) 34%);}
 }
 /* very small phones: the help line makes room for the cards */
 @media (max-width:899px) and (max-height:599px){.designer.stage-on .designer-grid .cat-description{display:none;}.designer.stage-on .designer-grid > .suit-stage{min-height:140px;}}
