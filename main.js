@@ -9288,7 +9288,29 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   // that page, and comes back only on the next page of cards. Only a class is
   // toggled -- the bar's children are never rebuilt (see the iPhone Safari
   // note in renderWizard).
+  // Full preview (Daniel 2026-12-31: "show more options where applicable in
+  // preview mode"): the same words, on every step with a choice out of sight.
+  // On phones the choices are a swipe row (arrow right) or a list scrolling in
+  // its own area (arrow down); the words get their own line above the bar
+  // (.more-line), so they never cover a card, and stay until the last choice
+  // is in view.
   const MORE_HINT_MIN_HIDDEN = 6;
+  let moreHintGo = null; // what a tap does in the full preview on phones
+  function stageMoreHint() {
+    moreHintGo = null;
+    if (!stageOnNow() || !window.matchMedia("(max-width:899px)").matches) return null;
+    const row = stageRow();
+    if (row) {
+      const left = row.scrollWidth - row.clientWidth - row.scrollLeft;
+      moreHintGo = () => slideRowTo(row, row.scrollLeft + row.clientWidth - 28, true);
+      if (left > 6) return { line: true, show: true, side: true };
+      // This row is at its end; a second row may still sit below it.
+      if (optionsEl.scrollHeight - optionsEl.clientHeight <= 24) return { line: row.scrollWidth - row.clientWidth > 6, show: false, side: true };
+    }
+    const left = optionsEl.scrollHeight - optionsEl.clientHeight - optionsEl.scrollTop;
+    moreHintGo = () => optionsEl.scrollBy({ top: Math.round(optionsEl.clientHeight * 0.8), behavior: "smooth" });
+    return { line: optionsEl.scrollHeight - optionsEl.clientHeight > 24, show: left > 24, side: false };
+  }
   let moreHintFirstCard = null; // first card of the page the hint belongs to
   let moreHintStartY = 0;       // scroll position when that page appeared
   let moreHintSince = 0;        // when that page appeared
@@ -9299,6 +9321,13 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // Designer not on screen: skip (this runs on a timer; 2026-11-01 speed).
     const secEl = designerGridEl.closest(".step");
     if (secEl && !secEl.classList.contains("active")) return;
+    const staged = stageMoreHint();
+    wizBar.classList.toggle("more-line", !!(staged && staged.line));
+    const arrow = staged && staged.side ? "\u2192" : "\u2193";
+    const arrowEl = more.querySelector("span");
+    if (arrowEl.textContent !== arrow) arrowEl.textContent = arrow;
+    more.classList.toggle("side", !!(staged && staged.side));
+    if (staged) { wizBar.classList.toggle("has-more", staged.line && staged.show); return; }
     const cards = optionsEl.querySelectorAll(".opt-card");
     if (cards[0] !== moreHintFirstCard) {
       // A new page of cards: start fresh.
@@ -9316,12 +9345,13 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     // two) -- at least MORE_HINT_MIN_HIDDEN cards still mostly below the bar.
     const barTop = Math.min(wizBar.getBoundingClientRect().top, window.innerHeight);
     let hidden = 0;
-    for (let i = cards.length - 1; i >= 0 && hidden < MORE_HINT_MIN_HIDDEN; i--) {
+    const least = stageOnNow() ? 1 : MORE_HINT_MIN_HIDDEN;
+    for (let i = cards.length - 1; i >= 0 && hidden < least; i--) {
       const r = cards[i].getBoundingClientRect();
       if (r.height > 0 && r.top + r.height * 0.5 > barTop) hidden++;
       else break;
     }
-    const show = !moreHintDismissed && hidden >= MORE_HINT_MIN_HIDDEN;
+    const show = !moreHintDismissed && hidden >= least;
     if (wizBar.classList.contains("has-more") !== show) wizBar.classList.toggle("has-more", show);
   }
   let moreHintRaf = 0;
@@ -9562,6 +9592,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
     set(best.cols, best.pic);
   }
   optionsEl.addEventListener("scroll", syncRowNav, true);
+  optionsEl.addEventListener("scroll", syncMoreHintSoon, true);
   window.addEventListener("resize", syncRowNav);
   // Also when the step first appears or the phone is turned.
   if (window.ResizeObserver) {
@@ -9675,6 +9706,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         '<button type="button" class="wiz-more" tabindex="-1">More options<span aria-hidden="true">&darr;</span></button>';
       wizBar.querySelector(".wiz-back").onclick = wizGoBack;
       wizBar.querySelector(".wiz-more").onclick = () => {
+        if (moreHintGo) { moreHintGo(); return; }
         window.scrollBy({ top: Math.round(window.innerHeight * 0.6), behavior: "smooth" });
       };
       wizBar.querySelector(".wiz-next").onclick = wizGoNext;
