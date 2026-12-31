@@ -99,41 +99,45 @@
   // tip pointing straight out); Daniel preferred this to a new photo.
   FRONT_SB["Fish Mouth Lapel"] = FRONT_SB["Semi-Notch Lapel"];
   FRONT_DB["Fish Mouth Lapel"] = FRONT_DB["Semi-Notch Lapel"];
-  // The chest pocket styles off the same photos (scripts/make_jacket_pockets.py):
-  // one picture each (shadow on top, light under it); x from the lapel's
-  // edge at height ay (below 0: that much runs on under the lapel).
-  const CHEST_PHOTOS = {
-    welt: {"src":"./assets/jacket-pocket-chest-welt.webp?v=1","w":222,"h":83,"k":0.6825,"x":-40.0,"y":270.2,"ay":298.2},
-    boat: {"src":"./assets/jacket-pocket-chest-boat.webp?v=1","w":235,"h":102,"k":0.6823,"x":-43.1,"y":267.0,"ay":301.8},
-    slit: {"src":"./assets/jacket-pocket-chest-slit.webp?v=1","w":215,"h":62,"k":0.6788,"x":-36.6,"y":275.9,"ay":297.0},
-    patch: {"src":"./assets/jacket-pocket-chest-patch.webp?v=1","w":182,"h":221,"k":0.6805,"x":10.6,"y":267.4,"ay":342.2},
+  // Pockets, traced as clean lines off Daniel's pocket photos (2026-11-22,
+  // Scott_Suits_Pocket_Options.pdf, assets/reference/jacket-pockets-*.webp),
+  // in picture units. Drawn as lines, not as pieces of the photo, so they
+  // stay sharp at every size (Daniel 2026-12-31: "Chest pocket lines are
+  // kind of blurred as well as lower pockets"), and every lower pocket runs
+  // on until the jacket's side turns it out of view; a flap stands out a
+  // little past the side ("must extend all the way out of view like photo",
+  // "With flap").
+  // Lower pockets: the viewer's left one, the right one mirrors it. In every
+  // pair of heights the first is at the jacket's side, the second at the
+  // pocket's inner end. in: the inner end's x (top, bottom); ticket pockets
+  // (left only) stand free: x and y of their two ends.
+  const POCKET_SIDE = 183.3;   // the jacket's side at pocket height in those photos
+  const POCKET_LINES = {
+    "Double Besom Pocket": { slit: { y: [645, 647], in: 298 } },
+    "Double Besom Pocket + Double Besom Ticket Pocket": { slit: { y: [642, 643], in: 304 }, ticket: { slit: 1, x: [207, 295], y: [595, 595.5] } },
+    "Flat Welt Pocket": { welt: { y: [642, 644], in: 312, h: 22 } },
+    "Double Besom Slant Pocket": { slit: { y: [640, 587], in: 298 } },
+    "Double Besom W/ Flap": { flap: { y: [635, 637.5], in: [303, 299], b: [684, 690], r: 13 } },
+    "Double Besom W/ Flap And Double Besom Ticket Pocket": { flap: { y: [642, 651], in: [313, 309], b: [694, 705], r: 14 }, ticket: { slit: 1, x: [207, 298], y: [606, 606] } },
+    "Double Besom W/ Flap And Ticket Pocket W/ Flap": { flap: { y: [633, 633.5], in: [315, 310], b: [682, 684], r: 13 }, ticket: { x: [208, 297], y: [574.5, 574.5], bx: [203, 293], b: [609, 608.5], r: 8 } },
+    "Slant Pocket Flap": { flap: { y: [638.5, 586.5], in: [307, 307], b: [679, 629], r: 10 } },
+    "Slant Pocket Flap + Double Besom Ticket Pocket": { flap: { y: [639, 588], in: [307, 307], b: [680, 631], r: 10 }, ticket: { slit: 1, x: [199, 300], y: [609, 568.5] } },
+    "Slant Pocket Flap + Double Besom W/ Flat Ticket Pocket": { flap: { y: [644, 602.5], in: [307, 306], b: [684, 645], r: 10 }, ticket: { x: [208, 298], y: [592, 562], bx: [203.5, 296], b: [623, 596], r: 7 } },
+    "Diamond Flap": { flap: { y: [639, 607], in: [315, 313.5], b: [666, 651], tip: [248, 685], r: 5 } },
+    "Diamond Flap With Buttons": { flap: { y: [638, 605], in: [317, 315.5], b: [658, 649], tip: [248, 683], r: 5 }, btn: [248.5, 664] },
+    "Patch Pocket": { patch: { y: [638, 639.5], in: [299, 297], b: [841, 849], r: 42 } },
+    "Patch Pocket + Double Besom Ticket Pocket": { patch: { y: [637, 639.5], in: [304, 303], b: [832, 839], r: 34 }, ticket: { slit: 1, x: [201, 257], y: [612, 609.5] } },
+    "Patch Pocket With Highly Back": { patch: { y: [630, 675], bow: 5, in: [312, 310.5], b: [830, 837], r: 34 } },
+    "Patch Pocket With Highly Back + Double Besom Ticket": { patch: { y: [630, 676.5], bow: 4, in: [304.5, 303], b: [836, 847], r: 38 }, ticket: { slit: 1, x: [201, 301], y: [604, 604] } },
   };
-  // Lower pockets from Daniel's pocket photos (2026-11-22,
-  // Scott_Suits_Pocket_Options.pdf: the same jacket once per pocket option;
-  // "Keep exactly as is"). scripts/make_jacket_pockets.py lifts each pocket's
-  // own light and shadow off its photo: per option one picture with the
-  // viewer's left pocket (and ticket pocket) beside the right one, shadow on
-  // top (black, by alpha), light under it (white, by alpha). cw, ch: one
-  // cell; k: picture units per pixel; per side w, h, x (from the body's side
-  // at height ay; the right pocket's right end), y, in (how far in from the
-  // side the pocket reaches), btn (the flap's button).
-  const POCKET_PHOTOS = {
-    "Double Besom Pocket": {"src":"./assets/jacket-pocket-lower-slit.webp?v=2","cw":210,"ch":69,"k":0.6805,"L":{"w":200,"h":69,"x":-13.6,"y":629.4,"ay":652.5,"in":116.4},"R":{"w":210,"h":59,"x":13.5,"y":630.8,"ay":650.5,"in":119.1}},
-    "Double Besom Pocket + Double Besom Ticket Pocket": {"src":"./assets/jacket-pocket-lower-slit-ticketslit.webp?v=2","cw":214,"ch":140,"k":0.6823,"L":{"w":214,"h":140,"x":-13.8,"y":573.3,"ay":645.6,"in":121.4},"R":{"w":209,"h":57,"x":14.4,"y":627.2,"ay":646.3,"in":122.1}},
-    "Flat Welt Pocket": {"src":"./assets/jacket-pocket-lower-welt.webp?v=2","cw":234,"ch":74,"k":0.6788,"L":{"w":234,"h":74,"x":-14.3,"y":630.9,"ay":656.0,"in":137.1},"R":{"w":234,"h":73,"x":14.1,"y":631.6,"ay":656.0,"in":135.8}},
-    "Double Besom Slant Pocket": {"src":"./assets/jacket-pocket-lower-slantslit.webp?v=2","cw":207,"ch":120,"k":0.6817,"L":{"w":207,"h":120,"x":-17.7,"y":577.1,"ay":618.0,"in":107.7},"R":{"w":201,"h":118,"x":18.7,"y":581.8,"ay":622.0,"in":109.7}},
-    "Double Besom W/ Flap": {"src":"./assets/jacket-pocket-lower-flap.webp?v=2","cw":247,"ch":133,"k":0.6839,"L":{"w":247,"h":124,"x":-14.5,"y":625.8,"ay":668.2,"in":135.4},"R":{"w":227,"h":133,"x":13.5,"y":627.1,"ay":672.3,"in":128.6}},
-    "Double Besom W/ Flap And Double Besom Ticket Pocket": {"src":"./assets/jacket-pocket-lower-flap-ticketslit.webp?v=2","cw":260,"ch":207,"k":0.6768,"L":{"w":260,"h":207,"x":-12.5,"y":593.3,"ay":681.2,"in":150.9},"R":{"w":255,"h":158,"x":12.8,"y":628.4,"ay":681.9,"in":148.2}},
-    "Double Besom W/ Flap And Ticket Pocket W/ Flap": {"src":"./assets/jacket-pocket-lower-flap-ticketflap.webp?v=2","cw":265,"ch":221,"k":0.6825,"L":{"w":253,"h":221,"x":-13.3,"y":564.3,"ay":664.7,"in":148.8},"R":{"w":265,"h":140,"x":14.7,"y":619.6,"ay":667.4,"in":148.1}},
-    "Slant Pocket Flap": {"src":"./assets/jacket-pocket-lower-slantflap.webp?v=2","cw":254,"ch":205,"k":0.6799,"L":{"w":254,"h":205,"x":-19.4,"y":569.2,"ay":638.5,"in":136.7},"R":{"w":253,"h":200,"x":19.9,"y":571.2,"ay":639.2,"in":136.7}},
-    "Slant Pocket Flap + Double Besom Ticket Pocket": {"src":"./assets/jacket-pocket-lower-slantflap-ticketslit.webp?v=2","cw":253,"ch":224,"k":0.6782,"L":{"w":253,"h":224,"x":-19.0,"y":559.3,"ay":643.4,"in":136.3},"R":{"w":253,"h":194,"x":19.5,"y":576.2,"ay":642.0,"in":137.0}},
-    "Slant Pocket Flap + Double Besom W/ Flat Ticket Pocket": {"src":"./assets/jacket-pocket-lower-slantflap-ticketflap.webp?v=2","cw":262,"ch":240,"k":0.6775,"L":{"w":255,"h":240,"x":-18.1,"y":552.2,"ay":651.1,"in":138.9},"R":{"w":262,"h":182,"x":18.3,"y":588.8,"ay":650.5,"in":140.2}},
-    "Diamond Flap": {"src":"./assets/jacket-pocket-lower-pointflap.webp?v=2","cw":265,"ch":175,"k":0.678,"L":{"w":265,"h":175,"x":-15.9,"y":596.0,"ay":655.0,"in":146.5},"R":{"w":257,"h":173,"x":15.5,"y":593.9,"ay":652.3,"in":145.1}},
-    "Diamond Flap With Buttons": {"src":"./assets/jacket-pocket-lower-pointflap-button.webp?v=2","cw":280,"ch":174,"k":0.6787,"L":{"w":280,"h":174,"x":-15.7,"y":590.2,"ay":649.2,"in":150.7,"btn":[67.8,663.5]},"R":{"w":269,"h":167,"x":14.9,"y":594.9,"ay":651.3,"in":148.0,"btn":[-72.0,664.2]}},
-    "Patch Pocket": {"src":"./assets/jacket-pocket-lower-patch.webp?v=2","cw":257,"ch":353,"k":0.6766,"L":{"w":257,"h":353,"x":-21.2,"y":625.8,"ay":744.9,"in":134.6},"R":{"w":249,"h":352,"x":22.4,"y":627.8,"ay":746.9,"in":123.8}},
-    "Patch Pocket + Double Besom Ticket Pocket": {"src":"./assets/jacket-pocket-lower-patch-ticketslit.webp?v=2","cw":276,"ch":383,"k":0.6794,"L":{"w":264,"h":383,"x":-20.6,"y":596.7,"ay":740.0,"in":139.9},"R":{"w":276,"h":348,"x":22.8,"y":624.5,"ay":742.7,"in":145.4}},
-    "Patch Pocket With Highly Back": {"src":"./assets/jacket-pocket-lower-slopedpatch.webp?v=2","cw":270,"ch":356,"k":0.6745,"L":{"w":268,"h":346,"x":-19.1,"y":620.7,"ay":737.4,"in":147.1},"R":{"w":270,"h":356,"x":21.6,"y":618.0,"ay":738.1,"in":149.7}},
-    "Patch Pocket With Highly Back + Double Besom Ticket": {"src":"./assets/jacket-pocket-lower-slopedpatch-ticketslit.webp?v=2","cw":265,"ch":400,"k":0.6782,"L":{"w":254,"h":400,"x":-20.3,"y":590.5,"ay":741.7,"in":138.3},"R":{"w":265,"h":355,"x":21.4,"y":624.4,"ay":744.4,"in":140.4}},
+  // Chest pockets, hung from the lapel's edge (at: its x and height in the
+  // photo). top and bottom run from under the lapel to the outer end; the
+  // middle point is the curve's.
+  const CHEST_LINES = {
+    welt: { at: [497, 298], top: [[470, 294.6], [536, 287.4], [602, 280]], bottom: [[470, 313.6], [536, 306.3], [601.5, 299]] },
+    boat: { at: [499, 302], top: [[470, 294.4], [556, 295.5], [611.5, 271.5]], bottom: [[470, 321.5], [560, 322], [609.5, 299]] },
+    slit: { at: [496.5, 297], top: [[470, 297.4], [536, 289.9], [602, 282.5]], bottom: [[470, 308.4], [536, 300.9], [602, 293.5]], slit: true },
+    patch: { at: [484.4, 342], top: [[503.5, 288.5], [554, 284.5], [605, 277]], bottom: 404.5, foot: [505, 600], r: 24, hem: 22.5 },
   };
   // Every lapel, single and double breasted, has its own photo.
   const front2For = (v) => (isDB(v) ? FRONT_DB[v.collar] || FRONT_DB["Peak Lapel"] : FRONT_SB[v.collar] || FRONT_SB["Notch Lapel"]);
@@ -815,10 +819,9 @@
       // above the opening.)
       const two = Math.min(124, 664 - sb.y1), three = Math.min(82, (Math.min(690, sb.openTop - 16) - sb.y1) / 2);
       const ys = /^Single Breasted One/.test(n) ? [0] : /^Single Breasted Three/.test(n) ? [0, three, three * 2] : [0, two];
-      // Daniel 2026-12-27: the last button of two or three is left open, as
-      // it is worn. A fastened button sits on the top front beside its edge.
-      // The open one is on the under front, whole, right up against the edge
-      // (never cut by it), with its buttonhole across on the top front.
+      // The last button of two or three is left open, as it is worn. A
+      // fastened button sits on the top front beside its edge; the open one
+      // is not drawn, only its buttonhole (Daniel's photo, 2026-12-31).
       const last = ys.length - 1;
       return { db: false, buttons: ys.map((d, i) => {
         const open = last > 0 && i === last, e = lerpRows(sb.edge, sb.y1 + d, 1);
@@ -1310,6 +1313,65 @@
     }
     g.restore();
   }
+  // Single breasted: the top front stands off the under one, so a narrow
+  // deep shadow runs down beside its edge, from where the lapels cross to
+  // the opening under the bottom button (Daniel's photo, 2026-12-31).
+  function frontGap(g, f2, hex) {
+    const E = f2.edge, y0 = E[0][0], y1 = f2.openTop + 6, n = 60, pts = [];
+    const last = E[E.length - 1], tipX = parseFloat(f2.opening.slice(1));
+    for (let i = 0; i <= n; i++) {
+      const y = y0 + (y1 - y0) * i / n;
+      // (Below the measured edge it runs on to the tip of the opening.)
+      const x = y <= last[0] ? lerpRows(E, y, 1) : last[1] + (tipX - last[1]) * Math.min(1, (y - last[0]) / (f2.openTop - last[0]));
+      const grow = Math.min(1, (y - y0) / 55, (y1 - y) / 95);
+      pts.push([x, y, 8.5 * grow * grow * (3 - 2 * grow)]);
+    }
+    const P = new Path2D();
+    pts.forEach((p, i) => (i ? P.lineTo(p[0] + 0.3, p[1]) : P.moveTo(p[0] + 0.3, p[1])));
+    pts.slice().reverse().forEach((p) => P.lineTo(p[0] - p[2], p[1]));
+    P.closePath();
+    g.save();
+    g.shadowColor = "rgba(0,0,0,0.4)"; g.shadowBlur = 3 * RES;
+    // Near black on dark cloth, a deep shade of the cloth on pale cloth.
+    g.fillStyle = rgba(mix(hex, "#000000", 0.94 - 0.24 * Math.max(0, Math.min(1, (lum(hex) - 60) / 150))), 0.92);
+    g.fill(P);
+    g.restore();
+    // The top front's own edge catches a little light.
+    line(g, pts.map((p) => [p[0] + 1, p[1]]), "rgba(255,255,255,0.07)", 0.9);
+  }
+  // A flap's cloth where it stands out past the jacket's side: the lit cloth
+  // of the same rows, stretched outward from the flap's inner end, pixel by
+  // pixel (like lapelWarp, so no browser leaves gaps). own: m (1: viewer's
+  // left), inner (x), side(y) and past(y): how far past the side it goes.
+  function flapCloth(layer, T, box, own) {
+    const Y0 = Math.max(0, Math.floor(T.d * box.y0 + T.f)), Y1 = Math.min(layer.height, Math.ceil(T.d * box.y1 + T.f));
+    const xs = [own.inner, own.side(box.y0) - own.m * 20, own.side(box.y1) - own.m * 20].map((x) => T.a * x + T.e);
+    const X0 = Math.max(0, Math.floor(Math.min.apply(null, xs))), X1 = Math.min(layer.width, Math.ceil(Math.max.apply(null, xs)));
+    const W = X1 - X0, H = Y1 - Y0;
+    if (W <= 0 || H <= 0) return null;
+    let src;
+    try { src = layer.getContext("2d").getImageData(X0, Y0, W, H); } catch (e) { return null; }
+    const S = src.data, O = new Uint8ClampedArray(S.length);
+    // Cloth starts RIM units inside the side (its last bit is the soft edge).
+    const RIM = 2.5, SPAN = 45;
+    for (let Y = 0; Y < H; Y++) {
+      const y = (Y0 + Y + 0.5 - T.f) / T.d, side = own.side(y), m = own.m, past = own.past(y);
+      for (let X = 0; X < W; X++) {
+        const x = (X0 + X + 0.5 - T.e) / T.a;
+        // u: distance in from the side; the outer SPAN units are stretched
+        // to reach `past`, the rest stays where it is.
+        const u = (x - side) * m;
+        const su = u >= SPAN ? u : SPAN - (SPAN - u) * (SPAN - RIM) / (SPAN + past);
+        const sx = Math.max(0, Math.min(W - 1.001, T.a * (side + m * Math.max(RIM, su)) + T.e - X0 - 0.5));
+        const i0 = Math.floor(sx), fr = sx - i0, p = (Y * W + i0) * 4, q = p + 4, o = (Y * W + X) * 4;
+        for (let k = 0; k < 4; k++) O[o + k] = S[p + k] * (1 - fr) + S[q + k] * fr;
+      }
+    }
+    const c = mk(W, H);
+    src.data.set(O);
+    c.getContext("2d").putImageData(src, 0, 0);
+    return { c: c, x: X0, y: Y0 };
+  }
   function drawFront(g, v, anchors) {
     const db = isDB(v);
     const f2 = front2For(v);
@@ -1373,108 +1435,260 @@
       layer = wl;
     }
 
-    // A pocket off Daniel's pocket photos (POCKET_PHOTOS, CHEST_PHOTOS), laid
-    // over the lit cloth as its shadow (darker) and its light (brighter):
-    // the cells of `im` (shadow row 0, light row 1, each `ch` high) drawn
-    // at `items`, inside `clip`, and cut to the cloth.
-    const stamp = (im, ch, items, clip) => {
+    // Pockets (POCKET_LINES, CHEST_LINES): sharp lines in the cloth's own
+    // shade with a hair of light beside them. What lies flat on the jacket
+    // is drawn on a sheet of its own and cut to the cloth.
+    const PT = g.getTransform();
+    const pk = edgeA / 0.55;         // softer on pale cloth
+    const dark = (a) => "rgba(0,0,0," + (a * pk).toFixed(3) + ")";
+    const glint = mix(fabricHex, "#ffffff", 0.5);
+    const light = (a) => rgba(glint, a * 1.35);
+    // (box: x, y, w, h in picture units; only that part is worked on.)
+    const onCloth = (paint, clip, box) => {
       const sk = unitK(curShade);
-      const W = g.canvas.width, H = g.canvas.height, gT = g.getTransform();
-      // Work only in the small box around the pocket, not the whole picture.
-      const bx = Math.max(0, Math.floor(Math.min.apply(null, items.map((o) => o.x)) * gT.a + gT.e) - 2);
-      const by = Math.max(0, Math.floor(Math.min.apply(null, items.map((o) => o.y)) * gT.d + gT.f) - 2);
-      const bw = Math.min(W, Math.ceil(Math.max.apply(null, items.map((o) => o.x + o.w)) * gT.a + gT.e) + 2) - bx;
-      const bh = Math.min(H, Math.ceil(Math.max.apply(null, items.map((o) => o.y + o.h)) * gT.d + gT.f) + 2) - by;
-      if (bw <= 0 || bh <= 0) return;
-      const t = mk(bw, bh), tg = t.getContext("2d");
-      const pass = (row, lit) => {
-        tg.setTransform(1, 0, 0, 1, 0, 0);
-        tg.globalCompositeOperation = "source-over";
-        tg.clearRect(0, 0, t.width, t.height);
-        tg.setTransform(gT.a, gT.b, gT.c, gT.d, gT.e - bx, gT.f - by);
-        tg.save();
-        if (clip) tg.clip(clip[0], clip[1] || "nonzero");
-        items.forEach((o) => tg.drawImage(im, o.sx, row * ch, o.sw, o.sh, o.x, o.y, o.w, o.h));
-        tg.restore();
-        tg.setTransform(1, 0, 0, 1, -bx, -by);
-        if (lit) { tg.globalCompositeOperation = "source-in"; tg.drawImage(layer, 0, 0); }
-        tg.globalCompositeOperation = "destination-in";
-        tg.drawImage(curShade, 0, 0, VBW * sk, VBH * sk, 0, 0, W, H);
-      };
-      // On pale cloth the photo's light and shadow are held back for the
-      // whole jacket (strengthFor); a pocket's own seams and the shadow
-      // under a flap stay nearly as clear as on dark cloth, or the pocket
-      // goes flat.
-      const st = fp.strength;
-      g.save();
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      pass(0, false);
-      g.globalAlpha = st.a + (1 - st.a) * 0.85;
-      g.drawImage(t, bx, by);
-      // The light: the cloth again where the pocket catches it (the picture
-      // holds it at three times its strength).
-      pass(1, true);
-      g.globalCompositeOperation = "lighter";
-      g.globalAlpha = Math.min(1, (st.b + (1 - st.b) * 0.6) / 3);
-      g.drawImage(t, bx, by);
-      g.restore();
+      const bx = Math.floor(PT.a * box[0] + PT.e), by = Math.floor(PT.d * box[1] + PT.f);
+      const t = mk(Math.ceil(PT.a * box[2]), Math.ceil(PT.d * box[3])), tg = t.getContext("2d");
+      tg.setTransform(PT.a, PT.b, PT.c, PT.d, PT.e - bx, PT.f - by);
+      tg.lineCap = "butt"; tg.lineJoin = "round";
+      tg.save();
+      if (clip) tg.clip(clip[0], clip[1] || "nonzero");
+      paint(tg);
+      tg.restore();
+      // (In picture units: on a full suit the canvas is taller than the
+      // jacket, with the pants under it.)
+      tg.globalCompositeOperation = "destination-in";
+      tg.drawImage(curShade, 0, 0, VBW * sk, VBH * sk, 0, 0, VBW, VBH);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(t, bx, by); g.restore();
+    };
+    const poly = (pts) => { const P = new Path2D(); pts.forEach((p, i) => (i ? P.lineTo(p[0], p[1]) : P.moveTo(p[0], p[1]))); return P; };
+    const stroke = (c, P, color, w) => { c.strokeStyle = color; c.lineWidth = w; c.stroke(P); };
+    // A curve through three points (the middle one its control point).
+    const bow = (a, m, b, n) => {
+      const out = [];
+      for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * m[0] + t * t * b[0], u * u * a[1] + 2 * u * t * m[1] + t * t * b[1]]); }
+      return out;
+    };
+    const down = (pts, d) => pts.map((p) => [p[0], p[1] + d]);
+    // A slit: two narrow folds of cloth with the opening dark between them.
+    const slitAt = (c, top, h, ends) => {
+      const mid = down(top, h / 2), bot = down(top, h);
+      const A = top[0], B = top[top.length - 1];
+      c.fillStyle = light(0.05); c.fill(poly(top.concat(bot.slice().reverse())));
+      stroke(c, poly(down(top, 1.3)), light(0.11), 0.9);
+      stroke(c, poly(down(mid, 1.9)), light(0.13), 0.9);
+      stroke(c, poly(down(bot, 1.2)), light(0.07), 0.8);
+      stroke(c, poly(top), dark(0.62), 1.3);
+      stroke(c, poly(mid), dark(0.95), 2.4);
+      stroke(c, poly(bot), dark(0.62), 1.3);
+      if (ends[0]) stroke(c, poly([A, [A[0], A[1] + h]]), dark(0.7), 1.3);
+      if (ends[1]) stroke(c, poly([B, [B[0], B[1] + h]]), dark(0.7), 1.3);
     };
 
-    // Chest pocket: the chosen style's own pocket off Daniel's pocket
-    // photos (CHEST_PHOTOS), exactly as it is there. It hangs from the
-    // lapel's edge at the chosen lapel and width, its inner end under the
-    // lapel as in his photos, and stops short of the armhole seam (wide
-    // lapels cover more of it).
+    // Chest pocket: the chosen style, hung from the lapel's edge at the
+    // chosen lapel and width, its inner end under the lapel as in his photos,
+    // stopping short of the armhole seam (wide lapels cover more of it).
     const ck = chestKind(v.pockettype);
-    const cq = CHEST_PHOTOS[ck === "sb" || ck === "db" ? "slit" : ck];
-    const cim = cq ? img(cq.src) : null;
-    if (cq && cim) {
+    const cq = CHEST_LINES[ck === "sb" || ck === "db" ? "slit" : ck];
+    if (cq) {
       const R = lapS[0];
       const edgeAt = (y) => { const r = lerpRows(R, y, 1); return r + lapF * (lerpRows(R, y, 2) - r); };
-      const w = cq.w * cq.k, h = cq.h * cq.k;
-      const x = Math.min(edgeAt(cq.ay) + cq.x, lerpRows(f2.chest, cq.ay, 1) - 8 - w);
+      const dx = Math.min(edgeAt(cq.at[1]) - cq.at[0], lerpRows(f2.chest, cq.at[1], 1) - 14 - cq.top[2][0]);
       // Nothing of it shows on the lapel: everything left of the lapel's
       // edge is cut away.
       let d = "M0,0 H" + VBW + " V" + VBH + " H0 Z M300," + R[0][0];
       R.forEach((r) => { d += " L" + (r[1] + lapF * (r[2] - r[1])).toFixed(1) + "," + r[0]; });
       d += " L300," + R[R.length - 1][0] + " Z";
-      stamp(cim, cq.h, [{ sx: 0, sw: cq.w, sh: cq.h, x: x, y: cq.y, w: w, h: h }], [new Path2D(d), "evenodd"]);
+      const mv = (q) => q.map((p) => [p[0] + dx, p[1]]);
+      const run = (q) => { const m = mv(q); return bow(m[0], [2 * m[1][0] - (m[0][0] + m[2][0]) / 2, 2 * m[1][1] - (m[0][1] + m[2][1]) / 2], m[2], 24); };
+      onCloth((c) => {
+        const top = run(cq.top), B = top[top.length - 1];
+        if (cq.slit) { slitAt(c, top, cq.bottom[2][1] - cq.top[2][1], [false, true]); return; }
+        let P, body;
+        if (cq.foot) {                       // the sewn-on patch
+          const x0 = cq.foot[0] + dx, x1 = cq.foot[1] + dx, y = cq.bottom, r = cq.r, A = top[0];
+          body = poly(top);
+          body.lineTo(x1, y - r); body.quadraticCurveTo(x1 - 1, y, x1 - r, y);
+          body.lineTo(x0 + r, y); body.quadraticCurveTo(x0 + 1, y, x0, y - r); body.closePath();
+          P = new Path2D(); P.moveTo(B[0], B[1]);
+          P.lineTo(x1, y - r); P.quadraticCurveTo(x1 - 1, y, x1 - r, y); P.lineTo(x0 + r, y); P.quadraticCurveTo(x0 + 1, y, x0, y - r); P.lineTo(A[0], A[1]);
+        } else {
+          const bot = run(cq.bottom), C = bot[bot.length - 1];
+          body = poly(top.concat(bot.slice().reverse())); body.closePath();
+          P = poly(bot.concat([B]));
+          stroke(c, poly(down(bot, 1.2)), light(0.07), 0.8);
+          stroke(c, poly([[B[0] - 1.3, B[1] + 1], [C[0] - 1.3, C[1]]]), light(0.06), 0.8);
+        }
+        // Standing on the jacket: a close shadow round it.
+        c.save();
+        const cut = new Path2D(); cut.rect(0, 0, VBW, VBH); cut.addPath(body);
+        c.clip(cut, "evenodd");
+        c.shadowColor = dark(0.5); c.shadowBlur = 3.5 * RES;
+        c.fillStyle = "#000"; c.fill(body);
+        c.restore();
+        if (cq.hem) {
+          stroke(c, poly(down(top, cq.hem)), dark(0.42), 1);
+          stroke(c, poly(down(top, cq.hem + 1)), light(0.05), 0.7);
+        }
+        stroke(c, P, dark(0.68), 1.3);
+        stroke(c, poly(top), dark(0.8), 1.5);
+        stroke(c, poly(down(top, 1.4)), light(0.15), 1);
+      }, [new Path2D(d), "evenodd"], [440, 250, 210, 175]);
     }
 
-    // Lower pockets (and the ticket pocket on the wearer's right): the
-    // chosen option's own pockets off Daniel's pocket photos, exactly as
-    // they are there (POCKET_PHOTOS). Each is laid over the lit cloth as
-    // its shadow (darker) and its light (brighter), hung from the body's
-    // side at its own height, and cut to the cloth, so it ends at the
-    // jacket's side as in his photos.
+    // Lower pockets (and the ticket pocket on the wearer's right).
     const lp = parseLowerPocket(v.lowerpocket);
-    const pp = POCKET_PHOTOS[v.lowerpocket];
-    const pim = pp ? img(pp.src) : null;
-    if (pp && pim) {
+    const pq = POCKET_LINES[v.lowerpocket];
+    if (pq) {
       const sides = f2.sides, last = sides[sides.length - 1], prev = sides[sides.length - 2];
       // The body between the sleeves, carried on down to the hem.
       const dn = (i) => last[i] + (last[i] - prev[i]) * (940 - last[0]) / (last[0] - prev[0]);
       const rowsB = sides.concat([[940, dn(1), dn(2)]]);
       let bodyD = "M" + rowsB.map((r) => (r[1] - 2) + "," + r[0]).join(" L");
       bodyD += " L" + rowsB.slice().reverse().map((r) => (r[2] + 2) + "," + r[0]).join(" L") + " Z";
+      const bodyP = new Path2D(bodyD);
+      const half = { L: [140, 545, 200, 330], R: [460, 545, 200, 330] };
+      const main = pq.flap || pq.patch || pq.slit || pq.welt;
+      const inTop = Array.isArray(main.in) ? main.in[0] : main.in;
+      const sL = lerpRows(rowsB, 660, 1), sR = lerpRows(rowsB, 660, 2);
       // Double breasted: the top front lies across the viewer's left, so
-      // both pockets sit that much further out (they stay a pair).
-      // (Clear of the top front's edge on the left and of the right
-      // column of buttons on the right.)
-      const reach = lerpRows(sides, pp.L.ay, 1) + pp.L.in, reachR = lerpRows(sides, pp.R.ay, 2) - pp.R.in;
-      const out = db && f2.rows ? Math.max(0, reach - (f2.rows.R2[1] - 11.3 - 10), f2.rows.R2[2] + FRONT_BUTTON_R + 8 - reachR) : 0;
-      const place = (sd) => {
-        const q = pp[sd], w = q.w * pp.k, h = q.h * pp.k;
-        const side = lerpRows(sides, q.ay, sd === "L" ? 1 : 2);
-        return { q: q, sx: sd === "L" ? 0 : pp.cw, x: sd === "L" ? side + q.x - out : side + q.x + out - w, y: q.y, w: w, h: h, side: side + (sd === "L" ? -out : out) };
-      };
-      const both = [place("L"), place("R")];
-      stamp(pim, pp.ch, both.map((o) => ({ sx: o.sx, sw: o.q.w, sh: o.q.h, x: o.x, y: o.y, w: o.w, h: o.h })), [new Path2D(bodyD)]);
-      // The pointed flap's button, in the customer's own button.
-      if (both[0].q.btn) {
-        const plook = buttonLook(v, fabricHex);
-        both.forEach((o) => button(g, o.side + o.q.btn[0], o.q.btn[1], 9.6, plook));
-      }
+      // both pockets sit that much further out (they stay a pair): clear of
+      // the top front's edge on the left and of the right column of buttons.
+      const out = db && f2.rows ? Math.max(0, sL + inTop - POCKET_SIDE - (f2.rows.R2[1] - 11.3 - 10), f2.rows.R2[2] + FRONT_BUTTON_R + 8 - (sR - (inTop - POCKET_SIDE))) : 0;
+      ["L", "R"].forEach((sd) => {
+        const m = sd === "L" ? 1 : -1;
+        const X = (x) => (sd === "L" ? sL + (x - POCKET_SIDE) - out : sR - (x - POCKET_SIDE) + out);
+        const S = (y, past) => lerpRows(rowsB, y, sd === "L" ? 1 : 2) - m * (past || 0);
+        // A line from past the jacket's side to the pocket's inner end.
+        const across = (y, xi, sag) => {
+          const a = [S(y[0], 5), y[0]], b = [X(xi), y[1]];
+          return bow(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (sag || 0) * 2], b, 16);
+        };
+        // A flap: jet = its top edge, F = its outline, open = the outline
+        // without the top. own: a flap past the jacket's side brings its own cloth.
+        const flap = (top, F, open, box, own) => {
+          const JET = 4.6;
+          onCloth((c) => {
+            // Its shadow on the jacket, and the narrow fold above it.
+            c.save();
+            const cut = new Path2D(); cut.rect(0, 0, VBW, VBH); cut.addPath(F);
+            c.clip(cut, "evenodd");
+            c.shadowColor = dark(0.9); c.shadowBlur = 7 * RES; c.shadowOffsetY = 3 * RES;
+            c.fillStyle = "#000"; c.fill(F);
+            c.restore();
+            const jet = poly(top.concat(down(top, JET).reverse()));
+            c.fillStyle = light(0.05); c.fill(jet);
+            stroke(c, poly(down(top, 1.4)), light(0.14), 1);
+            stroke(c, poly(top), dark(0.66), 1.3);
+            const B = top[top.length - 1];
+            stroke(c, poly([B, [B[0], B[1] + JET]]), dark(0.7), 1.2);
+          }, [bodyP], half[sd]);
+          if (own) {
+            const cl = flapCloth(layer, PT, box, own);
+            if (cl) { g.save(); g.clip(F); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cl.c, cl.x, cl.y); g.restore(); }
+          }
+          const finish = (c) => {
+            c.lineJoin = "round"; c.lineCap = "round";
+            c.save(); c.clip(F);
+            // The turned edge catches a little light all round.
+            stroke(c, open, light(0.075), 3.8);
+            stroke(c, open, dark(0.62), 2);
+            if (own) {
+              // It turns away round the hip at the side.
+              const x0 = own.side((box.y0 + box.y1) / 2) - own.m * 8, gr = c.createLinearGradient(x0, 0, x0 + own.m * 38, 0);
+              gr.addColorStop(0, dark(0.42)); gr.addColorStop(0.45, dark(0.14)); gr.addColorStop(1, "rgba(0,0,0,0)");
+              c.fillStyle = gr; c.fill(F);
+            }
+            stroke(c, poly(down(top, JET + 1.6)), light(0.1), 1);
+            stroke(c, poly(down(top, JET)), dark(0.92), 3);
+            c.restore();
+            stroke(c, open, dark(0.55), 0.7);
+          };
+          if (own) { g.save(); finish(g); g.restore(); } else onCloth(finish, null, half[sd]);
+        };
+        if (pq.slit) {
+          const t = across(pq.slit.y, pq.slit.in);
+          onCloth((c) => slitAt(c, t, 11, [false, true]), [bodyP], half[sd]);
+        }
+        if (pq.welt) {
+          const t = across(pq.welt.y, pq.welt.in), b = down(t, pq.welt.h), B = t[t.length - 1], C = b[b.length - 1];
+          onCloth((c) => {
+            const body = poly(t.concat(b.slice().reverse())); body.closePath();
+            c.save();
+            const cut = new Path2D(); cut.rect(0, 0, VBW, VBH); cut.addPath(body);
+            c.clip(cut, "evenodd");
+            c.shadowColor = dark(0.6); c.shadowBlur = 4 * RES;
+            c.fillStyle = "#000"; c.fill(body);
+            c.restore();
+            stroke(c, poly(down(t, 1.5)), light(0.17), 1.1);
+            stroke(c, poly(down(t, 4)), light(0.06), 0.8);
+            stroke(c, poly(down(b, -1.4)), light(0.05), 0.8);
+            stroke(c, poly(b.concat([B])), dark(0.75), 1.4);
+            stroke(c, poly(t), dark(0.9), 1.8);
+          }, [bodyP], half[sd]);
+        }
+        if (pq.patch) {
+          const q = pq.patch, t = across(q.y, q.in[0], q.bow), A = t[0], B = t[t.length - 1];
+          const xb = X(q.in[1]), yb = q.b[1];
+          const E = [S(q.b[0], 5), q.b[0]];
+          // The outline from the top's inner end round to the side; k in from it.
+          const round = (P, k) => {
+            const x = xb - m * k, y = yb - k;
+            P.lineTo(x, y - q.r); P.bezierCurveTo(x, y - q.r * 0.35, x - m * q.r * 0.35, y, x - m * q.r, y);
+            P.quadraticCurveTo((x - m * q.r + E[0]) / 2, y, E[0], E[1] - k);
+          };
+          onCloth((c) => {
+            const body = poly(t); round(body, 0); body.lineTo(A[0], A[1]); body.closePath();
+            const edgeP = new Path2D(); edgeP.moveTo(B[0], B[1]); round(edgeP, 0);
+            const inner = new Path2D(); inner.moveTo(B[0] - m * 1.4, B[1] + 1); round(inner, 1.4);
+            const stitch = new Path2D(); stitch.moveTo(B[0] - m * 5, B[1] + 2); round(stitch, 5);
+            c.save();
+            const cut = new Path2D(); cut.rect(0, 0, VBW, VBH); cut.addPath(body);
+            c.clip(cut, "evenodd");
+            c.shadowColor = dark(0.75); c.shadowBlur = 5 * RES; c.shadowOffsetY = 1.5 * RES;
+            c.fillStyle = "#000"; c.fill(body);
+            c.restore();
+            stroke(c, inner, light(0.12), 1.1);
+            // Tone on tone, never a bright dashed line.
+            stroke(c, stitch, dark(0.3), 0.9);
+            stroke(c, edgeP, dark(0.8), 1.5);
+            stroke(c, poly(t), dark(0.8), 1.5);
+            stroke(c, poly(down(t, 1.5)), light(0.17), 1.2);
+          }, [bodyP], half[sd]);
+        }
+        if (pq.flap) {
+          const q = pq.flap, POKE = 9, t = across(q.y, q.in[0]);
+          const J = 4.6, B = [X(q.in[0]) - m * 0.5, q.y[1] + J], yA = q.y[0] + J;
+          const A = [S(yA, 1), yA], D = [S(q.b[0], POKE), q.b[0]], C = [X(q.in[1]), q.b[1]];
+          const tip = q.tip ? [X(q.tip[0]), q.tip[1]] : null;
+          const outline = (P) => {
+            P.arcTo(C[0], C[1], tip ? tip[0] : D[0], tip ? tip[1] : D[1], q.r);
+            if (tip) P.arcTo(tip[0], tip[1], D[0], D[1], 3);
+            P.arcTo(D[0], D[1], A[0], A[1], 3.5);
+            const my = (A[1] + D[1]) / 2;
+            P.quadraticCurveTo(S(my, POKE * 0.62 + 1.5), my, A[0], A[1]);
+          };
+          const F = new Path2D(); F.moveTo(A[0], A[1]); F.lineTo(B[0], B[1]); outline(F); F.closePath();
+          const open = new Path2D(); open.moveTo(B[0], B[1]); outline(open);
+          const ys = [A[1], B[1], C[1], D[1]].concat(tip ? [tip[1]] : []);
+          flap(t, F, open, { y0: Math.min.apply(null, ys) - 2, y1: Math.max.apply(null, ys) + 2 }, {
+            m: m, inner: X(q.in[0]) + m * 2,
+            side: (y) => S(y),
+            past: (y) => Math.max(0, Math.min(1, (y - A[1]) / (D[1] - A[1]))) * POKE + 3,
+          });
+          if (pq.btn) button(g, X(pq.btn[0]), pq.btn[1], 9.6, buttonLook(v, fabricHex));
+        }
+        if (pq.ticket && sd === "L") {
+          const q = pq.ticket, a = [X(q.x[0]), q.y[0]], b = [X(q.x[1]), q.y[1]];
+          if (q.slit) onCloth((c) => slitAt(c, [a, b], 11, [true, true]), [bodyP], half[sd]);
+          else {
+            const J = 4.6, C = [X(q.bx[1]), q.b[1]], D = [X(q.bx[0]), q.b[0]];
+            const outline = (P) => { P.arcTo(C[0], C[1], D[0], D[1], q.r); P.arcTo(D[0], D[1], a[0], a[1] + J, 4); P.lineTo(a[0], a[1] + J); };
+            const F = new Path2D(); F.moveTo(a[0], a[1] + J); F.lineTo(b[0], b[1] + J); outline(F); F.closePath();
+            const open = new Path2D(); open.moveTo(b[0], b[1] + J); outline(open);
+            flap([a, b], F, open);
+          }
+        }
+      });
     }
     anchors.pocket = /patch/.test(lp.main) ? [244, 640] : [229, 636];
 
@@ -1500,12 +1714,15 @@
     const holeHexNext = () => { const h = firstHole ? holes.frontTop : holes.front; firstHole = false; return h; };
     // Daniel 2026-11-22: the front buttons bigger on every preview.
     const BR = FRONT_BUTTON_R;
+    if (!lay.db && f2.edge) frontGap(g, f2, fabricHex);
     lay.buttons.forEach((b) => {
       if (lay.db) { if (b.holed) hole(g, [b.x + BR + 2.5, b.y + 1], [b.x + BR + 19.5, b.y + 1], holeHexNext(), 2.4); }
-      // Fastened: the buttonhole's end peeks out on the button's inner side,
-      // toward the front edge (Daniel 2026-12-27).
-      else if (b.fast) hole(g, [b.x - BR - 2.5, b.y], [b.x + 2, b.y], holeHexNext(), 2.4);
-      else hole(g, [b.edge + 10, b.y], [b.edge + 32, b.y], holeHexNext(), 2.4);
+      // Single breasted, as in Daniel's photo (2026-12-31, "Copy pic button
+      // closure style with all suits too"): a fastened button's buttonhole
+      // peeks out on its far side from the front edge; the open bottom one
+      // shows only its buttonhole, its button hidden under the top front.
+      else if (b.fast) hole(g, [b.x + BR + 1, b.y + 1], [b.x + BR + 9, b.y + 1], holeHexNext(), 2.2);
+      else { hole(g, [b.edge + 14, b.y], [b.edge + 40, b.y], holeHexNext(), 2.6); return; }
       button(g, b.x, b.y, BR, look, { thread: threadV, nail: v.buttonNail });
     });
     const top = lay.buttons.find((b) => b.fast) || lay.buttons[0];

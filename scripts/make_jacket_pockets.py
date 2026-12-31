@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """The jacket's lower and chest pockets, lifted off Daniel's pocket photos.
 
+NOT USED BY THE SITE since 2026-12-31: the lifted pictures looked blurred, so
+jacket-studio.js now draws the pockets as lines traced off the same photos
+(POCKET_LINES, CHEST_LINES).
+
 Daniel 2026-11-22 (Scott_Suits_Pocket_Options.pdf): the same jacket once per
 lower pocket option, and "Keep exactly as is": the pockets in the Your Suit
 picture are the ones in his photos, same shape, size and place.
