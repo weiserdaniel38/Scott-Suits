@@ -4045,7 +4045,8 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
      with "Scroll for more": never on top of the suit (Daniel, 2026-12-24) and
      not taking height from it (2026-12-31: "make the full preview bigger") */
   .designer.stage-on .designer-grid > .preview-switch{position:static;height:30px;padding:0;justify-content:flex-start;}
-  .designer.stage-on .designer-grid > .preview-switch .preview-switch-btn{min-height:30px;padding-left:0;}
+  .designer.stage-on .designer-grid > .preview-switch .preview-switch-btn{min-height:30px;}
+  html[data-brand="scott"] .designer.stage-on .designer-grid > .preview-switch .preview-switch-btn{padding-left:0;}
   .designer .designer-grid{position:relative;}
   /* Review (Daniel 2026-12-27: "Add back the review option on site subtly"):
      a quiet word at the end of the line under the bar, since the switch has
