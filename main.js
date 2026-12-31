@@ -9289,7 +9289,8 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
   // toggled -- the bar's children are never rebuilt (see the iPhone Safari
   // note in renderWizard).
   // Full preview (Daniel 2026-12-31: "show more options where applicable in
-  // preview mode"): the same words, on every step with a choice out of sight.
+  // preview mode"; "show to scroll"): "Scroll for more" instead of "More
+  // options", on every step with a choice out of sight.
   // On phones the choices are a swipe row (arrow right) or a list scrolling in
   // its own area (arrow down); the words get their own line above the bar
   // (.more-line), so they never cover a card, and stay until the last choice
@@ -9703,7 +9704,7 @@ function createDesigner(catalog, ids, sameAsResolvers, groups) {
         '<button type="button" class="wiz-back">&larr; Back</button>' +
         '<div class="wiz-price"></div>' +
         '<button type="button" class="wiz-next btn-primary"></button>' +
-        '<button type="button" class="wiz-more" tabindex="-1">More options<span aria-hidden="true">&darr;</span></button>';
+        '<button type="button" class="wiz-more" tabindex="-1"><b class="txt-full">More options</b><b class="txt-brief">Scroll for more</b><span aria-hidden="true">&darr;</span></button>';
       wizBar.querySelector(".wiz-back").onclick = wizGoBack;
       wizBar.querySelector(".wiz-more").onclick = () => {
         if (moreHintGo) { moreHintGo(); return; }
