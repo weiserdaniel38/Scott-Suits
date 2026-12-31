@@ -4259,10 +4259,6 @@ html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .op
   /* the line above it */
   .designer.stage-on .row-nav{display:flex;align-items:center;gap:4px;margin:0;}
   .designer.stage-on .row-nav[hidden]{display:none;}
-  .row-arrows{flex:none;display:flex;margin:-8px -12px -8px 0;}
-  .row-arrows[hidden]{display:none;}
-  .row-nav-arrow{flex:none;width:44px;height:36px;padding:0;border:0;background:none;color:var(--brass);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-  .row-nav-arrow:disabled{opacity:0.25;cursor:default;}
   .row-nav-mid{flex:1 1 auto;min-width:0;display:flex;justify-content:flex-start;gap:18px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:12px;color:var(--ivory-dim);}
   .row-nav-mid::-webkit-scrollbar{display:none;}
   .row-nav-mid::before,.row-nav-mid::after{content:"";margin:auto;}
@@ -4281,7 +4277,7 @@ html[data-brand="scott"] .designer.stage-on .wiz-bar .wiz-more:not(#fit#fit#fit#
 }
 /* very small phones: the help line makes room for the cards */
 @media (max-width:899px) and (max-height:599px){.designer.stage-on .designer-grid .cat-description{display:none;}.designer.stage-on .designer-grid > .suit-stage{min-height:140px;}}
-@media (min-width:900px){.row-nav,.row-arrows{display:none;}}
+@media (min-width:900px){.row-nav{display:none;}}
 
 /* === FABRIC STEP: REAL CLOTH SWATCHES (Daniel, 2026-12-27) ===
    Each fabric shows a small piece of its real cloth (assets/fabric-chip-*)
