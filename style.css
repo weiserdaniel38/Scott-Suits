@@ -4041,11 +4041,12 @@ html .designer.stage-on .designer-grid .opt-card.selected .opt-name{color:var(--
   .wiz-more{display:none !important;}
   /* the Show my suit switch sits on the step line instead of taking a row */
   .preview-switch{position:absolute;right:0;top:-6px;padding:0;z-index:2;}
-  /* with the picture on, the switch has its own slim row above the picture,
-     inside the sticky block so it stays in reach, and never on top of the
-     suit (Daniel, 2026-12-24: "I don't like Show my suit on top of the suit") */
-  .suit-stage > .preview-switch{position:static;display:flex;justify-content:flex-end;padding:0 0 6px;}
-  .suit-stage > .preview-switch .preview-switch-btn{min-height:28px;background:var(--ink);}
+  /* with the picture on, the switch shares the slim line above Back / Next
+     with "Scroll for more": never on top of the suit (Daniel, 2026-12-24) and
+     not taking height from it (2026-12-31: "make the full preview bigger") */
+  .designer.stage-on .designer-grid > .preview-switch{position:static;height:30px;padding:0;justify-content:flex-start;}
+  .designer.stage-on .designer-grid > .preview-switch .preview-switch-btn{min-height:30px;}
+  html[data-brand="scott"] .designer.stage-on .designer-grid > .preview-switch .preview-switch-btn{padding-left:0;}
   .designer .designer-grid{position:relative;}
   /* Review (Daniel 2026-12-27: "Add back the review option on site subtly"):
      a quiet word at the end of the line under the bar, since the switch has
@@ -4230,7 +4231,7 @@ html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .op
   .designer.stage-on .suit-stage-pic canvas{position:absolute;inset:0;margin:auto;}
   .designer.stage-on .designer-grid > .wiz-head{padding:4px 0 0;}
   .designer.stage-on .wiz-progress{padding-bottom:4px;}
-  .designer.stage-on .designer-grid > .options:not(#fit#fit){flex:0 1 auto;min-height:206px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;justify-content:flex-start;margin:0 calc(-1 * var(--row-bleed,18px));padding:4px var(--row-bleed,18px) 8px;}
+  .designer.stage-on .designer-grid > .options:not(#fit#fit){flex:0 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;justify-content:flex-start;margin:0 calc(-1 * var(--row-bleed,18px));padding:4px var(--row-bleed,18px) 8px;}
   .designer.stage-on .designer-grid > .options > *{flex:none;}
   .designer.stage-on .designer-grid > .options.color-list:has(.opt-grid > .opt-card:nth-of-type(13)):not(#fit#fit){flex:0 0 clamp(230px,46vh,460px);flex-basis:clamp(230px,46svh,460px);}
   .designer.stage-on .designer-grid > .wiz-bar{position:relative;bottom:auto;margin-top:0;}
@@ -4247,9 +4248,8 @@ html[data-brand="scott"] .designer:not(.stage-on) .designer-grid .opt-card > .op
   .designer.stage-on .designer-grid .options:not(.color-list) .opt-card .opt-swatch{height:64px;}
   html .designer.stage-on .designer-grid .options .opt-grid:not(:has(> .opt-card.fabric-tile)) > .opt-card .opt-name{font-size:12px !important;}
   .designer.stage-on .designer-grid .opt-card.selected{border:1.5px solid var(--brass);box-shadow:0 0 0 2px rgba(var(--brass-rgb),0.22);}
-  /* "More options" (syncMoreHint in main.js): its own slim line between the
-     choices and the bar, kept for the whole step so nothing jumps */
-  .designer.stage-on .designer-grid > .wiz-bar.more-line{margin-top:30px;}
+  /* "More options" (syncMoreHint in main.js): on the slim line between the
+     choices and the bar (the switch's line), so nothing jumps */
   .designer.stage-on .wiz-bar .wiz-more:not(#fit){display:block !important;bottom:calc(100% - 1px);}
   .designer.stage-on .designer-grid:has(> .wiz-bar.more-line) > .suit-stage{min-height:130px;}
   .wiz-more.side span{animation-name:wizMoreNudgeSide;}
