@@ -845,7 +845,7 @@
     const d = DB[n] || DB["Double Breasted 6X2"];
     const buttons = [];
     let fastY = 0;
-    // Double breasted is worn done up: every button shows. From the
+    // From the
     // fastening row down the left buttons come through the top front, so
     // they sit fully on it, clear of its edge (the rows were measured 11.3
     // from the edge, for a smaller button); the right ones move in to match.
@@ -858,6 +858,10 @@
     });
     // Buttonholes show beside the left buttons from the fastening row down.
     buttons.forEach((b) => { b.holed = b.left && b.y >= fastY; });
+    // With more than one, the lowest is left open like the single breasted
+    // ones: only its buttonhole shows. The right column is sewn on for show.
+    const holed = buttons.filter((b) => b.holed);
+    if (holed.length > 1) holed[holed.length - 1].open = true;
     return { db: true, buttons: buttons };
   }
   function lapelHolesFor(v) {
@@ -1316,7 +1320,25 @@
   // Single breasted: the top front stands off the under one, so a narrow
   // deep shadow runs down beside its edge, from where the lapels cross to
   // the opening under the bottom button (Daniel's photo, 2026-12-31).
-  function frontGap(g, f2, hex) {
+  // Double breasted the same (Daniel 2026-12-31: "Same for double"): from
+  // under the lapel, past the buttons, down to the hem.
+  const DB_HEM_X = { "Semi-Peak Lapel": 315.3, "Diamond Lapel": 314.7, "Arc Lapel": 320.5 };   // the edge's x at y 925 (the others: 319.3)
+  function gapLineDB(f2, collar) {
+    const lapel = LAPEL_PROFILES[f2.profiles[0]], r = f2.rows, low = r.B3[1], end = lapel[lapel.length - 1][0];
+    // (The rows were measured 11.3 in from the edge.)
+    const E = [[r.R2[0], r.R2[1] - 11.3], [low[0], low[1] - 11.3], [945, DB_HEM_X[collar] || 319.3]];
+    const y0 = end - 62, n = 70, pts = [];
+    for (let i = 0; i <= n; i++) {
+      const y = y0 + (945 - y0) * i / n;
+      const x = y < end ? lerpRows(lapel, y, 1) : y < E[0][0] ? lerpRows([[end, lapel[lapel.length - 1][1]], E[0]], y, 1) : lerpRows(E, y, 1);
+      const grow = Math.min(1, (y - y0) / 75);
+      // Widest at the fastening button; the fronts close up toward the hem.
+      const fall = Math.max(0, (y - r.R2[0]) / (945 - r.R2[0])), ease = fall * fall * (3 - 2 * fall);
+      pts.push([x, y, (7.5 - 5 * ease) * grow * grow * (3 - 2 * grow)]);
+    }
+    return pts;
+  }
+  function gapLineSB(f2) {
     const E = f2.edge, y0 = E[0][0], y1 = f2.openTop + 6, n = 60, pts = [];
     const last = E[E.length - 1], tipX = parseFloat(f2.opening.slice(1));
     for (let i = 0; i <= n; i++) {
@@ -1326,6 +1348,9 @@
       const grow = Math.min(1, (y - y0) / 55, (y1 - y) / 95);
       pts.push([x, y, 8.5 * grow * grow * (3 - 2 * grow)]);
     }
+    return pts;
+  }
+  function frontGap(g, pts, hex) {
     const P = new Path2D();
     pts.forEach((p, i) => (i ? P.lineTo(p[0] + 0.3, p[1]) : P.moveTo(p[0] + 0.3, p[1])));
     pts.slice().reverse().forEach((p) => P.lineTo(p[0] - p[2], p[1]));
@@ -1553,7 +1578,7 @@
       // Double breasted: the top front lies across the viewer's left, so
       // both pockets sit that much further out (they stay a pair): clear of
       // the top front's edge on the left and of the right column of buttons.
-      const out = db && f2.rows ? Math.max(0, sL + inTop - POCKET_SIDE - (f2.rows.R2[1] - 11.3 - 10), f2.rows.R2[2] + FRONT_BUTTON_R + 8 - (sR - (inTop - POCKET_SIDE))) : 0;
+      const out = db && f2.rows ? Math.max(0, sL + inTop - POCKET_SIDE - (f2.rows.R2[1] - 11.3 - 19), f2.rows.R2[2] + FRONT_BUTTON_R + 8 - (sR - (inTop - POCKET_SIDE))) : 0;
       ["L", "R"].forEach((sd) => {
         const m = sd === "L" ? 1 : -1;
         const X = (x) => (sd === "L" ? sL + (x - POCKET_SIDE) - out : sR - (x - POCKET_SIDE) + out);
@@ -1714,8 +1739,10 @@
     const holeHexNext = () => { const h = firstHole ? holes.frontTop : holes.front; firstHole = false; return h; };
     // Daniel 2026-11-22: the front buttons bigger on every preview.
     const BR = FRONT_BUTTON_R;
-    if (!lay.db && f2.edge) frontGap(g, f2, fabricHex);
+    if (!lay.db && f2.edge) frontGap(g, gapLineSB(f2), fabricHex);
+    else if (lay.db && f2.rows) onCloth((c) => frontGap(c, gapLineDB(f2, v.collar), fabricHex), null, [285, 420, 160, 530]);
     lay.buttons.forEach((b) => {
+      if (lay.db && b.open) { const e = b.x - BR - 1.5; hole(g, [e + 14, b.y], [e + 40, b.y], holeHexNext(), 2.6); return; }
       if (lay.db) { if (b.holed) hole(g, [b.x + BR + 2.5, b.y + 1], [b.x + BR + 19.5, b.y + 1], holeHexNext(), 2.4); }
       // Single breasted, as in Daniel's photo (2026-12-31, "Copy pic button
       // closure style with all suits too"): a fastened button's buttonhole
