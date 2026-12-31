@@ -801,7 +801,36 @@
     const o = opt("buttoncolor", v._raw.buttoncolor);
     if (o && o.img && !o.matchesFabric) return { img: img(o.img), hex: o.hex || "#2a221d", cloth: fabricHex };
     // Best match to the fabric (or not chosen yet): a horn tone near the cloth.
-    return { img: null, hex: lum(fabricHex) > 150 ? mix(fabricHex, "#3b2f26", 0.55) : mix(fabricHex, "#161210", 0.6) };
+    const hex = lum(fabricHex) > 150 ? mix(fabricHex, "#3b2f26", 0.55) : mix(fabricHex, "#161210", 0.6);
+    return { img: null, hex: hex, stock: stockButton(hex), thread: threadHex("threadColor", v, fabricHex) };
+  }
+  // The button shown before one is picked (Daniel 2026-12-31: "Make full
+  // preview stock buttons before selecting to look more realistic"): a real
+  // button's photo in gray (scripts/make_stock_button.py), tinted here to the
+  // tone that goes with the cloth. Its dark parts deepen the tone and its
+  // shine lightens it, so the rim and dish show on dark and pale cloth alike.
+  // null while the photo loads (the plain disc shows meanwhile).
+  const STOCK_BUTTON_IMG = "./assets/button-stock.webp?v=20261231stock", STOCK_MID = 69;
+  let stockTints = {};
+  function stockButton(hex) {
+    if (stockTints[hex]) return stockTints[hex];
+    const ph = img(STOCK_BUTTON_IMG);
+    if (!ph) return null;
+    try {
+      const W = ph.naturalWidth, c = mk(W, W), cg = c.getContext("2d");
+      cg.drawImage(ph, 0, 0);
+      const d = cg.getImageData(0, 0, W, W), px = d.data;
+      const n = parseInt(hex.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+      const pale = Math.min(1, lum(hex) / 170);
+      for (let i = 0; i < px.length; i += 4) {
+        const t = px[i] / STOCK_MID;
+        const dark = Math.pow(Math.min(1, t), 1 - 0.45 * pale), shine = Math.max(0, Math.min(1, (t - 1) / 1.3)) * 0.2;
+        for (let k = 0; k < 3; k++) px[i + k] = rgb[k] * dark + (255 - rgb[k]) * shine;
+      }
+      cg.putImageData(d, 0, 0);
+      if (Object.keys(stockTints).length > 24) stockTints = {};
+      return (stockTints[hex] = c);
+    } catch (e) { return null; }
   }
 
   // ---- Layout of the parts drawn on top -------------------------------------
@@ -1029,6 +1058,8 @@
       g.fillStyle = rgba(look.hex, 0.3); g.fillRect(-r, -r, 2 * r, 2 * r);
       if (look.cloth) { g.fillStyle = rgba(look.cloth, 0.16); g.fillRect(-r, -r, 2 * r, 2 * r); }
       g.restore();
+    } else if (look.stock) {
+      g.drawImage(look.stock, -r, -r, r * 2, r * 2);
     } else {
       g.beginPath(); g.arc(0, 0, r * 0.74, 0, Math.PI * 2);
       g.strokeStyle = rgba(mix(look.hex, "#000000", 0.5), 0.8); g.lineWidth = 0.9; g.stroke();
@@ -1045,14 +1076,18 @@
     // dark cloth.
     g.beginPath(); g.arc(0, 0, r - 0.6, Math.PI * 0.95, Math.PI * 1.6);
     g.strokeStyle = "rgba(255,255,255,0.08)"; g.lineWidth = Math.max(0.8, r * 0.07); g.lineCap = "round"; g.stroke();
-    if (opts.thread && sx > 0.6) {
-      const h = r * 0.26;
-      g.strokeStyle = opts.thread; g.lineWidth = Math.max(0.9, r * 0.13); g.lineCap = "round";
+    // (The stock button's thread runs from hole to hole, on the cuffs too.)
+    const stock = !look.img && look.stock, thread = opts.thread || (stock && look.thread);
+    if (thread && sx > 0.6) {
+      const h = r * (stock ? 0.235 : 0.26);
+      g.strokeStyle = thread; g.lineWidth = Math.max(0.9, r * 0.13); g.lineCap = "round";
       g.beginPath();
       if (opts.nail === "II Shape Sewing Button") { g.moveTo(-h, -h); g.lineTo(-h, h); g.moveTo(h, -h); g.lineTo(h, h); }
       else if (opts.nail === "Square Shape Sewing Button") { g.rect(-h, -h, 2 * h, 2 * h); }
       else { g.moveTo(-h, -h); g.lineTo(h, h); g.moveTo(h, -h); g.lineTo(-h, h); }
       g.stroke();
+      // A little light along the thread, so it shows on a dark button.
+      if (stock) { g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = Math.max(0.4, r * 0.05); g.stroke(); }
     }
     g.restore();
   }
@@ -4193,7 +4228,12 @@
     pockettype: [430, 205, 240, 150, 230],
     lowerpocket: [150, 540, 500, 220],
     sleevecuffstyle: [20, 650, 240, 260],
-    cuffbuttons: [20, 650, 240, 260]
+    cuffbuttons: [20, 650, 240, 260],
+    // The front and sleeve buttonhole color, close on one sleeve's buttonholes
+    // (Daniel 2026-12-31: "hole thread color should zoom into the sleeve to
+    // show what you are changing").
+    frontButtonholeThreadColor: [0, 728, 110, 125, 110],
+    buttonholeColorPlacement: [0, 728, 110, 125, 110]
   };
   const JACKET_BACK_FOCUS = { backvent: [170, 600, 460, 340] };
   const JACKET_INSIDE_FOCUS = { insidepocket: [150, 240, 500, 230] };
@@ -4281,6 +4321,9 @@
         const a = anchors.lapelHole;
         return a ? [a[0] - 140, a[1] - 88, 280, 220] : JACKET_FRONT_FOCUS.lapelbuttonhole;
       }
+      // Only the top front buttonhole gets the color: show that one instead.
+      if (view === "front" && (k === "frontButtonholeThreadColor" || k === "buttonholeColorPlacement") && anchors.topButton &&
+        current().buttonholeColorPlacement === "Top Front Buttonhole") return [anchors.topButton[0] - 65, anchors.topButton[1] - 75, 150, 150, 150];
       const map = view === "back" ? JACKET_BACK_FOCUS : view === "inside" ? JACKET_INSIDE_FOCUS : JACKET_FRONT_FOCUS;
       return map[k] || null;
     }
