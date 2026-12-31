@@ -797,9 +797,19 @@
       cuff1: place === "Top Front Buttonhole" ? plain : color,
     };
   }
+  const SEWN_V = "20261231sleeve";
   function buttonLook(v, fabricHex) {
     const o = opt("buttoncolor", v._raw.buttoncolor);
-    if (o && o.img && !o.matchesFabric) return { img: img(o.img), hex: o.hex || "#2a221d", cloth: fabricHex };
+    if (o && o.img && !o.matchesFabric) {
+      // The button as it looks sewn on: the shop photo without its clear
+      // plastic loop, with dark holes where the thread goes
+      // (scripts/make_sewn_buttons.py; Daniel 2026-12-31: "Now make selected
+      // buttons more realistic"). The shop photo itself if there is none.
+      const url = o.img.replace("button-photo-", "button-sewn-").replace(/\.jpg.*$/, ".webp?v=" + SEWN_V);
+      // (Or while the sewn one is still loading.)
+      const sewn = url !== o.img ? img(url) : null;
+      return { img: sewn || img(o.img), sewn: !!sewn, hex: o.hex || "#2a221d", cloth: fabricHex, thread: threadHex("threadColor", v, fabricHex) };
+    }
     // Best match to the fabric (or not chosen yet): a horn tone near the cloth.
     const hex = lum(fabricHex) > 150 ? mix(fabricHex, "#3b2f26", 0.55) : mix(fabricHex, "#161210", 0.6);
     return { img: null, hex: hex, stock: stockButton(hex), thread: threadHex("threadColor", v, fabricHex) };
@@ -1043,7 +1053,17 @@
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
     g.fillStyle = look.hex; g.fill();
     g.shadowColor = "transparent";
-    if (look.img) {
+    if (look.img && look.sewn) {
+      g.drawImage(look.img, -r, -r, r * 2, r * 2);
+      // Kept calm against the cloth (Daniel 2026-11-28), but lightly: its own
+      // grain, rim and holes have to stay readable.
+      g.save(); g.clip();
+      g.globalCompositeOperation = "saturation";
+      g.fillStyle = "rgba(128,128,128,0.2)"; g.fillRect(-r, -r, 2 * r, 2 * r);
+      g.globalCompositeOperation = "source-over";
+      if (look.cloth) { g.fillStyle = rgba(look.cloth, 0.12); g.fillRect(-r, -r, 2 * r, 2 * r); }
+      g.restore();
+    } else if (look.img) {
       g.save(); g.clip();
       // The button fills ~83% of its photo: drawn at 2.4r its edge meets
       // ours, so none of the photo's white backdrop rings the button.
@@ -1076,8 +1096,8 @@
     // dark cloth.
     g.beginPath(); g.arc(0, 0, r - 0.6, Math.PI * 0.95, Math.PI * 1.6);
     g.strokeStyle = "rgba(255,255,255,0.08)"; g.lineWidth = Math.max(0.8, r * 0.07); g.lineCap = "round"; g.stroke();
-    // (The stock button's thread runs from hole to hole, on the cuffs too.)
-    const stock = !look.img && look.stock, thread = opts.thread || (stock && look.thread);
+    // (The thread runs from hole to hole, on the cuffs too.)
+    const stock = look.img ? look.sewn : look.stock, thread = opts.thread || (stock && look.thread);
     if (thread && sx > 0.6) {
       const h = r * (stock ? 0.235 : 0.26);
       g.strokeStyle = thread; g.lineWidth = Math.max(0.9, r * 0.13); g.lineCap = "round";
@@ -1856,6 +1876,86 @@
     }
   }
 
+  // ---- SLEEVE CLOSE-UP (Daniel 2026-12-31: "i want the front view of the
+  // sleeve") -------------------------------------------------------------------
+  // The steps about the sleeve buttons and buttonholes show one sleeve from
+  // its button side, big. Built from his two pictures of it
+  // (scripts/make_sleeve_closeup.py): the light and shadow filled with the
+  // customer's fabric, then their buttonholes and buttons on it. The picture
+  // is 1086 x 1448, drawn at SLEEVE_K units per pixel from (SLEEVE_X, 0).
+  const SLEEVE_SHADE = "./assets/suit-sleeve-shade.webp?v=20261231sleeve";
+  const SLEEVE_HOLE = "./assets/suit-sleeve-hole.webp?v=20261231sleeve";
+  const SLEEVE_K = 0.56, SLEEVE_X = 96, SLEEVE_H = 800;
+  // How much closer than on the jacket: the same cloth, its stripes and
+  // checks as much bigger as the sleeve is.
+  const SLEEVE_CLOSER = 4;
+  const SLEEVE_STEPS = { sleevecuffstyle: 1, cuffbuttons: 1, frontButtonholeThreadColor: 1, buttonholeColorPlacement: 1 };
+  let holeTints = {};
+  // The stitched buttonhole in the thread's color.
+  function sleeveHole(hex) {
+    if (holeTints[hex]) return holeTints[hex];
+    const ph = img(SLEEVE_HOLE);
+    if (!ph) return null;
+    try {
+      const w = ph.naturalWidth, h = ph.naturalHeight, c = mk(w, h), cg = c.getContext("2d");
+      cg.drawImage(ph, 0, 0);
+      const d = cg.getImageData(0, 0, w, h), px = d.data, rgb = hexRgb(hex);
+      for (let i = 0; i < px.length; i += 4) {
+        const t = px[i] / 150, dark = Math.min(1, 0.22 + 0.78 * t), shine = Math.max(0, Math.min(1, t - 1)) * 0.28;
+        for (let k = 0; k < 3; k++) px[i + k] = rgb[k] * dark + (255 - rgb[k]) * shine;
+      }
+      cg.putImageData(d, 0, 0);
+      if (Object.keys(holeTints).length > 24) holeTints = {};
+      return (holeTints[hex] = c);
+    } catch (e) { return null; }
+  }
+  function drawSleeve(g, v) {
+    const fp = fabricPaint(opt("fabric", v.fabric) || opt("fabric", PREVIEW_DEFAULTS.fabric));
+    const shade = img(SLEEVE_SHADE), holeImg = img(SLEEVE_HOLE);
+    if (!fp.ready || !shade || !holeImg) return false;
+    g.fillStyle = CARD_BG; g.fillRect(0, 0, VBW, SLEEVE_H);
+    const W = Math.round(1086 * SLEEVE_K * RES), H = Math.round(1448 * SLEEVE_K * RES);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(litPiece(shade, scaledPaint(fp, SLEEVE_CLOSER), W, H), SLEEVE_X, 0, 1086 * SLEEVE_K, 1448 * SLEEVE_K);
+    const look = buttonLook(v, fp.hex), holes = buttonholeHexes(v, fp.hex), thread = threadHex("threadColor", v, fp.hex);
+    const c = cuffLayout(v), n = c.holes, R = 60;
+    g.save();
+    g.translate(SLEEVE_X, 0); g.scale(SLEEVE_K, SLEEVE_K);
+    // From here in the picture's own pixels. The lowest button is 1; on a
+    // slanted cuff each lower one sits further in from the edge.
+    const step = c.overlap ? 88 : 2 * R - 3;
+    const at = (i) => [828 - (c.ventSlant ? (n - 1 - i) * 17 : 0), 1010 - i * step];
+    for (let i = 0; i < n; i++) {
+      const p = at(i), art = sleeveHole(i === 0 ? holes.cuff1 : holes.sleeve);
+      if (!art) continue;
+      g.save();
+      g.translate(p[0], p[1]);
+      // "Slant" buttonholes climb away from the button.
+      if (c.holeTilt) g.rotate(0.5);
+      // Half sunk in the cloth: a soft shade around the stitches.
+      g.shadowColor = "rgba(0,0,0,0.4)"; g.shadowBlur = 3 * RES; g.shadowOffsetY = 0.8 * RES;
+      g.drawImage(art, -174, -21.5);
+      g.shadowColor = "transparent";
+      // A working cuff's buttonholes are cut open.
+      if (c.working) { g.fillStyle = "rgba(0,0,0,0.72)"; g.beginPath(); g.ellipse(-92, 0, 66, 2.6, 0, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+    }
+    if (c.count) for (let i = 0; i < n; i++) {
+      const p = at(i);
+      g.save();
+      g.translate(p[0], p[1]);
+      // The button stands a little off the cloth: a wide soft shadow.
+      const sh = g.createRadialGradient(3, 7, R * 0.8, 3, 7, R * 1.28);
+      sh.addColorStop(0, "rgba(0,0,0,0.42)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = sh; g.beginPath(); g.arc(3, 7, R * 1.3, 0, Math.PI * 2); g.fill();
+      g.scale(R / FRONT_BUTTON_R, R / FRONT_BUTTON_R);
+      button(g, 0, 0, FRONT_BUTTON_R, look, { thread: thread, nail: v.buttonNail });
+      g.restore();
+    }
+    g.restore();
+    return true;
+  }
+
   // ---- BACK VIEW ----------------------------------------------------------------
   const HEM = 931;
   function floorShadow(g) {
@@ -1902,6 +2002,7 @@
     if (vest === "fixed" && vestSolo) { jacket = false; pants = false; vest = true; }
     let h = jacket ? VBH + (pants || vest ? PANTS_H : 0) : vest ? 800 : PSTAND_VH;
     if (pants && (view === "pantsfront" || view === "pantsback")) h = PSTAND_VH;
+    if (jacket && view === "sleeve") h = SLEEVE_H;
     return { jacket: jacket, pants: pants, vest: vest, h: h };
   }
   function pantsAnswers(v) {
@@ -3628,8 +3729,9 @@
     try {
       // The front of the pants: a close crop of the inside photo, on its own.
       const standAlone = lay.pants && !lay.jacket;
-      const pf = (view === "pantsfront" || view === "pantsback") && lay.pants || standAlone;
-      ok = pf ? drawStandingPants(g, v, a, view === "pantsback" || (standAlone && view === "back"))
+      const sleeve = view === "sleeve" && lay.jacket;
+      const pf = sleeve || (view === "pantsfront" || view === "pantsback") && lay.pants || standAlone;
+      ok = sleeve ? drawSleeve(g, v) : pf ? drawStandingPants(g, v, a, view === "pantsback" || (standAlone && view === "back"))
         : lay.jacket ? (view === "back" ? drawBack(g, v, a) : view === "inside" ? drawInside(g, v, a) : drawFront(g, v, a)) : true;
       // The pants / vest sit on the same backdrop as the jacket photo.
       if (!pf && ok && (lay.pants || lay.vest)) {
@@ -4300,6 +4402,12 @@
       return pantsFocus(k) || (isPhone() ? [140, 40, 520, 640] : null);
     }
     if (id === "designer" && lay.jacket) {
+      // Every button and buttonhole of the row, up to six.
+      if (view === "sleeve") {
+        const c = cuffLayout(current()), rows = Math.max(4, c.holes), top = 1010 - (rows - 1) * (c.overlap ? 88 : 117) - (c.holeTilt ? 125 : 80);
+        const y0 = top * SLEEVE_K, y1 = 1110 * SLEEVE_K, tall = isPhone() ? y1 - y0 : Math.max(520, SLEEVE_H - y0);
+        return [150, isPhone() ? y0 : SLEEVE_H - tall, 500, tall, tall];
+      }
       if (STAGE_MONO_KEYS[k]) { const mp = monogramPlace(); return mp.view === view ? mp.focus : null; }
       // The lapel buttonhole and its color (Daniel 2026-12-14: "When
       // selecting lapel buttonhole color, it should zoom into the lapel
@@ -4362,10 +4470,10 @@
     // own fills edge to edge.
     const lay = pictureLayout();
     const standing = lay.pants && (!lay.jacket || view === "pantsfront" || view === "pantsback");
-    const base = standing ? { x: 0, y: 0, w: VBW, h: picH } : lay.jacket ? PEEK_CROP : { x: 0, y: 0, w: VBW, h: picH };
+    const base = view === "sleeve" ? { x: 0, y: 0, w: VBW, h: picH } : standing ? { x: 0, y: 0, w: VBW, h: picH } : lay.jacket ? PEEK_CROP : { x: 0, y: 0, w: VBW, h: picH };
     const f = stageFocus(lay, standing);
     // (A close-up of the jacket stays on the jacket, not the pants below it.)
-    const fbase = !standing && lay.jacket ? { x: base.x, y: base.y, w: base.w, h: Math.min(base.h, VBH - 20 - base.y) } : base;
+    const fbase = !standing && lay.jacket && view !== "sleeve" ? { x: base.x, y: base.y, w: base.w, h: Math.min(base.h, VBH - 20 - base.y) } : base;
     const key = view + "|" + picH + "|" + (lay.jacket ? "j" : "") + (lay.vest ? "v" : "") + (lay.pants ? "p" : "");
     stageBase = base;
     // The customer's own tap wins over the step's frame (tapStage above).
@@ -4422,6 +4530,10 @@
     const k = stageSec.getAttribute("data-stage-step") || "";
     const lay = pictureLayout();
     if (stageSec.id === "designer" && lay.jacket && STAGE_MONO_KEYS[k]) return monogramPlace().view;
+    // (The top front buttonhole's own color shows on the front.)
+    if (stageSec.id === "designer" && lay.jacket && SLEEVE_STEPS[k] && !imgBad(SLEEVE_SHADE) && !imgBad(SLEEVE_HOLE)) {
+      return /^(front|buttonhole)/.test(k) && current().buttonholeColorPlacement === "Top Front Buttonhole" ? "front" : "sleeve";
+    }
     if (stageSec.id === "designer") return (lay.jacket && STAGE_VIEWS[k]) || "front";
     if (stageSec.id === "pantsSection" && lay.pants && STAGE_PANTS_BACK[k]) return "pantsback";
     if (stageSec.id === "pantsSection" && lay.pants && STAGE_PANTS_THREAD[k]) {
@@ -4515,6 +4627,8 @@
     if (bigOpen || !context) return;
     bigOpen = true;
     vestBackHint = false;
+    // (The big view has the whole suit's front, back and inside.)
+    if (view === "sleeve") setView("front");
     syncVestSolo();
     big.hidden = false;
     document.documentElement.classList.add("suit-peek-open");
@@ -4627,12 +4741,16 @@
   // Desktop hover preview (Daniel 2026-11-22): resting the mouse on an option
   // shows it in the picture; leaving puts the real pick back.
   [D, typeof pantsDesigner !== "undefined" ? pantsDesigner : null, typeof vestDesigner !== "undefined" ? vestDesigner : null].forEach((d) => {
-    if (d && d.onHover) d.onHover(() => { if (context) scheduleDraw(); });
+    if (d && d.onHover) d.onHover(() => {
+      if (context) scheduleDraw();
+      if (context && stageSec && stageSec.getAttribute("data-stage-step") === "buttonholeColorPlacement") syncStageView();
+    });
   });
   D.onChange(() => {
     if (context) scheduleDraw();
     // (The monogram step turns to where the monogram goes.)
-    if (context && stageSec && STAGE_MONO_KEYS[stageSec.getAttribute("data-stage-step") || ""]) syncStageView();
+    const stepKey = stageSec ? stageSec.getAttribute("data-stage-step") || "" : "";
+    if (context && (STAGE_MONO_KEYS[stepKey] || SLEEVE_STEPS[stepKey])) syncStageView();
     const f = D.rawSelections().fabric;
     if (f !== lastFabric) {
       lastFabric = f;
