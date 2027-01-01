@@ -1,0 +1,57 @@
+/* Fabrics page (fabrics.html, fabrics-page.js). Colours come from the site's
+   tokens, so light, dark (phones) and S.W. Atelier all follow. No pills or
+   boxes: filters are words with a line under the chosen one. */
+.fab{max-width:1240px;margin:0 auto;padding:0 20px;box-sizing:border-box;}
+.fab-head{text-align:center;padding:34px 0 18px;}
+.fab-head h1{margin:0 0 8px;font-size:clamp(28px,4vw,44px);line-height:1.15;color:var(--ivory);}
+.fab-head p{margin:0;font-size:17px;color:var(--ivory-dim);}
+.fab-row{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px;}
+.fab-row::-webkit-scrollbar{display:none;}
+.fab-row button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;border-radius:0;font:inherit;font-size:15px;letter-spacing:.03em;color:var(--ivory-dim);cursor:pointer;}
+.fab-row button span{border-bottom:1px solid transparent;padding:3px 0;}
+.fab-row button[aria-pressed="true"]{color:var(--brass);}
+.fab-row button[aria-pressed="true"] span{border-bottom-color:currentColor;}
+.fab-row i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px rgba(var(--ivory-rgb),.22);}
+.fab-count{margin:10px 0 0;text-align:center;font-size:14px;color:var(--ivory-dim);}
+.fab-price{margin:30px 0 14px;padding:0 0 8px;border-bottom:1px solid var(--line);font-size:19px;font-weight:400;color:var(--ivory);}
+.fab-price small{display:block;margin-top:2px;font-size:14px;letter-spacing:.02em;text-transform:none;color:var(--ivory-dim);}
+.fab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:16px 10px;align-items:start;margin-top:14px;}
+.fab-card{display:block;width:100%;padding:0;border:0;background:none;border-radius:0;font:inherit;color:var(--ivory);cursor:pointer;text-align:center;}
+.fab-card img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--line);box-shadow:0 0 0 1px rgba(var(--ivory-rgb),.12);}
+.fab-card span{display:block;margin-top:7px;font-size:13px;line-height:1.3;}
+.fab :is(button,.fab-card):focus-visible,.fab-view :is(button,a):focus-visible{outline:2px solid var(--brass);outline-offset:3px;}
+@media (hover:hover){.fab-card:hover span,.fab-row button:hover{color:var(--brass);}}
+@media (min-width:900px){
+  .fab-row{justify-content:center;flex-wrap:wrap;gap:0 28px;}
+  .fab-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 20px;}
+  .fab-card span{font-size:15px;margin-top:9px;}
+  .fab-price{margin-top:44px;font-size:22px;}
+}
+
+/* One fabric, large */
+html:has(.fab-view[open]){overflow:hidden;}
+.fab-view{width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;box-sizing:border-box;background:var(--ink);color:var(--ivory);overflow:auto;}
+.fab-view[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:56px 20px calc(16px + env(safe-area-inset-bottom,0px));}
+.fab-close{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:10px;width:44px;height:44px;border:0;background:none;font-size:32px;line-height:1;color:var(--ivory);cursor:pointer;}
+.fab-photo{flex:none;width:min(100%,46svh);aspect-ratio:1;}
+.fab-photo img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;box-shadow:0 0 0 1px rgba(var(--ivory-rgb),.12);}
+.fab-info{text-align:center;max-width:460px;}
+.fab-info h2{margin:0 0 8px;font-size:26px;line-height:1.2;color:var(--ivory);}
+.fab-info p{margin:0 0 8px;font-size:16px;line-height:1.5;color:var(--ivory-dim);}
+.fab-info p.fab-prices{color:var(--ivory);}
+.fab-info .fab-prices:empty{display:none;}
+.fab-info .btn-primary{display:inline-block;text-decoration:none;margin-top:8px;padding:12px 16px;}
+html[data-brand="scott"] .fab-info .btn-primary:not(#np#np#np#np#np#np){font-size:18px;}
+.fab-info .btn-primary span{display:inline-block;margin-left:10px;}
+.fab-step{display:flex;justify-content:center;gap:40px;margin-top:4px;}
+.fab-step button{min-height:44px;border:0;background:none;font:inherit;font-size:15px;color:var(--ivory-dim);cursor:pointer;}
+@media (min-width:900px){
+  .fab-view[open]{flex-direction:row;gap:clamp(40px,6vw,96px);padding:40px 60px;}
+  .fab-photo{width:min(46vw,76vh);}
+  .fab-info{width:min(34vw,460px);max-width:none;}
+  .fab-info h2{font-size:38px;}
+  .fab-info p{font-size:18px;}
+  .fab-info .btn-primary{margin-top:18px;}
+  .fab-step{margin-top:20px;}
+  .fab-close{top:18px;right:26px;}
+}

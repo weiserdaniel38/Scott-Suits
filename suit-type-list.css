@@ -1,0 +1,52 @@
+/* "What are we building?" as a clean list (Daniel, 2026-12-27, option A of four):
+   his drawings on the page colour, thin lines between the choices, the price
+   on the right, no cards. Scott's Suits only; S.W. Atelier keeps its cards.
+   The phone rows shrink with the screen so the page never needs scrolling.
+   :not(#st...) only lifts these rules above the older card styles. */
+.type-scott{display:none;}
+html[data-brand="scott"] .type-scott{display:inline;}
+html[data-brand="scott"] .type-sw{display:none;}
+
+/* Only once Start Designing is tapped (body.designing): before that the home
+   page keeps this section hidden, see style.css. */
+html[data-brand="scott"] body.designing #suitTypeSection.active:not(.level-picking):not(#st#st#st){display:block;width:100%;max-width:1240px;min-height:0;margin:0 auto;padding:44px 40px;text-align:center;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head{margin:0;padding:0;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head .suit-type-eyebrow{display:none;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head h2{margin:0;font-size:30px;line-height:1.2;}
+
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:100%;max-width:1160px;margin:44px auto 46px;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;min-height:0;height:auto;padding:6px 16px;background:none;border:0;border-left:1px solid var(--hair);border-radius:0;box-shadow:none;transform:none;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-card:first-child{border-left:0;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-card::before,
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-card::after{content:none;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-icon{display:flex;width:auto;height:auto;margin:0 0 28px;padding:0;background:none;border:0;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-icon img{width:230px;height:230px;max-width:100%;object-fit:contain;mix-blend-mode:multiply;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-body{display:flex;flex-direction:column;align-items:center;gap:0;padding:0;background:none;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-name{margin:0;font-size:19px;line-height:1.25;font-weight:400;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-desc{margin:3px 0 0;font-size:16px;line-height:1.35;letter-spacing:.05em;color:var(--soft);}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-price{margin:12px 0 0;font-size:18px;font-weight:400;color:var(--brass);white-space:nowrap;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st#st#st#st) .suit-type-go{display:none;}
+@media (hover:hover){html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-card:hover .suit-type-name{color:var(--brass);}}
+
+/* Photo or link: plain underlined words, like the other buttons */
+html[data-brand="scott"] #suitTypeSection:not(.level-picking):not(#st#st#st) .suit-type-photo:not([hidden]){display:block;width:auto;margin:0 auto;padding:8px 0;background:none;border:0;border-radius:0;box-shadow:none;text-align:center;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) :is(.suit-type-photo-icon,.suit-type-photo-go){display:none;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-photo-text{display:inline;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-photo-text b .type-scott{font-size:inherit;line-height:inherit;color:inherit;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-photo-text b{font-size:16px;font-weight:400;color:var(--brass);border-bottom:1px solid var(--brass);padding-bottom:3px;}
+
+@media (max-width:760px){
+html[data-brand="scott"] body.designing #suitTypeSection.active:not(.level-picking):not(#st#st#st){padding:clamp(12px,4svh,34px) 20px clamp(8px,2svh,24px);}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) > .designer-head h2{font-size:23px;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-grid{display:block;margin:clamp(10px,3svh,26px) 0 clamp(8px,2.4svh,22px);border-top:1px solid var(--hair);}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-card{--row:clamp(78px,calc((100svh - 210px) / 4),126px);display:grid;grid-template-columns:min(86px,22vw) minmax(0,1fr);align-items:center;gap:10px;width:100%;height:var(--row);padding:0;border-left:0;border-bottom:1px solid var(--hair);text-align:left;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-icon{margin:0;justify-content:center;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-icon img{width:min(86px,calc(var(--row) - 10px));height:min(86px,calc(var(--row) - 10px));}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-body{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:center;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-name{font-size:17px;text-align:left;align-self:end;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-desc{grid-column:1;font-size:12.5px;letter-spacing:0;text-align:left;align-self:start;}
+html[data-brand="scott"] #suitTypeSection:not(#st#st#st) .suit-type-price{grid-column:2;grid-row:1 / span 2;margin:0;font-size:15px;}
+}
+
+/* The wording spans take their parent's look (S.W. Atelier included) */
+.suit-type-photo-text b .type-sw{font-size:inherit;line-height:inherit;color:inherit;}

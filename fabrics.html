@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" data-brand="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S.W. Atelier: Fabrics</title>
+<meta name="description" content="Design your custom suit online at S.W. Atelier: choose the fabric, lapels, pockets and buttons, send your measurements, and we build it for you.">
+<link rel="icon" href="./assets/sw/favicon-v3.ico" sizes="any">
+<link rel="icon" type="image/png" href="./assets/sw/icon-v3-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="./assets/sw/apple-touch-icon-v3.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="S.W. Atelier">
+<meta property="og:site_name" content="S.W. Atelier">
+<meta property="og:title" content="S.W. Atelier: Fabrics">
+<meta property="og:description" content="Design your custom suit online at S.W. Atelier: choose the fabric, lapels, pockets and buttons, send your measurements, and we build it for you.">
+<meta property="og:type" content="website">
+<meta name="robots" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="./style.css?v=20261230shrink">
+<style>
+  a.navlink-btn,a.nav-cta{text-decoration:none;display:inline-flex;align-items:center;}
+  .logo-block a{display:block;}
+  .fabric-facts{max-width:760px;margin:0 auto;padding:40px 20px 56px;}
+  .fabric-facts h2{font-size:1.5rem;margin:0 0 14px;}
+  .fabric-facts ul{margin:0;padding-left:20px;line-height:1.6;}
+  .fabric-facts li{margin:0 0 8px;}
+</style>
+<link rel="stylesheet" href="./fabrics-page.css?v=20261229swatch">
+<script src="./brand.js?v=20261227refresh"></script>
+<link rel="stylesheet" href="./brand.css?v=20261117halfdouble">
+<link rel="stylesheet" href="./glass.css?v=20261228dark">
+<link rel="stylesheet" href="./header.css?v=20261228dark">
+<link rel="stylesheet" href="./winter.css?v=20261228frost">
+<link rel="stylesheet" href="./no-pills.css?v=20261229cartsave2">
+<link rel="stylesheet" media="(prefers-color-scheme:dark) and (pointer:coarse) and (max-width:600px),(prefers-color-scheme:dark) and (pointer:coarse) and (max-height:500px)" href="./dark.css?v=20261229nopills">
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <div class="logo-block"><a href="./" aria-label="S.W. Atelier — back to the homepage" title="Back to the homepage">
+      <img class="logo-mark" src="./assets/logo-full-burgundy.png?v=20261227tight" alt="S.W. Atelier custom tailoring logo" width="647" height="420">
+    </a></div>
+    <div class="nav-right">
+      <div class="navlinks"><a class="navlink-btn" href="./">Home</a><a class="navlink-btn nav-fabrics-link" href="./fabrics.html" aria-current="page">Fabrics</a><a class="navlink-btn nav-contact-link" href="./contact.html">Contact</a></div>
+      <a class="nav-cta" href="./">Start Designing</a>
+    </div>
+  </div>
+</nav>
+<script src="./header.js?v=20261228frost"></script>
+
+<!-- Every fabric, shown by fabrics-page.js from catalog.js (the designer's own
+     list, prices and daily stock file). Tapping one opens it large with
+     "Design with this fabric", which starts the designer with it picked. -->
+<main class="fab" id="fabrics">
+  <header class="fab-head">
+    <h1>Our fabrics</h1>
+    <p>Tap a fabric to see it up close.</p>
+  </header>
+  <div class="fab-filters" id="fabFilters" hidden>
+    <div class="fab-row" id="fabPattern" role="group" aria-label="Pattern"></div>
+    <div class="fab-row" id="fabColor" role="group" aria-label="Color"></div>
+  </div>
+  <p class="fab-count" id="fabCount" aria-live="polite"></p>
+  <div id="fabGrid"></div>
+  <noscript><p>Please turn on JavaScript to see the fabrics.</p></noscript>
+</main>
+<dialog class="fab-view" id="fabView" aria-labelledby="fabViewName">
+  <button type="button" class="fab-close" id="fabClose" aria-label="Close">&times;</button>
+  <div class="fab-photo"><img id="fabViewImg" alt=""></div>
+  <div class="fab-info">
+    <h2 id="fabViewName"></h2>
+    <p id="fabViewDesc"></p>
+    <p class="fab-prices" id="fabViewPrice"></p>
+    <a class="btn-primary" id="fabDesign" href="./">Design with this fabric<span aria-hidden="true">&rarr;</span></a>
+    <div class="fab-step"><button type="button" id="fabPrev">&larr; Previous</button><button type="button" id="fabNext">Next &rarr;</button></div>
+  </div>
+</dialog>
+
+<section class="fabric-facts" aria-labelledby="fabricFactsTitle">
+  <h2 id="fabricFactsTitle">Fabric facts</h2>
+  <ul>
+    <li>More than 220 suit fabrics: about 100 solids, 40 pinstripes, 30 herringbones and 50 plaids.</li>
+    <li>Almost all pure wool, in many colors.</li>
+    </ul>
+</section>
+<footer><span class="footer-more"><a href="./#how-it-works" style="color:inherit;">How It Works</a> · <a href="./fabrics.html" style="color:inherit;">Fabrics</a></span><span class="footer-sep"> · </span><a href="./faq.html" style="color:inherit;">FAQ</a> · <a href="./contact.html" style="color:inherit;">Contact</a> · <a href="https://www.instagram.com/scott_suits/" target="_blank" rel="noopener" style="color:inherit;white-space:nowrap;"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" stroke="none"/></svg>Follow us on Instagram</a> · <a href="./privacy.html" style="color:inherit;">Privacy Policy</a></footer>
+<script src="./config.js?v=20261022protect"></script>
+<!-- Same address as on index.html, so a phone that has it doesn't load it again. -->
+<script src="./catalog.js?v=20261229semipeak"></script>
+<script src="./fabrics-page.js?v=20261229swatch"></script>
+</body>
+</html>
