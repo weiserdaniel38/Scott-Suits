@@ -897,10 +897,8 @@
     });
     // Buttonholes show beside the left buttons from the fastening row down.
     buttons.forEach((b) => { b.holed = b.left && b.y >= fastY; });
-    // With more than one, the lowest is left open like the single breasted
-    // ones: only its buttonhole shows. The right column is sewn on for show.
-    const holed = buttons.filter((b) => b.holed);
-    if (holed.length > 1) holed[holed.length - 1].open = true;
+    // All of them are drawn done up: "2 Fasten" shows two buttoned buttons
+    // (Daniel, 2026-12-31: one looked missing when the lowest was left open).
     return { db: true, buttons: buttons };
   }
   function lapelHolesFor(v) {
@@ -1797,7 +1795,6 @@
     if (!lay.db && f2.edge) frontGap(g, gapLineSB(f2), fabricHex);
     else if (lay.db && f2.rows) onCloth((c) => frontGap(c, gapLineDB(f2, v.collar), fabricHex), null, [285, 420, 160, 530]);
     lay.buttons.forEach((b) => {
-      if (lay.db && b.open) { const e = b.x - BR - 1.5; hole(g, [e + 14, b.y], [e + 40, b.y], holeHexNext(), 2.6); return; }
       if (lay.db) { if (b.holed) hole(g, [b.x + BR + 2.5, b.y + 1], [b.x + BR + 19.5, b.y + 1], holeHexNext(), 2.4); }
       // Single breasted, as in Daniel's photo (2026-12-31, "Copy pic button
       // closure style with all suits too"): a fastened button's buttonhole
